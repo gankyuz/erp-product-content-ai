@@ -27,7 +27,7 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 - **Alimenta:** T02 (seed), T03 (extração), T09 (publicação).
 - **Fontes esperadas:** documentação oficial do Odoo 17 e código-fonte oficial no GitHub.
 
-### R05 — Atributos mínimos por categoria · `em andamento`
+### R05 — Atributos mínimos por categoria · `revisão humana`
 - **Pergunta:** quais atributos os marketplaces brasileiros exigem ou recomendam por categoria (ex.: casa e cozinha, moda, cosméticos, infantil)? Há uma ficha técnica obrigatória?
 - **Alimenta:** `REQUIRED_ATTRIBUTES` em `normalize.py` (T04), regra RN-01.
 
