@@ -11,7 +11,7 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 - **Alimenta:** `config/channels.yaml` (canal `marketplace`), validações RN-03 (T06).
 - **Por quê:** os limites atuais do canal `marketplace` são estimativas não verificadas.
 
-### R02 — Alegações proibidas ou restritas em textos de produto · `em andamento`
+### R02 — Alegações proibidas ou restritas em textos de produto · `revisão humana`
 - **Pergunta:** o que o Código de Defesa do Consumidor, o CONAR e a ANVISA restringem em textos de venda de cosméticos, alimentos, suplementos e produtos infantis? Quais expressões costumam gerar problemas (ex.: alegações terapêuticas, "100% natural", "sem contraindicações")?
 - **Alimenta:** `config/blocked_terms.yaml`, `review.sensitive_categories` em `config/channels.yaml`, RN-04 e RN-05.
 - **Por quê:** a lista atual de termos bloqueados foi montada sem pesquisa.

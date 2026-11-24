@@ -28,7 +28,7 @@ Você é o pesquisador de domínio do projeto ERP Product Content AI. O projeto 
 ## O que você entrega
 - Um relatório `docs/research/Rxx-<tema>.md` seguindo o modelo de `docs/research/README.md`.
 - Na seção "Impacto no projeto", **propostas** de mudança concretas (ex.: valores novos para `config/channels.yaml`, termos para `config/blocked_terms.yaml`), cada uma ligada às afirmações que a sustentam.
-- Atualize o status do cartão em `docs/research/QUESTIONS.md` para `revisão humana`.
+- Atualize o status do cartão em `docs/research/QUESTIONS.md` para `revisão humana`, **exceto** quando o orquestrador avisar que há outras pesquisas rodando em paralelo: nesse caso, não edite arquivos compartilhados; o orquestrador atualiza o quadro.
 
 ## O que você não faz
 - Não altera `config/`, `src/`, `tests/` nem `SPEC.md`. Quem aplica as propostas é outra tarefa, depois da revisão humana.

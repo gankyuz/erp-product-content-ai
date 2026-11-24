@@ -31,3 +31,13 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Resultado: agente `pesquisador` (`.claude/agents/pesquisador.md`), protocolo e modelo de relatório (`docs/research/README.md`), 6 perguntas (R01–R06), tarefa T13 para aplicar os achados, dependências ligadas em `docs/TASKS.md`, avisos de "não verificado" em `config/`.
 - O que a IA errou: o esqueleto apresentou valores de configuração como "iniciais" sem deixar claro que não tinham fonte. Detectado pela pessoa responsável, não por gate.
 - Lição: toda regra de domínio precisa de fonte ou de marcação explícita de suposição (regra adicionada ao CLAUDE.md).
+
+### 2026-11-24 — R01–R06 — Pesquisas de domínio em paralelo
+- Agente / modo: 6 subagentes em paralelo, um por pergunta, com as regras de `.claude/agents/pesquisador.md`. Cada um gravou só o próprio relatório; o orquestrador atualizou o quadro e fez os commits.
+- Resultado: 6 relatórios com status `revisão humana`, cerca de 170 achados com fonte. Confiança alta: R04 (32 de 34) e R05 (12 de 33); R03 com 12 de 24; R01, R02 e R06 sem nenhum achado de confiança alta.
+- O que deu errado:
+  - A rede desta sessão bloqueou a leitura das fontes primárias (Google Search Central, portais de vendedor e desenvolvedor de Amazon e Mercado Livre, Planalto, gov.br/Anvisa, CONAR, odoo.com, Akeneo). Os agentes só leram trechos de busca, o que rebaixou a confiança. A R04 contornou lendo a documentação do Odoo direto no GitHub.
+  - Conflito de instruções: o `pesquisador.md` mandava atualizar `QUESTIONS.md`, mas o orquestrador proibiu editar arquivos compartilhados para evitar escrita simultânea. Os seis agentes apontaram o conflito em vez de escolher um lado (bom comportamento).
+- Correção: regra de exceção para execução em paralelo no `pesquisador.md`.
+- Descobertas que mudam o projeto: Odoo 17 fora de suporte desde set/2026 (ADR 0003); limites de meta tags não são regra do Google (R03); RN-04 compara texto literal e não pega variações como "emagrecimento" (R02).
+- Lição: antes de uma rodada de pesquisa, checar se a rede alcança as fontes primárias. Sem isso, o protocolo de confiança funciona, mas o resultado fica fraco.
