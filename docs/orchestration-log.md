@@ -41,3 +41,14 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Correção: regra de exceção para execução em paralelo no `pesquisador.md`.
 - Descobertas que mudam o projeto: Odoo 17 fora de suporte desde set/2026 (ADR 0003); limites de meta tags não são regra do Google (R03); RN-04 compara texto literal e não pega variações como "emagrecimento" (R02).
 - Lição: antes de uma rodada de pesquisa, checar se a rede alcança as fontes primárias. Sem isso, o protocolo de confiança funciona, mas o resultado fica fraco.
+
+### 2026-11-24 — Verificação de R01, R02, R03, R06 e R04 refeita para o Odoo 18
+- Agente / modo: 5 subagentes em paralelo, depois de criar um ambiente próprio do projeto com 11 sites oficiais liberados na rede. Cada um editou só o próprio relatório; o orquestrador atualizou o quadro e fez os commits.
+- Resultado (achados de confiança alta, antes → depois): R01 0 → 1; R02 0 → 17; R03 12 → 23; R06 0 → 4. R04 refeita para o Odoo 18 com 40 achados, quase todos de confiança alta.
+- O que a primeira rodada errou e a verificação pegou: na R02, 15 de 35 achados foram corrigidos (voto da Anvisa errado, número de alegações sem fonte, norma revogada citada como vigente, termo atribuído a uma RDC que não o proíbe). Na R03, 6 de 24, incluindo um trecho tirado de um espelho em chinês. Trechos de busca parecem confiáveis, mas não são.
+- Problemas de ambiente:
+  - O WebFetch falhou por DNS mesmo nos sites liberados; os agentes leram as páginas com curl pelo proxy.
+  - Alguns sites recusam acesso automatizado por conta própria (portal de desenvolvedores do Mercado Livre com 403, Planalto sem resposta) e outros dependem de JavaScript (central de ajuda da Amazon).
+  - O modo automático negou a um agente baixar um JavaScript da Amazon para achar a origem do texto. O agente desistiu e registrou a lacuna, sem tentar contornar.
+- Tempo humano: aprovação do ambiente novo e da decisão do Odoo 18.
+- Lição: sempre fazer uma passada de verificação em pesquisas lidas só por trechos de busca. A taxa de correção da R02 (43%) mostra que confiança "média" sem leitura da fonte não basta para mudar configuração.
