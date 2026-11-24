@@ -6,7 +6,7 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 
 ---
 
-### R01 — Limites de título e descrição nos marketplaces brasileiros · `em andamento`
+### R01 — Limites de título e descrição nos marketplaces brasileiros · `revisão humana`
 - **Pergunta:** quais os limites de caracteres e as regras de formato para título, descrição e destaques em Mercado Livre, Amazon Brasil, Shopee e Magalu? Há termos ou formatações proibidos no título (caixa alta, emojis, nome de outra marca)?
 - **Alimenta:** `config/channels.yaml` (canal `marketplace`), validações RN-03 (T06).
 - **Por quê:** os limites atuais do canal `marketplace` são estimativas não verificadas.
