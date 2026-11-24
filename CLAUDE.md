@@ -5,6 +5,11 @@
 2. Leia o cartão da sua tarefa em `docs/TASKS.md`. Trabalhe **apenas** no escopo dele.
 3. Se a tarefa exigir mudar um contrato, **pare** e proponha um ADR em `docs/decisions/` em vez de alterar.
 
+## Conhecimento de domínio
+- O projeto não tem especialista da área. **Não invente** regras de mercado, limites de plataforma, normas legais ou detalhes da API do Odoo.
+- Antes de usar uma dessas informações, procure em `docs/research/`. Se não estiver lá, abra um cartão em `docs/research/QUESTIONS.md` e peça ao agente `pesquisador`, ou registre a suposição no código com `# ASSUMPTION:` e avise no log.
+- Valores de `config/` vindos de pesquisa citam o relatório em comentário (ex.: `# R01-A3`).
+
 ## Contratos
 - `contracts.py` é compartilhado por todas as tarefas paralelas. Não altere sem ADR aprovado.
 - Módulos se comunicam apenas pelos tipos de `contracts.py`. Nada de dicts soltos entre módulos.

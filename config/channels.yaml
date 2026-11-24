@@ -1,5 +1,8 @@
 # Limites por canal (RN-03) e política de revisão (RN-05, RN-06).
-# Valores iniciais: ajustar às regras reais de cada plataforma.
+#
+# ⚠ NÃO VERIFICADO: valores estimados no esqueleto, sem fonte.
+#   Limites de marketplace aguardam R01; meta tags aguardam R03;
+#   categorias sensíveis aguardam R02. Ver docs/research/QUESTIONS.md.
 
 channels:
   site:

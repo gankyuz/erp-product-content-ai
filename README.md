@@ -34,7 +34,9 @@ pytest
 
 ```
 config/                       regras de canal, estilo de marca, termos bloqueados
+.claude/agents/               agentes do projeto (ex.: pesquisador de domínio)
 docs/                         tarefas, decisões (ADRs) e log de orquestração
+docs/research/                pesquisas de domínio com fontes
 evals/                        dataset de referência e resultados de avaliação
 scripts/                      seed do Odoo com catálogo sintético
 src/erp_product_content_ai/   pipeline

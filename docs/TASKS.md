@@ -4,14 +4,17 @@ Cada cartão é pequeno o bastante para um agente em uma sessão limpa, numa wor
 
 Status: `aberto` · `em andamento` · `revisão humana` · `pronto`
 
+Perguntas de pesquisa (R01–R06) ficam em `docs/research/QUESTIONS.md` e são feitas pelo agente `pesquisador`. Uma tarefa que depende de um `Rxx` só começa depois que o relatório estiver `aprovado`.
+
 ## Ondas de paralelismo
 
 ```
-Onda 0 (humano)   T01
-Onda 1 (paralelo) T02  T04  T05  T06  T08
-Onda 2 (paralelo) T03  T07✓ T09  T10
-Onda 3            T11
-Onda 4 (humano)   T12
+Onda 0 (humano)    T01
+Onda P (pesquisa)  R01  R02  R03  R04  R05  R06   ← agente `pesquisador`, em paralelo
+Onda 1 (paralelo)  T02  T04  T05  T06  T08  T13
+Onda 2 (paralelo)  T03  T07✓ T09  T10
+Onda 3             T11
+Onda 4 (humano)    T12
 ```
 
 ---
@@ -21,7 +24,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
 ### T02 — Seed do Odoo com catálogo sintético · `aberto`
 - **Arquivos:** `scripts/seed_odoo.py`, `data/seed_manifest.json`
-- **Depende de:** T01
+- **Depende de:** T01, R04, R05
 - **Aceite:** requisitos no docstring de `seed_odoo.py`; manifesto lista cada "sujeira" inserida por SKU.
 - **Revisão humana:** abrir o Odoo e conferir 20 produtos ao acaso. Os dados parecem de uma loja real?
 
@@ -32,7 +35,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
 ### T04 — Normalização · `aberto`
 - **Arquivos:** `normalize.py`, `tests/test_normalize.py`
-- **Depende de:** T01
+- **Depende de:** T01, R05
 - **Aceite:** conversão de unidades com casos `"50mm"`, `"5 cm"`, `"0,05m"`; contradições viram `DataIssue`; testes `test_rn01_*` para atributos obrigatórios ausentes.
 
 ### T05 — Geração com LLM · `aberto`
@@ -43,7 +46,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
 ### T06 — Validações completas · `aberto`
 - **Arquivos:** `validate.py`, `tests/test_validate.py`
-- **Depende de:** T01
+- **Depende de:** T01, T13
 - **Aceite:** completar RN-02 (materiais, unidades convertidas, `cited_attributes` coerente com o texto), detecção de duplicidade entre SKUs, avaliador de fidelidade por LLM em nível `warning` (atrás de interface, com fake nos testes).
 - **Atenção:** escreva pelo menos 5 casos de "alucinação disfarçada" à mão antes de pedir ao agente.
 
@@ -56,13 +59,13 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
 ### T09 — Publicação · `aberto`
 - **Arquivos:** `publish.py`, `tests/test_publish.py`
-- **Depende de:** T03
+- **Depende de:** T03, R04
 - **Aceite:** testes `test_rn07_*`: dry-run por padrão, recusa itens não aprovados, grava auditoria antes/depois.
 - **Revisão humana:** obrigatória antes do primeiro `--no-dry-run`.
 
 ### T10 — Dataset de referência e avaliação · `aberto`
 - **Arquivos:** `evals/reference/*.jsonl`, `evaluate.py`
-- **Depende de:** T04, T05
+- **Depende de:** T04, T05, R06
 - **Aceite:** 100+ itens revisados; relatório com as métricas da SPEC §6.
 - **Majoritariamente humano.** O agente pré-preenche rascunhos; você revisa.
 
@@ -70,6 +73,11 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Arquivos:** `cli.py`
 - **Depende de:** T03–T10
 - **Aceite:** `erp-content run --limit 50 --fake` e `--channel` funcionam; `eval` gera relatório.
+
+### T13 — Aplicar pesquisa à configuração · `aberto`
+- **Arquivos:** `config/channels.yaml`, `config/blocked_terms.yaml`, `config/brand_style.yaml`, testes afetados
+- **Depende de:** R01, R02, R03 aprovados
+- **Aceite:** cada valor alterado tem comentário citando o relatório (`# R01-A3`); os avisos de "não verificado" saem só dos valores com fonte; testes atualizados.
 
 ### T12 — Resultados e documentação · `aberto`
 - README com métricas, exemplos lado a lado, limitações; vídeo de 1–2 min; análise do `orchestration-log.md`.

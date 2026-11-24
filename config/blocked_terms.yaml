@@ -1,4 +1,7 @@
 # Termos bloqueados (RN-04). `categories` ausente = vale para todas.
+#
+# ⚠ NÃO VERIFICADO: lista montada sem pesquisa. Aguarda R02
+#   (CDC, CONAR, ANVISA). Ver docs/research/QUESTIONS.md.
 
 terms:
   - term: "o melhor do mercado"

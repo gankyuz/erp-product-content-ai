@@ -24,3 +24,10 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - O que a IA errou: _a preencher na revisão humana._
 - Tempo humano: _a preencher._
 - Lição: _a preencher._
+
+### 2026-11-24 — Agente pesquisador de domínio
+- Agente / modo: sessão única, conduzida por conversa.
+- Motivo: o projeto não tem especialista da área. Os limites por canal, os termos bloqueados e a faixa de meta description do esqueleto eram suposições do agente, sem fonte.
+- Resultado: agente `pesquisador` (`.claude/agents/pesquisador.md`), protocolo e modelo de relatório (`docs/research/README.md`), 6 perguntas (R01–R06), tarefa T13 para aplicar os achados, dependências ligadas em `docs/TASKS.md`, avisos de "não verificado" em `config/`.
+- O que a IA errou: o esqueleto apresentou valores de configuração como "iniciais" sem deixar claro que não tinham fonte. Detectado pela pessoa responsável, não por gate.
+- Lição: toda regra de domínio precisa de fonte ou de marcação explícita de suposição (regra adicionada ao CLAUDE.md).
