@@ -22,12 +22,12 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 - **Alimenta:** `config/channels.yaml` (`meta_title_max`, `meta_description_min/max` do canal `site`), `config/brand_style.yaml`.
 - **Por quê:** a faixa 120–160 caracteres foi tirada de prática comum, não de fonte oficial.
 
-### R04 — Modelo de produtos e API externa do Odoo 17 · `em andamento`
+### R04 — Modelo de produtos e API externa do Odoo 17 · `revisão humana`
 - **Pergunta:** como produtos, variantes, categorias e atributos são modelados no Odoo 17 (`product.template`, `product.product`, `product.attribute`, `product.attribute.value`)? Como ler e escrever esses dados pela API externa (XML-RPC/JSON-RPC) e onde fica o campo de descrição de venda e de e-commerce?
 - **Alimenta:** T02 (seed), T03 (extração), T09 (publicação).
 - **Fontes esperadas:** documentação oficial do Odoo 17 e código-fonte oficial no GitHub.
 
-### R05 — Atributos mínimos por categoria · `em andamento`
+### R05 — Atributos mínimos por categoria · `revisão humana`
 - **Pergunta:** quais atributos os marketplaces brasileiros exigem ou recomendam por categoria (ex.: casa e cozinha, moda, cosméticos, infantil)? Há uma ficha técnica obrigatória?
 - **Alimenta:** `REQUIRED_ATTRIBUTES` em `normalize.py` (T04), regra RN-01.
 
