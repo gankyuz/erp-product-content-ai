@@ -31,6 +31,6 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 - **Pergunta:** quais atributos os marketplaces brasileiros exigem ou recomendam por categoria (ex.: casa e cozinha, moda, cosméticos, infantil)? Há uma ficha técnica obrigatória?
 - **Alimenta:** `REQUIRED_ATTRIBUTES` em `normalize.py` (T04), regra RN-01.
 
-### R06 — Como o mercado mede qualidade de conteúdo de produto · `em andamento` (verificação nas fontes oficiais)
+### R06 — Como o mercado mede qualidade de conteúdo de produto · `revisão humana` (verificado em 2026-11-24)
 - **Pergunta:** que métricas ferramentas de PIM e gestão de conteúdo de produto (ex.: Akeneo, Salsify, plataformas de marketplace) usam para "completude" ou "qualidade" de anúncios? Existem índices públicos de qualidade de anúncio nos marketplaces?
 - **Alimenta:** SPEC §6 (métricas), T10 (avaliação).
