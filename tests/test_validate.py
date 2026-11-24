@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from catalogo_ia.config import BlockedTermsConfig, ChannelsConfig
-from catalogo_ia.contracts import Channel, NormalizedProduct
-from catalogo_ia.generate import FakeGenerator
-from catalogo_ia.validate import (
+from erp_product_content_ai.config import BlockedTermsConfig, ChannelsConfig
+from erp_product_content_ai.contracts import Channel, NormalizedProduct
+from erp_product_content_ai.generate import FakeGenerator
+from erp_product_content_ai.validate import (
     check_blocked_terms,
     check_lengths,
     check_numbers_in_source,

@@ -6,8 +6,8 @@ queue (stage 6) lives in review_app.py (T08).
 
 from __future__ import annotations
 
-from catalogo_ia.config import ReviewPolicy
-from catalogo_ia.contracts import (
+from erp_product_content_ai.config import ReviewPolicy
+from erp_product_content_ai.contracts import (
     GeneratedContent,
     NormalizedProduct,
     ReviewDecision,

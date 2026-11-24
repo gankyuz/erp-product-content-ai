@@ -11,8 +11,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
-from catalogo_ia.config import BlockedTermsConfig, ChannelsConfig
-from catalogo_ia.contracts import (
+from erp_product_content_ai.config import BlockedTermsConfig, ChannelsConfig
+from erp_product_content_ai.contracts import (
     FindingSeverity,
     GeneratedContent,
     NormalizedProduct,

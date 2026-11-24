@@ -6,7 +6,7 @@ import argparse
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="catalogo-ia")
+    parser = argparse.ArgumentParser(prog="erp-content")
     sub = parser.add_subparsers(dest="command", required=True)
 
     run = sub.add_parser("run", help="extract -> normalize -> generate -> validate -> route")

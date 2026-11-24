@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field
 
-from catalogo_ia.contracts import Channel
+from erp_product_content_ai.contracts import Channel
 
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
 

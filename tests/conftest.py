@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import pytest
 
-from catalogo_ia.config import (
+from erp_product_content_ai.config import (
     BlockedTermsConfig,
     ChannelsConfig,
     load_blocked_terms,
     load_channels,
 )
-from catalogo_ia.contracts import NormalizedAttribute, NormalizedProduct
+from erp_product_content_ai.contracts import NormalizedAttribute, NormalizedProduct
 
 
 @pytest.fixture

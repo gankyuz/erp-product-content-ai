@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from catalogo_ia.contracts import NormalizedProduct, RawProduct
+from erp_product_content_ai.contracts import NormalizedProduct, RawProduct
 
 # Minimum attributes per category for generation (RN-01). Extend in T04.
 REQUIRED_ATTRIBUTES: dict[str, list[str]] = {

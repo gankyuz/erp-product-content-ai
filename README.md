@@ -1,4 +1,4 @@
-# Catálogo IA
+# ERP Product Content AI
 
 Pipeline de geração de conteúdo de produtos a partir de dados de ERP (Odoo), com verificação de fidelidade e revisão humana por exceção.
 
@@ -33,12 +33,12 @@ pytest
 ## Estrutura
 
 ```
-config/            regras de canal, estilo de marca, termos bloqueados
-docs/              tarefas, decisões (ADRs) e log de orquestração
-evals/             dataset de referência e resultados de avaliação
-scripts/           seed do Odoo com catálogo sintético
-src/catalogo_ia/   pipeline
-tests/             testes por regra de negócio
+config/                       regras de canal, estilo de marca, termos bloqueados
+docs/                         tarefas, decisões (ADRs) e log de orquestração
+evals/                        dataset de referência e resultados de avaliação
+scripts/                      seed do Odoo com catálogo sintético
+src/erp_product_content_ai/   pipeline
+tests/                        testes por regra de negócio
 ```
 
 ## Resultados

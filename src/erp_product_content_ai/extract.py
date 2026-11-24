@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from catalogo_ia.contracts import RawProduct
+from erp_product_content_ai.contracts import RawProduct
 
 
 @dataclass(frozen=True)

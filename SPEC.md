@@ -1,8 +1,8 @@
-# SPEC — Catálogo IA
+# SPEC — ERP Product Content AI
 
 Pipeline que transforma dados cadastrais de produtos do ERP em conteúdo pronto para canais de venda, com verificação automática e revisão humana por exceção.
 
-Este documento é a fonte de verdade de **o quê** o sistema faz. Os contratos em `src/catalogo_ia/contracts.py` são a fonte de verdade de **como os módulos conversam**.
+Este documento é a fonte de verdade de **o quê** o sistema faz. Os contratos em `src/erp_product_content_ai/contracts.py` são a fonte de verdade de **como os módulos conversam**.
 
 ## 1. Problema
 
@@ -76,8 +76,8 @@ Aumentar a cobertura de conteúdo do catálogo **sem introduzir informação fal
 ## 7. Critérios de aceitação do MVP
 
 - [ ] `docker compose up` sobe Odoo com catálogo sintético de 200–500 produtos, incluindo dados "sujos".
-- [ ] `catalogo-ia run --limit 50 --dry-run` executa o pipeline completo de ponta a ponta.
+- [ ] `erp-content run --limit 50 --dry-run` executa o pipeline completo de ponta a ponta.
 - [ ] Todas as RN acima têm teste automatizado.
-- [ ] `catalogo-ia eval` gera relatório com as métricas da seção 6 a partir de `evals/reference/`.
+- [ ] `erp-content eval` gera relatório com as métricas da seção 6 a partir de `evals/reference/`.
 - [ ] Fila de revisão permite aprovar, editar e rejeitar com motivo.
 - [ ] README com resultados, exemplos lado a lado e seção de limitações.

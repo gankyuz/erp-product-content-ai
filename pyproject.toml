@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "catalogo-ia"
+name = "erp-product-content-ai"
 version = "0.1.0"
 description = "Geração de conteúdo de produtos a partir de ERP, com validação de fidelidade e revisão humana."
 requires-python = ">=3.11"
@@ -24,10 +24,10 @@ dev = [
 ]
 
 [project.scripts]
-catalogo-ia = "catalogo_ia.cli:main"
+erp-content = "erp_product_content_ai.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/catalogo_ia"]
+packages = ["src/erp_product_content_ai"]
 
 [tool.ruff]
 line-length = 100

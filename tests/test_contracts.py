@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from catalogo_ia.contracts import (
+from erp_product_content_ai.contracts import (
     Channel,
     DataIssue,
     IssueSeverity,
@@ -8,7 +8,7 @@ from catalogo_ia.contracts import (
     ReviewDecision,
     ReviewRecord,
 )
-from catalogo_ia.generate import FakeGenerator
+from erp_product_content_ai.generate import FakeGenerator
 
 
 def test_rn01_blocking_issue_prevents_generation(mug: NormalizedProduct) -> None:

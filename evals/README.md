@@ -20,4 +20,4 @@ Dataset de referência revisado por humano (tarefa T10). Um arquivo JSONL, uma l
 Textos aprovados usados como few-shot na geração. Não use os mesmos itens do dataset de avaliação (evita vazamento).
 
 ## `results/`
-Saída de `catalogo-ia eval`. Não versionado, exceto relatórios que você decidir citar no README.
+Saída de `erp-content eval`. Não versionado, exceto relatórios que você decidir citar no README.

@@ -7,7 +7,7 @@
 O projeto será desenvolvido com vários agentes de IA trabalhando em paralelo, cada um numa worktree. Sem interfaces fixas, cada agente inventa seu próprio formato de dados e o custo vai para a integração.
 
 ## Decisão
-- Todos os tipos trocados entre etapas ficam em `src/catalogo_ia/contracts.py` (Pydantic v2).
+- Todos os tipos trocados entre etapas ficam em `src/erp_product_content_ai/contracts.py` (Pydantic v2).
 - Módulos dependem apenas de `contracts.py` e `config.py`, nunca uns dos outros, exceto `publish` → `extract.OdooConnection`.
 - A geração fica atrás do protocolo `ContentGenerator`, com `FakeGenerator` determinístico para testes e avaliação offline.
 - Alterar um contrato exige um novo ADR.

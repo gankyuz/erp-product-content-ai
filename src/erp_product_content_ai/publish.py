@@ -5,8 +5,8 @@ RN-07: dry-run by default. The only module allowed to write to the ERP.
 
 from __future__ import annotations
 
-from catalogo_ia.contracts import PublishResult, ReviewRecord
-from catalogo_ia.extract import OdooConnection
+from erp_product_content_ai.contracts import PublishResult, ReviewRecord
+from erp_product_content_ai.extract import OdooConnection
 
 
 def publish(record: ReviewRecord, conn: OdooConnection, *, dry_run: bool = True) -> PublishResult:

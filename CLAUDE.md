@@ -1,7 +1,7 @@
 # CLAUDE.md — regras para agentes neste repositório
 
 ## Antes de começar qualquer tarefa
-1. Leia `SPEC.md` (o quê) e `src/catalogo_ia/contracts.py` (como os módulos conversam).
+1. Leia `SPEC.md` (o quê) e `src/erp_product_content_ai/contracts.py` (como os módulos conversam).
 2. Leia o cartão da sua tarefa em `docs/TASKS.md`. Trabalhe **apenas** no escopo dele.
 3. Se a tarefa exigir mudar um contrato, **pare** e proponha um ADR em `docs/decisions/` em vez de alterar.
 

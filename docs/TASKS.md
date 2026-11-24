@@ -69,7 +69,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 ### T11 — CLI ponta a ponta · `aberto`
 - **Arquivos:** `cli.py`
 - **Depende de:** T03–T10
-- **Aceite:** `catalogo-ia run --limit 50 --fake` e `--channel` funcionam; `eval` gera relatório.
+- **Aceite:** `erp-content run --limit 50 --fake` e `--channel` funcionam; `eval` gera relatório.
 
 ### T12 — Resultados e documentação · `aberto`
 - README com métricas, exemplos lado a lado, limitações; vídeo de 1–2 min; análise do `orchestration-log.md`.

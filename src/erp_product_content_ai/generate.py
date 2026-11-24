@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Protocol
 
-from catalogo_ia.contracts import Channel, GeneratedContent, NormalizedProduct
+from erp_product_content_ai.contracts import Channel, GeneratedContent, NormalizedProduct
 
 PROMPT_VERSION = "v0"
 
