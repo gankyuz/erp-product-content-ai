@@ -17,7 +17,7 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 - **Por quê:** a lista atual de termos bloqueados foi montada sem pesquisa.
 - **Atenção:** tema legal. O relatório descreve as normas, não substitui parecer jurídico.
 
-### R03 — SEO de páginas de produto · `em andamento` (verificação nas fontes oficiais)
+### R03 — SEO de páginas de produto · `revisão humana` (verificado em 2026-11-24)
 - **Pergunta:** o que a documentação oficial do Google diz sobre title links, meta descriptions e dados estruturados de produto (`Product`)? Existe limite oficial de caracteres para meta description, ou só truncamento na exibição?
 - **Alimenta:** `config/channels.yaml` (`meta_title_max`, `meta_description_min/max` do canal `site`), `config/brand_style.yaml`.
 - **Por quê:** a faixa 120–160 caracteres foi tirada de prática comum, não de fonte oficial.
