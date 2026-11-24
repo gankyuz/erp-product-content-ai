@@ -2,7 +2,7 @@
 
 - **Pergunta:** como produtos, variantes, categorias e atributos são modelados no Odoo 17 (`product.template`, `product.product`, `product.attribute`, `product.attribute.value`)? Como ler e escrever esses dados pela API externa (XML-RPC/JSON-RPC) e onde fica o campo de descrição de venda e de e-commerce?
 - **Data da pesquisa:** 2026-11-24
-- **Status:** revisão humana
+- **Status:** substituído por R04-odoo18-produtos-api.md (ADR 0003)
 
 ## Resumo
 O produto "vendável" é o `product.template` (nome, categoria interna, preço, descrições, linhas de atributo). Cada combinação de atributos vira um `product.product` (variante), que herda o template por delegação (`_inherits`) e tem SKU (`default_code`), código de barras e valores de atributo próprios. A descrição de venda (`description_sale`, texto puro) já existe com o módulo `product`. As descrições de e-commerce (`description_ecommerce` e `website_description`, HTML) e os campos de SEO (`website_meta_*`) só existem com `website_sale` instalado. A API XML-RPC/JSON-RPC (`/xmlrpc/2/common`, `/xmlrpc/2/object` → `execute_kw`, `/jsonrpc`) está no núcleo LGPL (`odoo/addons/base`), sem checagem de edição no código. A restrição a planos "Custom" da documentação vale para os planos pagos da Odoo S.A. Atenção: o suporte padrão do 17.0 **terminou em setembro de 2026**, e a tag Docker `odoo:17.0` não recebe build novo desde 2026-09-09. A 18.0 tem suporte até setembro de 2027.
