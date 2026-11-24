@@ -1,0 +1,36 @@
+# Limites por canal (RN-03) e política de revisão (RN-05, RN-06).
+# Valores iniciais: ajustar às regras reais de cada plataforma.
+
+channels:
+  site:
+    title_max: 80
+    short_description_max: 200
+    long_description_max: 2000
+    meta_title_max: 60
+    meta_description_min: 120
+    meta_description_max: 160
+    bullets_max: 6
+  marketplace:
+    title_max: 60
+    short_description_max: 150
+    long_description_max: 1500
+    meta_title_max: 60
+    meta_description_min: 120
+    meta_description_max: 160
+    bullets_max: 5
+  email:
+    title_max: 50
+    short_description_max: 120
+    long_description_max: 400
+    meta_title_max: 60
+    meta_description_min: 120
+    meta_description_max: 160
+    bullets_max: 3
+
+review:
+  price_threshold: 500.0
+  sensitive_categories:
+    - cosmeticos
+    - alimentos
+    - suplementos
+    - infantil

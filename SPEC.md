@@ -1,0 +1,83 @@
+# SPEC — Catálogo IA
+
+Pipeline que transforma dados cadastrais de produtos do ERP em conteúdo pronto para canais de venda, com verificação automática e revisão humana por exceção.
+
+Este documento é a fonte de verdade de **o quê** o sistema faz. Os contratos em `src/catalogo_ia/contracts.py` são a fonte de verdade de **como os módulos conversam**.
+
+## 1. Problema
+
+Catálogos com milhares de SKUs têm descrições vazias, copiadas do fornecedor ou fora do padrão de busca. Escrever à mão é caro; gerar com IA sem controle produz texto genérico e, pior, especificações inventadas.
+
+## 2. Objetivo
+
+Aumentar a cobertura de conteúdo do catálogo **sem introduzir informação falsa**, reduzindo o tempo de revisão humana por produto.
+
+## 3. Escopo
+
+### Dentro
+- Extração de produtos do Odoo Community (API JSON-RPC/XML-RPC).
+- Normalização de atributos e detecção de problemas de cadastro.
+- Geração de conteúdo estruturado por canal (`site`, `marketplace`, `email`).
+- Validação determinística + avaliador de fidelidade.
+- Fila de revisão humana (Streamlit).
+- Publicação do conteúdo aprovado de volta ao Odoo (com modo `dry-run` padrão).
+- Métricas e relatório de avaliação.
+
+### Fora (por enquanto)
+- Geração ou edição de imagens.
+- Tradução para outros idiomas.
+- Integração direta com marketplaces reais.
+- Qualquer dado pessoal de clientes.
+
+## 4. Etapas do pipeline
+
+| # | Etapa | Módulo | Entrada | Saída |
+|---|---|---|---|---|
+| 1 | Extração | `extract.py` | Odoo | `list[RawProduct]` |
+| 2 | Normalização | `normalize.py` | `RawProduct` | `NormalizedProduct` |
+| 3 | Geração | `generate.py` | `NormalizedProduct` + `Channel` | `GeneratedContent` |
+| 4 | Validação | `validate.py` | `NormalizedProduct` + `GeneratedContent` | `ValidationReport` |
+| 5 | Roteamento | `review.py` | `ValidationReport` | `ReviewDecision` (auto ou fila) |
+| 6 | Revisão | `review_app.py` | fila | `ReviewRecord` |
+| 7 | Publicação | `publish.py` | `ReviewRecord` aprovado | escrita no Odoo |
+
+## 5. Regras de negócio
+
+**RN-01 — Dados insuficientes não geram texto.** Produto com qualquer `DataIssue` de severidade `blocking` não segue para geração; vai para a lista "faltam atributos".
+
+**RN-02 — Proibido inventar.** Todo número, unidade e material citado no texto gerado deve existir nos atributos normalizados de entrada. Violação = `error`.
+
+**RN-03 — Limites por canal.** Tamanhos máximos definidos em `config/channels.yaml`. Violação = `error`.
+
+**RN-04 — Termos bloqueados.** Lista em `config/blocked_terms.yaml` (alegações de saúde, superlativos sem prova, etc.). Violação = `error`.
+
+**RN-05 — Revisão obrigatória.** Vão para a fila, mesmo sem erros:
+- categorias sensíveis (`config/channels.yaml → sensitive_categories`);
+- produtos acima de `review.price_threshold`;
+- qualquer `warning` de fidelidade.
+
+**RN-06 — Aprovação automática** só quando: zero `error`, zero `warning`, categoria não sensível, preço abaixo do limite.
+
+**RN-07 — Publicação segura.** `publish` roda em `dry-run` por padrão. Escrita real exige flag explícita e grava log de auditoria (antes/depois).
+
+**RN-08 — Retroalimentação.** Toda edição humana é salva como exemplo de estilo; toda rejeição tem um `RejectionReason`.
+
+## 6. Métricas
+
+| Métrica | Definição | Meta inicial |
+|---|---|---|
+| Taxa de alucinação | % de conteúdos com ≥1 atributo inexistente na entrada (medido no dataset de referência) | < 2% |
+| Aprovação sem edição | % aprovados sem alteração pelo revisor | > 60% |
+| Aprovação automática | % que passam pela RN-06 | medir |
+| Cobertura | % do catálogo ativo com conteúdo completo, antes × depois | medir |
+| Tempo de revisão | segundos por produto na fila | medir |
+| Custo | tokens e R$ por produto | medir |
+
+## 7. Critérios de aceitação do MVP
+
+- [ ] `docker compose up` sobe Odoo com catálogo sintético de 200–500 produtos, incluindo dados "sujos".
+- [ ] `catalogo-ia run --limit 50 --dry-run` executa o pipeline completo de ponta a ponta.
+- [ ] Todas as RN acima têm teste automatizado.
+- [ ] `catalogo-ia eval` gera relatório com as métricas da seção 6 a partir de `evals/reference/`.
+- [ ] Fila de revisão permite aprovar, editar e rejeitar com motivo.
+- [ ] README com resultados, exemplos lado a lado e seção de limitações.

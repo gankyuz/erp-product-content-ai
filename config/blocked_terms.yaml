@@ -1,0 +1,21 @@
+# Termos bloqueados (RN-04). `categories` ausente = vale para todas.
+
+terms:
+  - term: "o melhor do mercado"
+    reason: superlativo sem comprovação
+  - term: "garantia vitalícia"
+    reason: promessa comercial não cadastrada
+  - term: "100% seguro"
+    reason: alegação absoluta de segurança
+  - term: "cura"
+    reason: alegação de saúde
+    categories: [cosmeticos, suplementos, alimentos]
+  - term: "emagrece"
+    reason: alegação de saúde
+    categories: [cosmeticos, suplementos, alimentos]
+  - term: "anti-idade"
+    reason: alegação de eficácia sem comprovação
+    categories: [cosmeticos]
+  - term: "hipoalergênico"
+    reason: exige comprovação; usar somente se for atributo cadastrado
+    categories: [cosmeticos, infantil]

@@ -1,0 +1,18 @@
+# ADR 0001 — Contratos antes da implementação
+
+- **Status:** aceito
+- **Data:** 2026-11-24
+
+## Contexto
+O projeto será desenvolvido com vários agentes de IA trabalhando em paralelo, cada um numa worktree. Sem interfaces fixas, cada agente inventa seu próprio formato de dados e o custo vai para a integração.
+
+## Decisão
+- Todos os tipos trocados entre etapas ficam em `src/catalogo_ia/contracts.py` (Pydantic v2).
+- Módulos dependem apenas de `contracts.py` e `config.py`, nunca uns dos outros, exceto `publish` → `extract.OdooConnection`.
+- A geração fica atrás do protocolo `ContentGenerator`, com `FakeGenerator` determinístico para testes e avaliação offline.
+- Alterar um contrato exige um novo ADR.
+
+## Consequências
+- Tarefas da onda 1 podem rodar em paralelo sem conflito.
+- Mudanças de contrato ficam mais lentas de propósito.
+- Risco: contratos errados no início. Mitigação: revisar após a onda 1 e registrar ajustes em ADR.

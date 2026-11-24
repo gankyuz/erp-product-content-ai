@@ -1,0 +1,17 @@
+# Guia de estilo da marca fictícia usado no prompt de geração (T05).
+
+brand: Casa Aurora
+tone:
+  - direto e caloroso, sem exageros
+  - segunda pessoa ("você")
+  - frases curtas; parágrafos de no máximo 3 frases
+structure:
+  long_description:
+    - abertura com o principal benefício de uso
+    - detalhes técnicos apenas a partir dos atributos cadastrados
+    - cuidados/uso, se houver atributo de cuidado
+avoid:
+  - emojis
+  - pontos de exclamação em sequência
+  - repetir o nome do produto mais de 2 vezes
+approved_examples_dir: evals/reference/style_examples

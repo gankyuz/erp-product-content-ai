@@ -1,0 +1,20 @@
+"""Stage 7 — write approved content back to Odoo.  Task: T09.
+
+RN-07: dry-run by default. The only module allowed to write to the ERP.
+"""
+
+from __future__ import annotations
+
+from catalogo_ia.contracts import PublishResult, ReviewRecord
+from catalogo_ia.extract import OdooConnection
+
+
+def publish(record: ReviewRecord, conn: OdooConnection, *, dry_run: bool = True) -> PublishResult:
+    """Publish record.publishable to Odoo.
+
+    - Read current values first (PublishResult.before).
+    - If dry_run, return the diff without writing.
+    - Otherwise write, then append the result to data/runs/audit.jsonl.
+    - Refuse records whose `publishable` is None.
+    """
+    raise NotImplementedError("T09")
