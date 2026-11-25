@@ -41,7 +41,8 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Entregue:** pacote `seed/` (`generator`, `kinds`, `units`, `manifest`, `models`), `erp/catalog_spec.py` e `erp/catalog_writer.py`, comando `erp-content seed`, `docker-compose.yml` criando o banco `catalogo` com `website_sale` e sem demonstração. `scripts/` removido.
 - **Sujeiras:** as do cartão, mais `ambiguous_unit` (3%, ex.: `1.200 g`) e `mixed_units` (20%, `ASSUMPTION`). Contradições só dos três tipos que a T04 detecta, com o subtipo no manifesto.
 - **Integração com a T04:** `tests/integration/test_seed_normalization.py` normaliza o catálogo inteiro e confere que toda sujeira plantada é encontrada e que produto limpo não é acusado. Resultado em 300 produtos: 100% das sujeiras detectadas, 0 falsos problemas.
-- **Não verificado aqui (sem Docker):** subida do compose, login no banco criado, configuração "Variants" no Odoo. O texto foi gravado sem idioma pt_BR carregado.
+- **Verificado com Docker (2026-11-25, na nuvem):** o compose criou o banco `catalogo` com 63 módulos em cerca de 1 minuto; `erp-content seed` criou 300 produtos e 752 variantes em cerca de 4 minutos; a segunda execução criou 0. No Odoo: nenhuma variante sem SKU, nenhum valor de atributo duplicado, categorias com o `label` do catálogo. O Odoo cria sozinho 1 produto padrão, que aparece nas contagens.
+- **Falta (humano):** abrir uns 20 produtos e julgar se parecem de uma loja real. O texto foi gravado sem o idioma pt_BR carregado.
 
 ### T03 — Extração do Odoo · `aberto`
 - **Arquivos:** `erp/extract.py`, `tests/erp/test_extract.py`, `tests/fixtures/odoo_*.json`

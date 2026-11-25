@@ -107,3 +107,8 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - O que deu errado: o hook de commit não pôde ser ativado no ambiente do agente (validado à mão); o primeiro commit do agente incluiu sem querer a remoção de `scripts/`, e ele o refez.
 - Lição: o contrato compartilhado (`config/catalog.yaml`) definido antes de paralelizar fez duas tarefas independentes encaixarem na primeira tentativa. Um teste de integração entre as duas transforma esse encaixe em garantia.
 - Para o humano: rodar `docker compose up -d` e `uv run erp-content seed` (duas vezes: a segunda deve criar 0 produtos) e conferir 20 produtos no Odoo.
+
+### 2026-11-25 — Docker na nuvem e seed contra o Odoo real
+- Descoberta: o container da nuvem tem o Docker instalado e permissão para rodá-lo; só o daemon não estava ligado. As imagens `odoo:18.0` e `postgres:16` baixaram normalmente.
+- Resultado: o seed da T02, escrito e testado só contra um falso servidor XML-RPC, funcionou de primeira no Odoo real: 300 produtos, 752 variantes, idempotente na segunda execução, sem SKU faltando nem atributo duplicado.
+- Lição: "não há Docker" era uma suposição feita a partir de um erro de conexão. Valia ter tentado ligar o daemon antes de concluir que não dava.
