@@ -43,6 +43,25 @@ Se algum falhar, a tarefa não está pronta. Relate a falha com a saída, não e
 - Python 3.11+, tipagem completa, Pydantic v2.
 - Funções pequenas e puras onde possível; I/O só nas bordas (`erp/`, `generation/llm.py`, `config/loader.py`, `review/web/`).
 
+## Commits (Conventional Commits 1.0.0)
+Todo commit segue o padrão. O hook `.githooks/commit-msg` recusa mensagens fora dele; ative uma vez por clone com `git config core.hooksPath .githooks`.
+
+- **Formato da primeira linha:** `<tipo>(<escopo>): <descrição>`, com até 72 caracteres.
+- **Tipos:**
+  - `feat`: funcionalidade nova;
+  - `fix`: correção de bug;
+  - `docs`: só documentação (SPEC, ADRs, pesquisas, diagramas);
+  - `refactor`: muda o código sem mudar o comportamento;
+  - `test`: só testes;
+  - `build`: dependências e empacotamento (`pyproject.toml`, `uv.lock`, Docker);
+  - `chore`: manutenção que não se encaixa nos outros;
+  - `ci`, `perf`, `style`, `revert`.
+- **Escopo:** o pacote ou a área afetada, em minúsculas: `domain`, `config`, `normalization`, `generation`, `validation`, `review`, `erp`, `pipeline`, `evaluation`, `cli`, `seed`, `research`, `adr`, `diagrams`, `process`, `deps`. Omita se a mudança for transversal.
+- **Descrição:** em português, no imperativo, começando com letra minúscula e sem ponto final. Ex.: `feat(validation): detecta termos bloqueados sem acento`.
+- **Corpo (opcional):** explica o porquê, não o como.
+- **Rodapé:** cite tarefas e pesquisas com `Refs: T04, R05`. Mudança que quebra contrato (`domain/`, formato de `config/`) leva `!` depois do escopo e o rodapé `BREAKING CHANGE: <o que muda>`.
+- **Um commit por mudança lógica.** Não misture refatoração com funcionalidade nova.
+
 ## Ao terminar
 - Atualize o status do cartão em `docs/process/TASKS.md`.
 - Se mudou `domain/`, `config/` ou a lista de pacotes, atualize `docs/architecture/diagrams/classes.md` e a tabela do ADR 0007.

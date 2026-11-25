@@ -32,8 +32,11 @@ Requer [uv](https://docs.astral.sh/uv/) e Docker.
 cp .env.example .env
 docker compose up -d          # Odoo 18 em http://localhost:8069
 uv sync --all-extras
+git config core.hooksPath .githooks   # valida mensagens de commit
 uv run pytest
 ```
+
+Os commits seguem o [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/); regras no [`CLAUDE.md`](CLAUDE.md#commits-conventional-commits-100).
 
 Tecnologias e motivos de cada escolha: [`docs/architecture/stack.md`](docs/architecture/stack.md).
 
