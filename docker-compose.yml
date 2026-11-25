@@ -18,6 +18,14 @@ services:
       HOST: db
       USER: odoo
       PASSWORD: ${ODOO_DB_PASSWORD:-odoo}
+    # "--" makes the image entrypoint pass the rest to `odoo`, plus the database
+    # connection taken from HOST/USER/PASSWORD (R04-A40).
+    # -d: creates the database if it does not exist and limits the server to it.
+    # -i website_sale: e-commerce fields (description_ecommerce, website_meta_*)
+    #    only exist with this module (R04-A18, A22, A35); stock is not needed (A19).
+    # --without-demo=all: no demo data (Odoo 18 CLI; from 19 on the flag changes).
+    # On later starts the database exists and the installed module is kept as is.
+    command: -- -d ${ODOO_DB:-catalogo} -i website_sale --without-demo=all
     volumes:
       - odoo-data:/var/lib/odoo
 
