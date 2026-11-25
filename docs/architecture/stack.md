@@ -1,0 +1,64 @@
+# Tecnologias
+
+Onde cada tecnologia entra, por que foi escolhida e qual decisão sustenta a escolha. As versões são as mínimas declaradas no `pyproject.toml`; as versões exatas instaladas ficam no `uv.lock`.
+
+## Visão geral
+
+```
+             ┌──────────── Docker ────────────┐
+             │  Odoo 18 (Community)            │
+             │  PostgreSQL 16                  │
+             └──────────────┬──────────────────┘
+                            │ API externa (XML-RPC/JSON-RPC)
+┌───────────────────────────▼───────────────────────────────┐
+│ Python 3.11+ · Pydantic v2 (contratos)                    │
+│                                                           │
+│  extract → normalize → generate ⇄ validate → review       │
+│                          │  ▲                    │        │
+│            orquestrador em Python puro (ADR 0006)│        │
+│                          ▼  │                    ▼        │
+│                Groq · modelos abertos    FastAPI + HTMX   │
+│                (gerador e juiz)          fila de revisão  │
+└───────────────────────────────────────────────────────────┘
+```
+
+## Por camada
+
+| Camada | Tecnologia | Versão | Para quê | Por quê | Decisão |
+|---|---|---|---|---|---|
+| Linguagem | Python | 3.11+ | Todo o pipeline | Ecossistema de IA e dados; tipagem moderna | — |
+| Contratos de dados | Pydantic | v2 (≥ 2.6) | Tipos trocados entre etapas e validação do JSON gerado pela IA | Valida e documenta os dados no mesmo lugar | ADR 0001 |
+| Configuração | YAML (PyYAML) + python-dotenv | ≥ 6.0 / ≥ 1.0 | Regras em `config/`; segredos em `.env` | Regras editáveis sem programar; segredos fora do Git | — |
+| ERP | Odoo Community | 18.0 | Fonte dos produtos e destino do conteúdo | Open source, API externa completa; versão com suporte até set/2027 | ADR 0003, R04 |
+| Banco do ERP | PostgreSQL | 16 | Banco do Odoo | Exigido pelo Odoo | — |
+| Integração com o ERP | `xmlrpc.client` (biblioteca padrão) | — | Ler e escrever produtos | Sem dependência extra; API oficial do Odoo | R04 |
+| Campos de publicação | `description_ecommerce`, `website_description`, `website_meta_*` | — | Onde o texto aprovado é gravado | Nunca em `description_sale`, que vai para pedidos e notas | ADR 0004 |
+| IA (provedor) | Groq | — | Gerar texto e julgar fidelidade | Rápido e barato; modelos de pesos abertos; API compatível com a OpenAI | ADR 0002 |
+| IA (modelos) | Candidatos da R07: `openai/gpt-oss-120b`, `openai/gpt-oss-20b` e `qwen/qwen3.8-27b` (preview, só para avaliação) | — | Gerador e juiz | Escolha após comparação com o mesmo lote | ADR 0002, R07 |
+| Orquestração | Python puro: `asyncio` + `tenacity` | — | Gerar, validar, julgar, reparar, rotear | Fluxo fixo e medível; sem framework de agentes | ADR 0006 |
+| Fila de revisão | FastAPI + Jinja2 + HTMX, servidos pelo uvicorn | ≥ 0.115 / ≥ 3.1 / — / ≥ 0.30 | Aprovar, editar e rejeitar | Rápida (troca só o trecho que mudou); reaproveita os contratos Pydantic | ADR 0005 |
+| Armazenamento da fila e das execuções | SQLite + JSONL (`data/runs/`) | — | Registros de revisão; log de cada chamada de IA | Sem servidor extra; fácil de inspecionar | ADR 0005, ADR 0006 |
+| Dados sintéticos | Faker | ≥ 24.0 | Catálogo fictício no Odoo | Nenhum dado real no portfólio | — |
+| Testes | pytest | ≥ 8.0 | Testes por regra de negócio | Padrão em Python | — |
+| Qualidade de código | ruff + mypy (modo estrito) | ≥ 0.4 / ≥ 1.9 | Lint, formatação e tipos | Checks obrigatórios antes de concluir tarefa | CLAUDE.md |
+| Organização do código | Pacotes por responsabilidade, com regras de dependência testadas | — | Separar domínio, integrações, etapas e interfaces | Cada coisa tem lugar certo; dependências erradas quebram o teste | ADR 0007 |
+| Dependências | uv | — | Instalar e travar versões (`uv.lock`) | Rápido; lock reprodutível | — |
+| Diagramas | Mermaid + SVG | Mermaid 11.4.1 (imagens) | Diagramas UML em `docs/architecture/diagrams/` | O GitHub renderiza Mermaid sem ferramenta extra | — |
+
+## Desenvolvimento com agentes de IA
+
+| Item | Tecnologia | Onde |
+|---|---|---|
+| Agentes | Claude Code com subagentes em paralelo | `CLAUDE.md`, `docs/process/TASKS.md` |
+| Pesquisa de domínio | Agente `pesquisador` | `.claude/agents/pesquisador.md`, `docs/research/` |
+| Registro do processo | Diário de orquestração | `docs/process/orchestration-log.md` |
+
+## Experimentos planejados
+
+| Experimento | Objetivo | Tarefa |
+|---|---|---|
+| Mesmo fluxo em LangGraph | Comparar com a versão em Python puro: código, testes, latência, custo e taxa de alucinação | T14, ADR 0008 |
+
+## Pendências
+- Modelos do Groq: R07 em revisão humana; a escolha final depende da comparação do ADR 0002.
+- O SDK de IA (SDK oficial do Groq ou SDK da OpenAI apontando para o Groq) entra no `pyproject.toml` na T05.

@@ -8,7 +8,7 @@ from erp_product_content_ai.config import (
     load_blocked_terms,
     load_channels,
 )
-from erp_product_content_ai.contracts import NormalizedAttribute, NormalizedProduct
+from erp_product_content_ai.domain import NormalizedAttribute, NormalizedProduct
 
 
 @pytest.fixture

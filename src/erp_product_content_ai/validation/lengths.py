@@ -1,0 +1,64 @@
+"""RN-03 — channel length limits; meta tags only when empty, degenerate or broken (R03)."""
+
+from __future__ import annotations
+
+from erp_product_content_ai.config import ChannelsConfig
+from erp_product_content_ai.domain import (
+    FindingSeverity,
+    GeneratedContent,
+    NormalizedProduct,
+    ValidationFinding,
+)
+from erp_product_content_ai.validation.base import Check
+
+
+def check_lengths(cfg: ChannelsConfig) -> Check:
+    """RN-03. Channel limits are errors; meta tags only for empty/degenerate/broken."""
+
+    def _finding(field: str, message: str) -> ValidationFinding:
+        return ValidationFinding(
+            rule="RN-03",
+            check="lengths",
+            severity=FindingSeverity.ERROR,
+            field=field,
+            message=message,
+        )
+
+    def _check(_: NormalizedProduct, c: GeneratedContent) -> list[ValidationFinding]:
+        lim = cfg.channels[c.channel]
+        out: list[ValidationFinding] = []
+        for field, size, hi in [
+            ("title", len(c.title), lim.title_max),
+            ("short_description", len(c.short_description), lim.short_description_max),
+            ("long_description", len(c.long_description), lim.long_description_max),
+            ("bullets", len(c.bullets), lim.bullets_max),
+        ]:
+            if size > hi:
+                out.append(_finding(field, f"{field} has {size}, max {hi} for {c.channel}"))
+
+        meta = lim.meta
+        if meta is None:
+            return out
+        if not c.meta_title.strip():
+            out.append(_finding("meta_title", "meta title is empty"))
+        if not c.meta_description.strip():
+            out.append(_finding("meta_description", "meta description is empty"))
+        elif len(c.meta_description.split()) < meta.description_min_words:
+            out.append(
+                _finding(
+                    "meta_description",
+                    f"meta description has fewer than {meta.description_min_words} words",
+                )
+            )
+        if len(c.meta_title) > meta.title_hard_max:
+            out.append(_finding("meta_title", f"meta title above hard max {meta.title_hard_max}"))
+        if len(c.meta_description) > meta.description_hard_max:
+            out.append(
+                _finding(
+                    "meta_description",
+                    f"meta description above hard max {meta.description_hard_max}",
+                )
+            )
+        return out
+
+    return _check

@@ -2,6 +2,7 @@
 
 - **Status:** aceito
 - **Data:** 2026-11-25
+- **Caminhos:** atualizados pelo ADR 0007 (orquestrador em `pipeline/orchestrator.py`)
 
 ## Contexto
 O pipeline faz, para cada produto e canal, uma sequência **fixa** de passos que envolvem IA: gerar o texto, validar, julgar a fidelidade e, se preciso, reparar. O diferencial do projeto é medir a taxa de alucinação (SPEC §6), o que exige controle total sobre cada chamada: prompt exato, versão do prompt, modelo, tokens e resultado.
@@ -42,9 +43,9 @@ O orquestrador é **código Python explícito**, com bibliotecas pequenas em vez
 ## Quando rever
 - Se o fluxo ficar dinâmico (ex.: o modelo decide consultar a API do marketplace ou buscar ficha técnica).
 - Se o projeto passar a usar vários provedores ou RAG.
-- Depois da T14, que implementa o mesmo fluxo em LangGraph e compara os dois.
+- Depois da T14, que implementa o mesmo fluxo em LangGraph e compara os dois (ADR 0008).
 
 ## Consequências
-- `ContentGenerator` ganha `repair(product, channel, content, errors)`, e surge o protocolo `FidelityJudge`. Ambos ficam em `generate.py` e `validate.py`, não em `contracts.py`.
+- `ContentGenerator` ganha `repair(product, channel, content, errors)`, e surge o protocolo `FidelityJudge`. Ambos ficam em `generation/base.py` e `validation/` (módulo próprio para o juiz), não em `domain/`.
 - Nova regra de negócio RN-09 na SPEC (limite de reparo e revalidação).
 - T11 implementa o orquestrador; T14 faz a comparação com LangGraph.

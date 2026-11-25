@@ -1,0 +1,11 @@
+"""Stage 6 — human review queue (FastAPI + HTMX, ADR 0005).  Task: T08.
+
+Run: uv run uvicorn erp_product_content_ai.review.web.app:app --reload
+
+Layout: source attributes on the left, generated content on the right,
+routing reasons and validation findings on top. Actions: approve (A),
+edit (E), reject (R, RejectionReason required). After a decision, HTMX
+swaps in only the next item. review_seconds = time from item load to decision.
+Records are stored in SQLite (review/storage.py). Templates in review/web/templates/,
+HTMX in review/web/static/.
+"""

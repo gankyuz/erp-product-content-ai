@@ -6,7 +6,7 @@ Pipeline de geração de conteúdo de produtos a partir de dados de ERP (Odoo), 
 
 ## Status
 
-🚧 Esqueleto. Veja `docs/TASKS.md` para o andamento.
+🚧 Esqueleto. Veja `docs/process/TASKS.md` para o andamento.
 
 ## Como funciona
 
@@ -20,9 +20,9 @@ Odoo ──► extract ──► normalize ──► generate ──► validate
 
 Detalhes e regras de negócio: [`SPEC.md`](SPEC.md).
 
-Diagramas UML (casos de uso e classes): [`docs/diagrams/`](docs/diagrams/README.md).
+Diagramas UML (casos de uso e classes): [`docs/architecture/diagrams/`](docs/architecture/diagrams/README.md).
 
-![Casos de uso](docs/diagrams/casos-de-uso.svg)
+![Casos de uso](docs/architecture/diagrams/casos-de-uso.svg)
 
 ## Rodando localmente
 
@@ -35,20 +35,36 @@ uv sync --all-extras
 uv run pytest
 ```
 
-Tecnologias e motivos de cada escolha: [`docs/stack.md`](docs/stack.md).
+Tecnologias e motivos de cada escolha: [`docs/architecture/stack.md`](docs/architecture/stack.md).
 
 ## Estrutura
 
 ```
-config/                       regras de canal, estilo de marca, termos bloqueados
-.claude/agents/               agentes do projeto (ex.: pesquisador de domínio)
-docs/                         tarefas, decisões (ADRs) e log de orquestração
-docs/research/                pesquisas de domínio com fontes
-evals/                        dataset de referência e resultados de avaliação
-scripts/                      seed do Odoo com catálogo sintético
-src/erp_product_content_ai/   pipeline
-tests/                        testes por regra de negócio
+.claude/agents/            agentes do projeto (ex.: pesquisador de domínio)
+config/                    regras editáveis: limites por canal, termos bloqueados, estilo
+data/                      saídas locais de execução (não versionado)
+docs/
+  architecture/            tecnologias (stack.md) e diagramas UML
+  decisions/               ADRs
+  process/                 quadro de tarefas e diário de orquestração
+  research/                pesquisas de domínio com fontes
+evals/                     dataset de referência e resultados de avaliação
+scripts/                   utilitários de desenvolvimento (seed do Odoo)
+src/erp_product_content_ai/
+  domain/                  contratos de dados, sem I/O
+  config/                  leitura de config/*.yaml
+  normalization/           etapa 2: limpar atributos
+  generation/              etapa 3: gerar texto (Groq e gerador falso)
+  validation/              etapa 4: uma regra por módulo
+  review/                  etapas 5–6: roteamento e fila web
+  erp/                     integração com o Odoo (único que lê e escreve no ERP)
+  pipeline/                orquestrador (ADR 0006)
+  evaluation/              avaliação offline
+  cli/                     comando erp-content
+tests/                     espelha os pacotes, mais regras de arquitetura
 ```
+
+Quem pode importar quem está no [ADR 0007](docs/decisions/0007-organizacao-em-pacotes.md) e é verificado por teste.
 
 ## Resultados
 
@@ -60,4 +76,4 @@ _A preencher._
 
 ## Como este projeto foi construído
 
-Desenvolvido com orquestração de agentes de IA. O processo — divisão de tarefas, contratos, gates e o que os agentes erraram — está em [`docs/orchestration-log.md`](docs/orchestration-log.md).
+Desenvolvido com orquestração de agentes de IA. O processo — divisão de tarefas, contratos, gates e o que os agentes erraram — está em [`docs/process/orchestration-log.md`](docs/process/orchestration-log.md).

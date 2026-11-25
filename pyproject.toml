@@ -29,7 +29,7 @@ dev = [
 ]
 
 [project.scripts]
-erp-content = "erp_product_content_ai.cli:main"
+erp-content = "erp_product_content_ai.cli.main:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/erp_product_content_ai"]
@@ -49,3 +49,4 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "--import-mode=importlib"

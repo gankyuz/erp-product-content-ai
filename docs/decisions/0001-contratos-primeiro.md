@@ -1,6 +1,6 @@
 # ADR 0001 — Contratos antes da implementação
 
-- **Status:** aceito
+- **Status:** aceito; caminhos atualizados pelo ADR 0007 (`contracts.py` → pacote `domain/`)
 - **Data:** 2026-11-24
 
 ## Contexto

@@ -1,0 +1,88 @@
+# Log de orquestração
+
+Registro de como o projeto foi construído com agentes de IA. Uma entrada por tarefa ou sessão relevante. Este arquivo é material de portfólio: seja honesto sobre o que deu errado.
+
+## Modelo de entrada
+
+```
+### AAAA-MM-DD — Txx — título
+- Agente / modo: (ex.: sessão única, subagente em worktree, revisão por segundo agente)
+- Contexto dado: (SPEC, contratos, cartão, arquivos)
+- Resultado: (o que foi entregue; gates passaram?)
+- O que a IA errou: (bugs, suposições erradas, testes que validavam o comportamento errado)
+- Correção: (como foi detectado e corrigido; quem detectou: gate, humano, outro agente)
+- Tempo humano: (minutos de revisão e ajuste)
+- Lição: (o que mudar no próximo cartão ou no CLAUDE.md)
+```
+
+---
+
+### 2026-11-24 — T01 — Esqueleto, SPEC e contratos
+- Agente / modo: sessão única, conduzida por conversa.
+- Contexto dado: discussão da ideia, escopo e cronograma.
+- Resultado: SPEC, CLAUDE.md, contratos, validações de RN-02 (números), RN-03 e RN-04, roteamento RN-05/RN-06, testes, quadro de tarefas.
+- O que a IA errou: _a preencher na revisão humana._
+- Tempo humano: _a preencher._
+- Lição: _a preencher._
+
+### 2026-11-24 — Agente pesquisador de domínio
+- Agente / modo: sessão única, conduzida por conversa.
+- Motivo: o projeto não tem especialista da área. Os limites por canal, os termos bloqueados e a faixa de meta description do esqueleto eram suposições do agente, sem fonte.
+- Resultado: agente `pesquisador` (`.claude/agents/pesquisador.md`), protocolo e modelo de relatório (`docs/research/README.md`), 6 perguntas (R01–R06), tarefa T13 para aplicar os achados, dependências ligadas em `docs/process/TASKS.md`, avisos de "não verificado" em `config/`.
+- O que a IA errou: o esqueleto apresentou valores de configuração como "iniciais" sem deixar claro que não tinham fonte. Detectado pela pessoa responsável, não por gate.
+- Lição: toda regra de domínio precisa de fonte ou de marcação explícita de suposição (regra adicionada ao CLAUDE.md).
+
+### 2026-11-24 — R01–R06 — Pesquisas de domínio em paralelo
+- Agente / modo: 6 subagentes em paralelo, um por pergunta, com as regras de `.claude/agents/pesquisador.md`. Cada um gravou só o próprio relatório; o orquestrador atualizou o quadro e fez os commits.
+- Resultado: 6 relatórios com status `revisão humana`, cerca de 170 achados com fonte. Confiança alta: R04 (32 de 34) e R05 (12 de 33); R03 com 12 de 24; R01, R02 e R06 sem nenhum achado de confiança alta.
+- O que deu errado:
+  - A rede desta sessão bloqueou a leitura das fontes primárias (Google Search Central, portais de vendedor e desenvolvedor de Amazon e Mercado Livre, Planalto, gov.br/Anvisa, CONAR, odoo.com, Akeneo). Os agentes só leram trechos de busca, o que rebaixou a confiança. A R04 contornou lendo a documentação do Odoo direto no GitHub.
+  - Conflito de instruções: o `pesquisador.md` mandava atualizar `QUESTIONS.md`, mas o orquestrador proibiu editar arquivos compartilhados para evitar escrita simultânea. Os seis agentes apontaram o conflito em vez de escolher um lado (bom comportamento).
+- Correção: regra de exceção para execução em paralelo no `pesquisador.md`.
+- Descobertas que mudam o projeto: Odoo 17 fora de suporte desde set/2026 (ADR 0003); limites de meta tags não são regra do Google (R03); RN-04 compara texto literal e não pega variações como "emagrecimento" (R02).
+- Lição: antes de uma rodada de pesquisa, checar se a rede alcança as fontes primárias. Sem isso, o protocolo de confiança funciona, mas o resultado fica fraco.
+
+### 2026-11-24 — Verificação de R01, R02, R03, R06 e R04 refeita para o Odoo 18
+- Agente / modo: 5 subagentes em paralelo, depois de criar um ambiente próprio do projeto com 11 sites oficiais liberados na rede. Cada um editou só o próprio relatório; o orquestrador atualizou o quadro e fez os commits.
+- Resultado (achados de confiança alta, antes → depois): R01 0 → 1; R02 0 → 17; R03 12 → 23; R06 0 → 4. R04 refeita para o Odoo 18 com 40 achados, quase todos de confiança alta.
+- O que a primeira rodada errou e a verificação pegou: na R02, 15 de 35 achados foram corrigidos (voto da Anvisa errado, número de alegações sem fonte, norma revogada citada como vigente, termo atribuído a uma RDC que não o proíbe). Na R03, 6 de 24, incluindo um trecho tirado de um espelho em chinês. Trechos de busca parecem confiáveis, mas não são.
+- Problemas de ambiente:
+  - O WebFetch falhou por DNS mesmo nos sites liberados; os agentes leram as páginas com curl pelo proxy.
+  - Alguns sites recusam acesso automatizado por conta própria (portal de desenvolvedores do Mercado Livre com 403, Planalto sem resposta) e outros dependem de JavaScript (central de ajuda da Amazon).
+  - O modo automático negou a um agente baixar um JavaScript da Amazon para achar a origem do texto. O agente desistiu e registrou a lacuna, sem tentar contornar.
+- Tempo humano: aprovação do ambiente novo e da decisão do Odoo 18.
+- Lição: sempre fazer uma passada de verificação em pesquisas lidas só por trechos de busca. A taxa de correção da R02 (43%) mostra que confiança "média" sem leitura da fonte não basta para mudar configuração.
+
+### 2026-11-25 — T13 — Aplicar pesquisa à configuração
+- Agente / modo: sessão única (orquestrador), sem subagentes: tarefa pequena e dependente de decisões humanas.
+- Contexto dado: relatórios R01–R06 aprovados por amostragem; duas decisões humanas (meta tags viram alvo de geração; publicar só em campos de e-commerce).
+- Resultado:
+  - `channels.yaml`: cada valor cita um achado ou está marcado como `ASSUMPTION`; marketplace com título 60 e destaques 125; meta tags só no site, como alvos.
+  - `blocked_terms.yaml`: de 7 para cerca de 100 termos, cada um com campo `source`.
+  - `brand_style.yaml`: regras de meta tags com fonte do Google.
+  - SPEC (RN-03, RN-07) e ADR 0004 (campos de publicação).
+  - 12 testes novos, incluindo um que exige fonte em todo termo bloqueado. 25 testes passando.
+- O que a IA errou: no guia de estilo, citou números de achado da R03 de memória (A5–A7 para regras que estavam em A7, A10, A13, A29). Detectado pelo próprio orquestrador ao conferir os achados antes do commit.
+- Fora do escopo, anotado nos cartões: severidade e "permitido se atributo cadastrado" (T06), busca sem acento (T06), regra NBCAL sem texto promocional (T05/T06), atributos obrigatórios por categoria (T04), métricas de mercado (T10).
+- Lição: ao citar um achado, copiar o id da tabela, nunca de memória. Um teste que exige o formato do id não pega id errado, só id ausente.
+
+### 2026-11-25 — Decisões de stack: Groq, FastAPI + HTMX e orquestração em Python
+- Agente / modo: sessão única (orquestrador) para ADRs e documentação; 1 subagente pesquisador em paralelo para a R07 (Groq).
+- Decisões humanas: Groq com modelos de pesos abertos; trocar Streamlit (lento) por outra interface; perguntar por que não usar framework de agentes.
+- Resultado: ADR 0005 (FastAPI + HTMX), ADR 0006 (orquestração em Python puro, com reparo limitado, juiz de fidelidade, paralelismo, cache e registro por chamada), ADR 0002 atualizado (provedor Groq), RN-09 na SPEC, T14 (comparação com LangGraph), `docs/architecture/stack.md`, README com `uv`, `uv.lock` regenerado sem Streamlit.
+- O que a IA errou: ao tirar as notas do diagrama de classes, as substituições de texto que acrescentariam as explicações não encontraram o trecho e falharam em silêncio. As explicações só entraram uma rodada depois, quando uma checagem com `assert` acusou o problema.
+- Lição: toda substituição em lote deve falhar alto quando não acha o trecho (`assert`), nunca com `str.replace` solto.
+
+### 2026-11-25 — Organização do repositório em pacotes (ADR 0007) e pesquisa R07
+- Agente / modo: sessão única (orquestrador) para a reorganização; 1 subagente pesquisador em paralelo para a R07 (Groq).
+- Pedido humano: organizar todo o repositório em pacotes, inclusive `src`, separado por responsabilidade.
+- Resultado:
+  - `src/erp_product_content_ai/` em 10 pacotes (`domain`, `config`, `normalization`, `generation`, `validation`, `review`, `erp`, `pipeline`, `evaluation`, `cli`), cada um reexportando seus nomes públicos; contratos divididos por assunto em `domain/`.
+  - `tests/` espelhando os pacotes, mais `tests/architecture/test_dependencies.py`, que verifica quem pode importar quem e que `xmlrpc`, `yaml` e `fastapi` ficam nos seus pacotes.
+  - `docs/` em `architecture/`, `decisions/`, `process/` e `research/`, com índice.
+  - Arquivos movidos com `git mv`, preservando o histórico. 28 testes passando.
+- O que a IA errou:
+  - Ao dividir `validate.py`, um recorte de texto sem limite final copiou o arquivo inteiro para `validation/fidelity.py`. Detectado ao contar funções por módulo antes de rodar os testes.
+  - O primeiro teste de sanidade da regra de arquitetura (injetar um import proibido) criou um import circular e falhou antes de o teste rodar, o que não provava nada. Refeito com uma violação sem ciclo: o teste acusou as duas violações.
+- Lição: ao criar uma regra automática, provar que ela falha quando deveria. Um teste que nunca falhou não é evidência.
+- R07: relatório em `docs/research/R07-groq-modelos.md`, aguardando revisão humana.

@@ -3,6 +3,7 @@
 - **Status:** aceito
 - **Data:** 2026-11-25
 - **Substitui:** a escolha de Streamlit no esqueleto (T01)
+- **Caminhos:** atualizados pelo ADR 0007 (fila em `review/web/`, armazenamento em `review/storage.py`)
 
 ## Contexto
 A fila de revisão (T08) é usada em sequência rápida: ler atributos, ler o texto, aprovar, editar ou rejeitar, passar para o próximo. O tempo de revisão por item é uma métrica do projeto (SPEC §6).

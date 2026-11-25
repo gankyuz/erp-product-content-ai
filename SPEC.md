@@ -2,7 +2,7 @@
 
 Pipeline que transforma dados cadastrais de produtos do ERP em conteúdo pronto para canais de venda, com verificação automática e revisão humana por exceção.
 
-Este documento é a fonte de verdade de **o quê** o sistema faz. Os contratos em `src/erp_product_content_ai/contracts.py` são a fonte de verdade de **como os módulos conversam**.
+Este documento é a fonte de verdade de **o quê** o sistema faz. Os contratos do pacote `src/erp_product_content_ai/domain/` são a fonte de verdade de **como os módulos conversam**. A organização do código está no ADR 0007.
 
 ## 1. Problema
 
@@ -31,15 +31,17 @@ Aumentar a cobertura de conteúdo do catálogo **sem introduzir informação fal
 
 ## 4. Etapas do pipeline
 
-| # | Etapa | Módulo | Entrada | Saída |
+| # | Etapa | Pacote | Entrada | Saída |
 |---|---|---|---|---|
-| 1 | Extração | `extract.py` | Odoo | `list[RawProduct]` |
-| 2 | Normalização | `normalize.py` | `RawProduct` | `NormalizedProduct` |
-| 3 | Geração | `generate.py` | `NormalizedProduct` + `Channel` | `GeneratedContent` |
-| 4 | Validação | `validate.py` | `NormalizedProduct` + `GeneratedContent` | `ValidationReport` |
-| 5 | Roteamento | `review.py` | `ValidationReport` | `ReviewDecision` (auto ou fila) |
-| 6 | Revisão | `review_app.py` | fila | `ReviewRecord` |
-| 7 | Publicação | `publish.py` | `ReviewRecord` aprovado | escrita no Odoo |
+| 1 | Extração | `erp/` (`extract.py`) | Odoo | `list[RawProduct]` |
+| 2 | Normalização | `normalization/` | `RawProduct` | `NormalizedProduct` |
+| 3 | Geração | `generation/` | `NormalizedProduct` + `Channel` | `GeneratedContent` |
+| 4 | Validação | `validation/` | `NormalizedProduct` + `GeneratedContent` | `ValidationReport` |
+| 5 | Roteamento | `review/` (`routing.py`) | `ValidationReport` | `ReviewDecision` (auto ou fila) |
+| 6 | Revisão | `review/web/` | fila | `ReviewRecord` |
+| 7 | Publicação | `erp/` (`publish.py`) | `ReviewRecord` aprovado | escrita no Odoo |
+
+O pacote `pipeline/` encadeia as etapas 1 a 5 (ADR 0006) e o `cli/` expõe o comando `erp-content`.
 
 ## 5. Regras de negócio
 
