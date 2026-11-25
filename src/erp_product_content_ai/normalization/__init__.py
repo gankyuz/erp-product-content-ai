@@ -7,6 +7,11 @@ from erp_product_content_ai.normalization.attributes import (
     map_attributes,
 )
 from erp_product_content_ai.normalization.categories import resolve_category
+from erp_product_content_ai.normalization.contradictions import (
+    ORDERED_PAIRS,
+    check_ordered_measures,
+    merge_readings,
+)
 from erp_product_content_ai.normalization.issues import IssueCode
 from erp_product_content_ai.normalization.normalize import REQUIRED_ATTRIBUTES, normalize
 from erp_product_content_ai.normalization.units import (
@@ -17,14 +22,17 @@ from erp_product_content_ai.normalization.units import (
 )
 
 __all__ = [
+    "ORDERED_PAIRS",
     "REQUIRED_ATTRIBUTES",
     "AttributeReading",
     "IssueCode",
     "Measure",
     "UnitError",
+    "check_ordered_measures",
     "clean_text",
     "is_empty",
     "map_attributes",
+    "merge_readings",
     "normalize",
     "parse_number",
     "resolve_category",
