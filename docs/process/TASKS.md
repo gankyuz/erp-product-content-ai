@@ -22,7 +22,7 @@ Onda 4 (paralelo)  T12 (humano)  T14
 ### T01 — Contratos, SPEC e esqueleto · `pronto`
 Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
-### T02 — Seed do Odoo com catálogo sintético · `em andamento`
+### T02 — Seed do Odoo com catálogo sintético · `revisão humana` (rodar com Docker)
 - **Arquivos:** `seed/` (novo pacote), `erp/catalog_writer.py`, subcomando `erp-content seed` em `cli/`, `docker-compose.yml`, `tests/seed/`, `tests/erp/test_catalog_writer.py`, `tests/architecture/test_dependencies.py` (declarar `seed`). Remover `scripts/seed_odoo.py` e a pasta `scripts/`.
 - **Depende de:** T01, R04, R05, `config/catalog.yaml`, ADR 0007 (atualização do seed)
 - **Contrato:** categorias e atributos vêm de `config/catalog.yaml`. Nomes de atributo no Odoo = um dos `labels` do catálogo. Nomes de categoria no Odoo = `label` da categoria.
@@ -38,10 +38,15 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Segurança:** `catalog_writer` recusa rodar se `ODOO_URL` não apontar para `localhost` ou `127.0.0.1`, salvo flag explícita.
 - **Testes:** geração determinística; manifesto cobre cada tipo de sujeira na proporção pedida; escrita testada com um falso servidor XML-RPC (sem Odoo real); idempotência.
 - **Revisão humana:** rodar `docker compose up -d` e `erp-content seed` na sua máquina (este ambiente não tem Docker) e conferir 20 produtos ao acaso no Odoo.
+- **Entregue:** pacote `seed/` (`generator`, `kinds`, `units`, `manifest`, `models`), `erp/catalog_spec.py` e `erp/catalog_writer.py`, comando `erp-content seed`, `docker-compose.yml` criando o banco `catalogo` com `website_sale` e sem demonstração. `scripts/` removido.
+- **Sujeiras:** as do cartão, mais `ambiguous_unit` (3%, ex.: `1.200 g`) e `mixed_units` (20%, `ASSUMPTION`). Contradições só dos três tipos que a T04 detecta, com o subtipo no manifesto.
+- **Integração com a T04:** `tests/integration/test_seed_normalization.py` normaliza o catálogo inteiro e confere que toda sujeira plantada é encontrada e que produto limpo não é acusado. Resultado em 300 produtos: 100% das sujeiras detectadas, 0 falsos problemas.
+- **Não verificado aqui (sem Docker):** subida do compose, login no banco criado, configuração "Variants" no Odoo. O texto foi gravado sem idioma pt_BR carregado.
 
 ### T03 — Extração do Odoo · `aberto`
 - **Arquivos:** `erp/extract.py`, `tests/erp/test_extract.py`, `tests/fixtures/odoo_*.json`
 - **Depende de:** T02 (para teste manual); testes usam fixtures gravadas
+- **Da T02 e T04:** produtos com variantes (moda) não têm SKU no modelo: cada variante tem `<sku>-<cor>-<tamanho>`. Atributos devem ser lidos das linhas do modelo (R04). Medidas vindas de campos numéricos do Odoo precisam vir com a unidade. O adaptador mínimo em `tests/integration/test_seed_normalization.py` mostra o formato que a normalização espera.
 - **Aceite:** `fetch_products` retorna `RawProduct` para todos os produtos do seed; filtros funcionam; sem escrita no Odoo.
 
 ### T04 — Normalização · `pronto` (2026-11-25)

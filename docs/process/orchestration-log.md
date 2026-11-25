@@ -99,3 +99,11 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Coordenação entre agentes: o orquestrador repassou ao agente da T02, ainda em execução, os tipos de contradição que a T04 detecta, para que o catálogo de teste gere sujeiras verificáveis e rotuladas no manifesto.
 - O que deu errado: o ambiente do agente recusou ativar o hook de commit por `core.hooksPath`; o agente validou cada mensagem rodando o hook à mão.
 - Para o humano revisar: decisões listadas no cartão T04 (contradição como warning, `1.000 ml` ambíguo, categoria desconhecida só como warning).
+
+### 2026-11-25 — T02 (catálogo sintético) e integração com a T04
+- Agente / modo: subagente em worktree própria, em paralelo com a T04. Durante a execução, recebeu do orquestrador os tipos de contradição que a T04 detecta e ajustou o catálogo.
+- Resultado: 5 commits no padrão Conventional Commits; seed com sujeiras rotuladas; escritor do Odoo que recusa servidor não local; 194 testes depois do merge.
+- Revisão do orquestrador antes do merge: proteções do escritor, diff e um teste de integração novo (`tests/integration/test_seed_normalization.py`), que passa o catálogo inteiro pela normalização. 100% das sujeiras plantadas foram encontradas e nenhum produto limpo foi acusado. O teste foi validado ao contrário: com a recusa de unidade ambígua desligada, ele falhou nos 9 casos.
+- O que deu errado: o hook de commit não pôde ser ativado no ambiente do agente (validado à mão); o primeiro commit do agente incluiu sem querer a remoção de `scripts/`, e ele o refez.
+- Lição: o contrato compartilhado (`config/catalog.yaml`) definido antes de paralelizar fez duas tarefas independentes encaixarem na primeira tentativa. Um teste de integração entre as duas transforma esse encaixe em garantia.
+- Para o humano: rodar `docker compose up -d` e `uv run erp-content seed` (duas vezes: a segunda deve criar 0 produtos) e conferir 20 produtos no Odoo.
