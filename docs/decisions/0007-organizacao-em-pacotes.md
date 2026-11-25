@@ -68,3 +68,10 @@ ADRs e pesquisas anteriores a este citam os caminhos antigos. Eles não foram re
 ## Consequências
 - O ponto de entrada do comando passa a ser `erp_product_content_ai.cli.main:main`; também funciona `python -m erp_product_content_ai.cli`.
 - A comparação com LangGraph (T14) passa a ser registrada no ADR 0008.
+
+## Atualização de 2026-11-25: catálogo compartilhado e pacote `seed`
+- **`config/catalog.yaml`:** atributos canônicos (chave, nomes aceitos no ERP, unidade) e categorias (atributos obrigatórios e recomendados, com fonte na R05). É o contrato entre seed, extração e normalização, lido por `config.load_catalog()`.
+- **Pacote `seed/`:** gera o catálogo sintético (Faker, sujeiras propositais e manifesto). Pode importar `domain`, `config` e `erp`. A escrita no Odoo continua só em `erp/`: o seed chama `erp/catalog_writer.py`, que só pode ser usado contra um Odoo de desenvolvimento.
+- **Faker:** exclusivo do pacote `seed/`.
+- **`scripts/` sai do repositório:** utilitários de desenvolvimento viram subcomandos do `cli` (ex.: `erp-content seed`).
+

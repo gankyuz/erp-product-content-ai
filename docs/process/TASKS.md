@@ -22,22 +22,40 @@ Onda 4 (paralelo)  T12 (humano)  T14
 ### T01 — Contratos, SPEC e esqueleto · `pronto`
 Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
-### T02 — Seed do Odoo com catálogo sintético · `aberto`
-- **Arquivos:** `scripts/seed_odoo.py`, `data/seed_manifest.json`
-- **Depende de:** T01, R04, R05
-- **Aceite:** requisitos no docstring de `seed_odoo.py`; manifesto lista cada "sujeira" inserida por SKU.
-- **Revisão humana:** abrir o Odoo e conferir 20 produtos ao acaso. Os dados parecem de uma loja real?
+### T02 — Seed do Odoo com catálogo sintético · `em andamento`
+- **Arquivos:** `seed/` (novo pacote), `erp/catalog_writer.py`, subcomando `erp-content seed` em `cli/`, `docker-compose.yml`, `tests/seed/`, `tests/erp/test_catalog_writer.py`, `tests/architecture/test_dependencies.py` (declarar `seed`). Remover `scripts/seed_odoo.py` e a pasta `scripts/`.
+- **Depende de:** T01, R04, R05, `config/catalog.yaml`, ADR 0007 (atualização do seed)
+- **Contrato:** categorias e atributos vêm de `config/catalog.yaml`. Nomes de atributo no Odoo = um dos `labels` do catálogo. Nomes de categoria no Odoo = `label` da categoria.
+- **Catálogo:** 200 a 500 produtos, cobrindo todas as categorias do catálogo, determinístico (semente fixa), idempotente (não duplica produto já existente). Variantes por cor e tamanho em moda, seguindo a R04 (Odoo 18): `type='consu'`, linhas de atributo no template, SKU (`default_code`) em cada variante, buscar valor de atributo antes de criar.
+- **Sujeiras propositais, rotuladas por SKU em `data/seed_manifest.json`:**
+  - cerca de 15% sem descrição;
+  - cerca de 10% com texto copiado de fornecedor;
+  - unidades misturadas (`"50mm"`, `"5 cm"`, `"0,05m"`, `"1,2 kg"`, `"350ml"`);
+  - cerca de 5% com atributos contraditórios;
+  - cerca de 5% quase duplicados;
+  - cerca de 5% sem atributo obrigatório da categoria.
+- **Banco:** o `docker-compose.yml` cria o banco `catalogo` com `website_sale` instalado e sem dados de demonstração (R04). Credenciais de desenvolvimento só no `.env`.
+- **Segurança:** `catalog_writer` recusa rodar se `ODOO_URL` não apontar para `localhost` ou `127.0.0.1`, salvo flag explícita.
+- **Testes:** geração determinística; manifesto cobre cada tipo de sujeira na proporção pedida; escrita testada com um falso servidor XML-RPC (sem Odoo real); idempotência.
+- **Revisão humana:** rodar `docker compose up -d` e `erp-content seed` na sua máquina (este ambiente não tem Docker) e conferir 20 produtos ao acaso no Odoo.
 
 ### T03 — Extração do Odoo · `aberto`
 - **Arquivos:** `erp/extract.py`, `tests/erp/test_extract.py`, `tests/fixtures/odoo_*.json`
 - **Depende de:** T02 (para teste manual); testes usam fixtures gravadas
 - **Aceite:** `fetch_products` retorna `RawProduct` para todos os produtos do seed; filtros funcionam; sem escrita no Odoo.
 
-### T04 — Normalização · `aberto`
-- **Arquivos:** `normalization/`, `tests/normalization/test_normalize.py`
-- **Depende de:** T01, R05
-- **Da pesquisa:** `REQUIRED_ATTRIBUTES` por categoria proposto na R05 (marca no lugar de material).
-- **Aceite:** conversão de unidades com casos `"50mm"`, `"5 cm"`, `"0,05m"`; contradições viram `DataIssue`; testes `test_rn01_*` para atributos obrigatórios ausentes.
+### T04 — Normalização · `em andamento`
+- **Arquivos:** `normalization/` (dividir por responsabilidade: unidades, atributos, problemas de cadastro), `tests/normalization/`
+- **Depende de:** T01, R05, `config/catalog.yaml`
+- **Contrato:** reconhece atributos pelos `labels` de `config/catalog.yaml` (`CatalogConfig.key_for_label`); converte medidas para a unidade canônica do catálogo (cm, g, ml); obrigatórios e recomendados por categoria vêm de `CatalogConfig.required_for` e de `recommended`. `REQUIRED_ATTRIBUTES` em código deixa de existir.
+- **Aceite:**
+  - conversão de unidades com, no mínimo, `"50mm"`, `"5 cm"`, `"0,05m"`, `"1,2 kg"`, `"350ml"`, `"1 L"`, vírgula e ponto decimais;
+  - atributo com nome desconhecido vira `DataIssue` `warning` (`unknown_attribute`), sem derrubar o produto;
+  - valor de medida que não dá para interpretar vira `DataIssue` (`unit_unknown`);
+  - obrigatório ausente vira `BLOCKING` (`missing_attribute`), recomendado ausente vira `warning`;
+  - contradições (ex.: tamanho P com medida incompatível) viram `DataIssue`; documentar no código quais contradições são detectadas;
+  - testes `test_rn01_*` para os casos bloqueantes;
+  - nenhum teste depende do seed: casos construídos à mão a partir de `config/catalog.yaml`.
 
 ### T05 — Geração com LLM · `aberto`
 - **Arquivos:** `generation/llm.py`, `generation/prompts/`, `tests/generation/`, `docs/decisions/0002-*.md`
