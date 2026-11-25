@@ -38,6 +38,7 @@ Descartados: Llama 3.x, Muse e MiniMax (só Enterprise e, em parte, sem JSON Sch
 
 ## Regras
 - **Modelo em preview não vai para produção.** Só pode ser adotado se o Groq o promover a produção (R07-A2, A20, A26).
+- **Plano da conta do projeto: Free** (confirmado no console do Groq em 2026-11-25: 30 RPM, 1.000 requisições/dia, 8.000 TPM e 200.000 tokens/dia por modelo, para os três candidatos).
 - **Plano Free** serve para desenvolvimento e para esta comparação: cerca de 38 produtos por dia por modelo, com concorrência 1 a 2. Catálogo inteiro exige o plano Developer (R07-A15, A17).
 - **Limite por tokens por minuto**, não por requisições: 80% do TPM e no máximo 8 chamadas simultâneas no plano Developer. Os cabeçalhos `x-ratelimit-*-requests` são por dia (R07-A16, A17, A18).
 - **Uma só camada de novas tentativas:** cliente com `max_retries=0` e `tenacity` no orquestrador. 429 espera o `retry-after`; 5xx e timeout com espera exponencial; 404 ou modelo inexistente interrompe a execução com alerta de descontinuação (R07-A18, A19, A20, A31).
