@@ -34,3 +34,8 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 ### R06 — Como o mercado mede qualidade de conteúdo de produto · `aprovado` (2026-11-25, revisão por amostragem das fontes de confiança alta)
 - **Pergunta:** que métricas ferramentas de PIM e gestão de conteúdo de produto (ex.: Akeneo, Salsify, plataformas de marketplace) usam para "completude" ou "qualidade" de anúncios? Existem índices públicos de qualidade de anúncio nos marketplaces?
 - **Alimenta:** SPEC §6 (métricas), T10 (avaliação).
+
+### R07 — Modelos open-source no Groq para geração e julgamento · `em andamento`
+- **Pergunta:** quais modelos de pesos abertos o Groq oferece hoje, e quais servem para gerar texto de produto em português com saída estruturada (JSON validado contra um schema)? Quais os limites de requisições e tokens por plano, os preços por token, a política de descontinuação de modelos e as regras de uso e retenção de dados da API?
+- **Alimenta:** ADR 0002 (escolha do modelo), T05 (gerador), T06 (juiz de fidelidade), ADR 0006 (paralelismo e novas tentativas).
+- **Fontes esperadas:** documentação oficial em console.groq.com/docs e página de preços em groq.com.
