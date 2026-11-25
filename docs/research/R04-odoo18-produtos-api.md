@@ -2,7 +2,7 @@
 
 - **Pergunta:** como produtos, variantes, categorias e atributos são modelados no Odoo 18 (`product.template`, `product.product`, `product.attribute`, `product.attribute.value`)? Como ler e escrever esses dados pela API externa (XML-RPC/JSON-RPC) e onde fica o campo de descrição de venda e de e-commerce?
 - **Data da pesquisa:** 2026-11-24
-- **Status:** revisão humana
+- **Status:** aprovado (2026-11-25)
 - **Substitui:** `R04-odoo17-produtos-api.md` (ADR 0003)
 
 ## Resumo
@@ -137,15 +137,41 @@ uid = common.authenticate(db, user, key, {})
 models = xmlrpc.client.ServerProxy(f"{url}/xmlrpc/2/object", allow_none=True)
 ctx = {"lang": "pt_BR"}
 
-tmpls = models.execute_kw(db, uid, key, "product.template", "search_read",
+tmpls = models.execute_kw(
+    db,
+    uid,
+    key,
+    "product.template",
+    "search_read",
     [[["sale_ok", "=", True], ["active", "=", True]]],
-    {"fields": ["name", "default_code", "categ_id", "list_price", "active", "type",
-                "description_sale", "description_ecommerce", "website_meta_title",
-                "website_meta_description", "attribute_line_ids", "product_variant_ids"],
-     "limit": 50, "context": ctx})
-linhas = models.execute_kw(db, uid, key, "product.template.attribute.line", "read",
+    {
+        "fields": [
+            "name",
+            "default_code",
+            "categ_id",
+            "list_price",
+            "active",
+            "type",
+            "description_sale",
+            "description_ecommerce",
+            "website_meta_title",
+            "website_meta_description",
+            "attribute_line_ids",
+            "product_variant_ids",
+        ],
+        "limit": 50,
+        "context": ctx,
+    },
+)
+linhas = models.execute_kw(
+    db,
+    uid,
+    key,
+    "product.template.attribute.line",
+    "read",
     [[l for t in tmpls for l in t["attribute_line_ids"]]],
-    {"fields": ["product_tmpl_id", "attribute_id", "value_ids"], "context": ctx})
+    {"fields": ["product_tmpl_id", "attribute_id", "value_ids"], "context": ctx},
+)
 # value_ids -> ler product.attribute.value (name) para montar RawProduct.attributes
 ```
 
@@ -155,30 +181,65 @@ def get_or_create(model, domain, vals):
     ids = models.execute_kw(db, uid, key, model, "search", [domain], {"limit": 1})
     return ids[0] if ids else models.execute_kw(db, uid, key, model, "create", [vals])
 
-categ = get_or_create("product.category", [["name", "=", "Cozinha"]], {"name": "Cozinha"})
-material = get_or_create("product.attribute", [["name", "=", "Material"]],
-                         {"name": "Material", "create_variant": "no_variant"})
-cor = get_or_create("product.attribute", [["name", "=", "Cor"]],
-                    {"name": "Cor", "create_variant": "always"})
-inox = get_or_create("product.attribute.value", [["name", "=", "Inox"], ["attribute_id", "=", material]],
-                     {"name": "Inox", "attribute_id": material})   # 18: sem unicidade no banco
-pretas = [get_or_create("product.attribute.value", [["name", "=", n], ["attribute_id", "=", cor]],
-                        {"name": n, "attribute_id": cor}) for n in ("Preto", "Vermelho")]
 
-tmpl = models.execute_kw(db, uid, key, "product.template", "create", [{
-    "name": "Panela 24 cm", "categ_id": categ, "list_price": 199.9, "type": "consu",
-    "description_sale": "Panela de inox 24 cm.",
-    "attribute_line_ids": [
-        (0, 0, {"attribute_id": material, "value_ids": [(6, 0, [inox])]}),
-        (0, 0, {"attribute_id": cor, "value_ids": [(6, 0, pretas)]}),
+categ = get_or_create("product.category", [["name", "=", "Cozinha"]], {"name": "Cozinha"})
+material = get_or_create(
+    "product.attribute",
+    [["name", "=", "Material"]],
+    {"name": "Material", "create_variant": "no_variant"},
+)
+cor = get_or_create(
+    "product.attribute", [["name", "=", "Cor"]], {"name": "Cor", "create_variant": "always"}
+)
+inox = get_or_create(
+    "product.attribute.value",
+    [["name", "=", "Inox"], ["attribute_id", "=", material]],
+    {"name": "Inox", "attribute_id": material},
+)  # 18: sem unicidade no banco
+pretas = [
+    get_or_create(
+        "product.attribute.value",
+        [["name", "=", n], ["attribute_id", "=", cor]],
+        {"name": n, "attribute_id": cor},
+    )
+    for n in ("Preto", "Vermelho")
+]
+
+tmpl = models.execute_kw(
+    db,
+    uid,
+    key,
+    "product.template",
+    "create",
+    [
+        {
+            "name": "Panela 24 cm",
+            "categ_id": categ,
+            "list_price": 199.9,
+            "type": "consu",
+            "description_sale": "Panela de inox 24 cm.",
+            "attribute_line_ids": [
+                (0, 0, {"attribute_id": material, "value_ids": [(6, 0, [inox])]}),
+                (0, 0, {"attribute_id": cor, "value_ids": [(6, 0, pretas)]}),
+            ],
+        }
     ],
-}], {"context": {"lang": "pt_BR"}})
+    {"context": {"lang": "pt_BR"}},
+)
 # 2 variantes (Preto, Vermelho): gravar o SKU em cada uma
-variantes = models.execute_kw(db, uid, key, "product.product", "search_read",
-    [[["product_tmpl_id", "=", tmpl]]], {"fields": ["product_template_attribute_value_ids"]})
+variantes = models.execute_kw(
+    db,
+    uid,
+    key,
+    "product.product",
+    "search_read",
+    [[["product_tmpl_id", "=", tmpl]]],
+    {"fields": ["product_template_attribute_value_ids"]},
+)
 for i, v in enumerate(variantes):
-    models.execute_kw(db, uid, key, "product.product", "write",
-                      [[v["id"]], {"default_code": f"PAN-024-{i + 1}"}])
+    models.execute_kw(
+        db, uid, key, "product.product", "write", [[v["id"]], {"default_code": f"PAN-024-{i + 1}"}]
+    )
 ```
 
 ## Perguntas novas

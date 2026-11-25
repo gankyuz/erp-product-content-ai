@@ -2,7 +2,7 @@
 
 - **Pergunta:** que métricas ferramentas de PIM e gestão de conteúdo de produto (ex.: Akeneo, Salsify, plataformas de marketplace) usam para "completude" ou "qualidade" de anúncios? Existem índices públicos de qualidade de anúncio nos marketplaces?
 - **Data da pesquisa:** 2026-11-24 (primeira rodada e passada de verificação no mesmo dia)
-- **Status:** revisão humana
+- **Status:** aprovado (2026-11-25)
 
 > **Método (ler antes):**
 > - **Primeira rodada:** o WebFetch estava bloqueado e todos os trechos vieram de **excertos do WebSearch**. Nenhum achado recebeu `alta`.

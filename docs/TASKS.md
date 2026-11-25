@@ -36,6 +36,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 ### T04 — Normalização · `aberto`
 - **Arquivos:** `normalize.py`, `tests/test_normalize.py`
 - **Depende de:** T01, R05
+- **Da pesquisa:** `REQUIRED_ATTRIBUTES` por categoria proposto na R05 (marca no lugar de material).
 - **Aceite:** conversão de unidades com casos `"50mm"`, `"5 cm"`, `"0,05m"`; contradições viram `DataIssue`; testes `test_rn01_*` para atributos obrigatórios ausentes.
 
 ### T05 — Geração com LLM · `aberto`
@@ -47,6 +48,11 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 ### T06 — Validações completas · `aberto`
 - **Arquivos:** `validate.py`, `tests/test_validate.py`
 - **Depende de:** T01, T13
+- **Da pesquisa (aprovada, não aplicada na T13):**
+  - R02-P15/P16: campos `allowed_if_attribute` e `severity` em `blocked_terms.yaml`; busca de termos ignorando acentos e flexões.
+  - R02-S2: produtos `infantil_nbcal` sem texto promocional e com a frase obrigatória do Ministério da Saúde.
+  - R01: `bullets_total_max: 1000` no marketplace; formato do título (sem caixa alta, sem `! $ ? _ { } ^ ¬ ¦`, palavra repetida no máximo 2 vezes); termos promocionais só no título do marketplace ("frete grátis", "oferta"...).
+  - R03: meta description duplicada entre produtos (`error` ou `warning`, decidir).
 - **Aceite:** completar RN-02 (materiais, unidades convertidas, `cited_attributes` coerente com o texto), detecção de duplicidade entre SKUs, avaliador de fidelidade por LLM em nível `warning` (atrás de interface, com fake nos testes).
 - **Atenção:** escreva pelo menos 5 casos de "alucinação disfarçada" à mão antes de pedir ao agente.
 
@@ -60,12 +66,13 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 ### T09 — Publicação · `aberto`
 - **Arquivos:** `publish.py`, `tests/test_publish.py`
 - **Depende de:** T03, R04
-- **Aceite:** testes `test_rn07_*`: dry-run por padrão, recusa itens não aprovados, grava auditoria antes/depois.
+- **Aceite:** testes `test_rn07_*`: dry-run por padrão, recusa itens não aprovados, grava auditoria antes/depois; escreve só nos campos do ADR 0004 e nunca em `description_sale`.
 - **Revisão humana:** obrigatória antes do primeiro `--no-dry-run`.
 
 ### T10 — Dataset de referência e avaliação · `aberto`
 - **Arquivos:** `evals/reference/*.jsonl`, `evaluate.py`
 - **Depende de:** T04, T05, R06
+- **Da pesquisa:** propostas da R06 para a SPEC §6 (completude de atributos e prontidão por canal).
 - **Aceite:** 100+ itens revisados; relatório com as métricas da SPEC §6.
 - **Majoritariamente humano.** O agente pré-preenche rascunhos; você revisa.
 
@@ -74,7 +81,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Depende de:** T03–T10
 - **Aceite:** `erp-content run --limit 50 --fake` e `--channel` funcionam; `eval` gera relatório.
 
-### T13 — Aplicar pesquisa à configuração · `aberto`
+### T13 — Aplicar pesquisa à configuração · `pronto`
 - **Arquivos:** `config/channels.yaml`, `config/blocked_terms.yaml`, `config/brand_style.yaml`, testes afetados
 - **Depende de:** R01, R02, R03 aprovados
 - **Aceite:** cada valor alterado tem comentário citando o relatório (`# R01-A3`); os avisos de "não verificado" saem só dos valores com fonte; testes atualizados.

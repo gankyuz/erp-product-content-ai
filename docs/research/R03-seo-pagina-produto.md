@@ -2,7 +2,7 @@
 
 - **Pergunta:** o que a documentação oficial do Google diz sobre title links, meta descriptions e dados estruturados de produto (`Product`)? Existe limite oficial de caracteres para meta description, ou só truncamento na exibição?
 - **Data da pesquisa:** 2026-11-24 (primeira rodada e passada de verificação no mesmo dia)
-- **Status:** revisão humana
+- **Status:** aprovado (2026-11-25)
 
 > **Método da verificação (2026-11-24).** Na primeira rodada os trechos de fontes primárias vieram de trechos do `WebSearch`, porque o `WebFetch` não abria `developers.google.com`. Nesta passada o `WebFetch` **continuou falhando** para `developers.google.com` (erro de DNS `ENOTFOUND`), mas o `curl` pelo proxy do ambiente respondeu HTTP 200. As páginas do Search Central foram baixadas com `curl` (versão `?hl=en`), convertidas em texto localmente e lidas na íntegra. Cada trecho da tabela foi conferido contra esse texto, e a data "Last updated" foi lida no rodapé de cada página.
 > As fontes de terceiros (A21–A24) **não foram reabertas**: o proxy recusou `searchengineland.com`, `seroundtable.com`, `semrush.com`, `zyppy.com` e `seranking.com` (CONNECT 403), e o `WebFetch` falhou por DNS. Elas seguem com o trecho da primeira rodada.

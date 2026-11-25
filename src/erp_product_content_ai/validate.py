@@ -1,7 +1,8 @@
 """Stage 4 — validate generated content.  Task: T06.
 
 Each check is a pure function returning findings. `validate` runs all of them.
-Implemented: RN-03 (lengths), RN-04 (blocked terms), RN-02 numbers (baseline).
+Implemented: RN-03 (lengths; meta tags per R03), RN-04 (blocked terms), RN-02 numbers
+(baseline).
 To do in T06: RN-02 materials/units, cited_attributes consistency, duplicate
 detection, LLM-based fidelity judge (warning level).
 """
@@ -30,36 +31,52 @@ def _to_float(token: str) -> float:
 
 
 def check_lengths(cfg: ChannelsConfig) -> Check:
-    """RN-03."""
+    """RN-03. Channel limits are errors; meta tags only for empty/degenerate/broken."""
+
+    def _finding(field: str, message: str) -> ValidationFinding:
+        return ValidationFinding(
+            rule="RN-03",
+            check="lengths",
+            severity=FindingSeverity.ERROR,
+            field=field,
+            message=message,
+        )
 
     def _check(_: NormalizedProduct, c: GeneratedContent) -> list[ValidationFinding]:
         lim = cfg.channels[c.channel]
-        rules = [
-            ("title", len(c.title), None, lim.title_max),
-            ("short_description", len(c.short_description), None, lim.short_description_max),
-            ("long_description", len(c.long_description), None, lim.long_description_max),
-            ("meta_title", len(c.meta_title), None, lim.meta_title_max),
-            (
-                "meta_description",
-                len(c.meta_description),
-                lim.meta_description_min,
-                lim.meta_description_max,
-            ),
-            ("bullets", len(c.bullets), None, lim.bullets_max),
-        ]
         out: list[ValidationFinding] = []
-        for field, size, lo, hi in rules:
-            if size > hi or (lo is not None and size < lo):
-                bounds = f"{lo or 0}–{hi}"
-                out.append(
-                    ValidationFinding(
-                        rule="RN-03",
-                        check="lengths",
-                        severity=FindingSeverity.ERROR,
-                        field=field,
-                        message=f"{field} has {size}, allowed {bounds} for {c.channel}",
-                    )
+        for field, size, hi in [
+            ("title", len(c.title), lim.title_max),
+            ("short_description", len(c.short_description), lim.short_description_max),
+            ("long_description", len(c.long_description), lim.long_description_max),
+            ("bullets", len(c.bullets), lim.bullets_max),
+        ]:
+            if size > hi:
+                out.append(_finding(field, f"{field} has {size}, max {hi} for {c.channel}"))
+
+        meta = lim.meta
+        if meta is None:
+            return out
+        if not c.meta_title.strip():
+            out.append(_finding("meta_title", "meta title is empty"))
+        if not c.meta_description.strip():
+            out.append(_finding("meta_description", "meta description is empty"))
+        elif len(c.meta_description.split()) < meta.description_min_words:
+            out.append(
+                _finding(
+                    "meta_description",
+                    f"meta description has fewer than {meta.description_min_words} words",
                 )
+            )
+        if len(c.meta_title) > meta.title_hard_max:
+            out.append(_finding("meta_title", f"meta title above hard max {meta.title_hard_max}"))
+        if len(c.meta_description) > meta.description_hard_max:
+            out.append(
+                _finding(
+                    "meta_description",
+                    f"meta description above hard max {meta.description_hard_max}",
+                )
+            )
         return out
 
     return _check

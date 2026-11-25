@@ -14,4 +14,17 @@ avoid:
   - emojis
   - pontos de exclamação em sequência
   - repetir o nome do produto mais de 2 vezes
+meta:
+  # Regras com fonte oficial do Google (R03). Tamanhos-alvo ficam em
+  # config/channels.yaml (site.meta); não são limite do Google (R03-A1, A8).
+  title:
+    - descritivo e conciso (R03-A9)
+    - em português, o mesmo idioma da página (R03-A29)
+    - distinto por produto, sem texto padrão nem palavras-chave repetidas (R03-A10)
+    - nome do produto primeiro e a marca no fim, separada por " | " (ex.: "Caneca de cerâmica azul 350 ml | Casa Aurora") (R03-A10)
+  description:
+    - única por produto; nunca texto padrão repetido entre produtos (R03-A4, A13)
+    - uma ou duas frases, com os pontos mais relevantes do produto (R03-A13)
+    - pode trazer dados como preço e fabricante (R03-A5), mas só se estiverem nos atributos de entrada (RN-02)
+    - sem lista de palavras-chave (R03-A7)
 approved_examples_dir: evals/reference/style_examples

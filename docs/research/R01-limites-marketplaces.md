@@ -2,7 +2,7 @@
 
 - **Pergunta:** quais os limites de caracteres e as regras de formato para título, descrição e destaques em Mercado Livre, Amazon Brasil, Shopee e Magalu? Há termos ou formatações proibidos no título (caixa alta, emojis, nome de outra marca)?
 - **Data da pesquisa:** 2026-11-24 (primeira rodada e passada de verificação no mesmo dia; ver Histórico)
-- **Status:** revisão humana
+- **Status:** aprovado (2026-11-25)
 
 ## Resumo
 Os quatro canais têm limites de título bem diferentes. **[atualizado na verificação]** No Mercado Livre o limite é definido por categoria (`max_title_length`) e, numa amostra de 259 categorias-folha lida na API oficial, é **60 na grande maioria (232)**, 200 em 25 (acessórios de veículos, livros, imóveis) e 150 em 2 (celulares, consoles); **nenhuma abaixo de 60**. A Amazon passou para **75 caracteres** a partir de 27/07/2026 (antes 200), com um campo novo de **destaques do item (125)**; isso foi confirmado nos anúncios oficiais da Seller Central **dos EUA**, mas a aplicação no Brasil continua apoiada só no fórum .com.br, que segue inacessível. Shopee usa 120 e Magalu cerca de 100 (não verificados). Descrições vão de 2.000 (Amazon, indício fraco) a 3.000 (Shopee), 5.000 (Magalu) e 50.000 (ML, confirmado em todas as 259 categorias da amostra). Só a Amazon tem campo de tópicos (até 5 bullets). Todos proíbem ou desaconselham no título termos promocionais, símbolos e uso enganoso de marca de terceiros. **Limitação:** na verificação, só `api.mercadolibre.com` e `sellercentral.amazon.com` puderam ser lidos (via curl; o WebFetch falhou em todos os hosts); as fontes de Shopee, Magalu, Amazon Brasil e as páginas de ajuda do ML continuam inacessíveis.

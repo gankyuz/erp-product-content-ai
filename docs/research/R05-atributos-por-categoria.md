@@ -2,7 +2,7 @@
 
 - **Pergunta:** quais atributos os marketplaces brasileiros exigem ou recomendam por categoria (ex.: casa e cozinha, moda, cosméticos, infantil)? Há uma ficha técnica obrigatória?
 - **Data da pesquisa:** 2026-11-24
-- **Status:** revisão humana
+- **Status:** aprovado (2026-11-25)
 
 > **Limitação de método (ler antes de usar).** Nesta sessão o WebFetch foi bloqueado pela rede (`developers.mercadolivre.com.br` e `api.mercadolibre.com` não resolvem: estão fora dos domínios permitidos). Segui a orientação de não insistir em outros hosts. **Todos os trechos abaixo vêm de resultados do WebSearch** (snippets e resumos das páginas), não da leitura integral da página. Por isso: (a) os trechos podem estar resumidos ou traduzidos pelo buscador; (b) nenhuma chamada real às APIs de categorias foi feita; (c) a confiança `alta` foi dada só quando o trecho é explícito, vem do domínio oficial e é coerente com outras páginas oficiais. O revisor deve abrir as URLs marcadas `alta` antes de aplicar propostas. Para chamar as APIs, o host precisa ser liberado nas configurações de rede da sessão.
 
@@ -111,13 +111,13 @@ Resumo da proposta em código (para revisão, **não aplicado**):
 
 ```python
 REQUIRED_ATTRIBUTES = {
-    "default": ["brand"],                                      # R05-A19, A12
-    "cozinha": ["brand", "model"],                             # R05-A29 (fraco)
-    "moda": ["brand", "gender", "size", "color"],              # R05-A7, A24, A28
-    "cosmeticos": ["brand"],                                   # R05-A19; ANVISA pendente (R02)
-    "alimentos": ["brand"],                                    # R05-A19; lacuna
-    "suplementos": ["brand", "gtin", "anvisa_registration"],   # R05-A21, A22
-    "infantil": ["brand"],                                     # brinquedos: + "inmetro_registration" (R05-A32)
+    "default": ["brand"],  # R05-A19, A12
+    "cozinha": ["brand", "model"],  # R05-A29 (fraco)
+    "moda": ["brand", "gender", "size", "color"],  # R05-A7, A24, A28
+    "cosmeticos": ["brand"],  # R05-A19; ANVISA pendente (R02)
+    "alimentos": ["brand"],  # R05-A19; lacuna
+    "suplementos": ["brand", "gtin", "anvisa_registration"],  # R05-A21, A22
+    "infantil": ["brand"],  # brinquedos: + "inmetro_registration" (R05-A32)
 }
 ```
 

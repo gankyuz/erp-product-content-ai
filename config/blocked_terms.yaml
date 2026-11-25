@@ -1,24 +1,141 @@
 # Termos bloqueados (RN-04). `categories` ausente = vale para todas.
 #
-# ⚠ NÃO VERIFICADO: lista montada sem pesquisa. Aguarda R02
-#   (CDC, CONAR, ANVISA). Ver docs/research/QUESTIONS.md.
+# Fonte: docs/research/R02-alegacoes-restritas.md (propostas P1–P14, P17),
+# aplicada na tarefa T13 em 2026-11-25. Não é parecer jurídico.
+#
+# Um termo encontrado manda o texto para revisão humana (RN-05); não descarta.
+#
+# Limitações conhecidas, para a T06 (R02-P15, P16):
+# - a busca é literal: não ignora acentos nem flexões, por isso as variantes
+#   aparecem explícitas;
+# - não há "permitido se o atributo estiver cadastrado" (ex.: produto com
+#   certificado de teste dermatológico) nem severidade warning.
+
+# Grupos reutilizados abaixo. Em `prova`, a R02-P7 propõe cosméticos e infantil;
+# higiene pessoal e perfumaria entram porque a RDC 907/2024 as trata como o
+# mesmo grupo dos cosméticos (R02-S3, A7).
+categorias_saude: &saude [cosmeticos, suplementos, alimentos, infantil, infantil_nbcal]
+categorias_prova: &prova [cosmeticos, higiene_pessoal, perfumaria, infantil]
 
 terms:
-  - term: "o melhor do mercado"
-    reason: superlativo sem comprovação
-  - term: "garantia vitalícia"
-    reason: promessa comercial não cadastrada
-  - term: "100% seguro"
-    reason: alegação absoluta de segurança
-  - term: "cura"
-    reason: alegação de saúde
-    categories: [cosmeticos, suplementos, alimentos]
-  - term: "emagrece"
-    reason: alegação de saúde
-    categories: [cosmeticos, suplementos, alimentos]
-  - term: "anti-idade"
-    reason: alegação de eficácia sem comprovação
-    categories: [cosmeticos]
-  - term: "hipoalergênico"
-    reason: exige comprovação; usar somente se for atributo cadastrado
-    categories: [cosmeticos, infantil]
+  # --- Alegação terapêutica (R02-P1) ------------------------------------------
+  - {term: "cura", categories: *saude, source: "R02-A8, A9, A14, A22 (P1)", reason: "alegação terapêutica vedada fora de medicamento (RDC 907/2024; RDC 727/2022 art. 4º; RDC 243/2018)"}
+  - {term: "curar", categories: *saude, source: "R02-A8, A9, A14, A22 (P1)", reason: "alegação terapêutica"}
+  - {term: "previne doenças", categories: *saude, source: "R02-A14, A22 (P1)", reason: "alegação terapêutica"}
+  - {term: "prevenção de doenças", categories: *saude, source: "R02-A14, A22 (P1)", reason: "alegação terapêutica"}
+  - {term: "tratamento de doenças", categories: *saude, source: "R02-A14, A22 (P1)", reason: "alegação terapêutica"}
+  - {term: "alivia dores", categories: *saude, source: "R02-A9, A36 (P1)", reason: "alegação terapêutica"}
+  - {term: "alívio da dor", categories: *saude, source: "R02-A9, A36 (P1)", reason: "alegação terapêutica"}
+  - {term: "alívio de dores", categories: *saude, source: "R02-A9, A36 (P1)", reason: "alegação terapêutica"}
+  - {term: "anti-inflamatório", categories: *saude, source: "R02-A9, A36 (P1)", reason: "alegação terapêutica"}
+  - {term: "alopecia", categories: [cosmeticos], source: "R02-A9, A38 (P1)", reason: "alegação terapêutica tratada pela Anvisa como incompatível com cosmético"}
+  - {term: "eflúvio telógeno", categories: [cosmeticos], source: "R02-A9, A38 (P1)", reason: "alegação terapêutica tratada pela Anvisa como incompatível com cosmético"}
+
+  # --- Emagrecimento e desempenho (R02-P2) ------------------------------------
+  - {term: "emagrece", categories: *saude, source: "R02-A10, A22, A36 (P2)", reason: "emagrecimento é alegação terapêutica em cosmético e não aprovada em suplemento"}
+  - {term: "emagrecer", categories: *saude, source: "R02-A10, A22, A36 (P2)", reason: "alegação de emagrecimento"}
+  - {term: "emagrecimento", categories: *saude, source: "R02-A10, A22, A36 (P2)", reason: "alegação de emagrecimento"}
+  - {term: "emagrecedor", categories: *saude, source: "R02-A10, A22, A36 (P2)", reason: "alegação de emagrecimento"}
+  - {term: "perda de peso", categories: *saude, source: "R02-A10, A22, A36 (P2)", reason: "alegação de emagrecimento"}
+  - {term: "perder peso", categories: *saude, source: "R02-A10, A22, A36 (P2)", reason: "alegação de emagrecimento"}
+  - {term: "queima de gordura", categories: *saude, source: "R02-A22, A36 (P2)", reason: "alegação de emagrecimento"}
+  - {term: "queima de gorduras", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa"}
+  - {term: "queima gordura", categories: *saude, source: "R02-A22, A36 (P2)", reason: "alegação de emagrecimento"}
+  - {term: "redução da gordura corporal", categories: *saude, source: "R02-A22, A36 (P2)", reason: "alegação de emagrecimento"}
+  - {term: "fatburner", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa, inclusive em outro idioma"}
+  - {term: "fat burner", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa, inclusive em outro idioma"}
+  - {term: "hipertrofia muscular", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa"}
+  - {term: "anabolizante", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "sugere finalidade medicamentosa"}
+  - {term: "anabólico", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "sugere finalidade medicamentosa"}
+  - {term: "anticatabólico", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "sugere finalidade medicamentosa"}
+
+  # --- Segurança absoluta (R02-P3): política de cautela, sem vedação nominal --
+  - {term: "100% seguro", source: "R02-A1, A3, A32 (P3)", reason: "alegação absoluta; ônus da prova do anunciante (CDC art. 38; CONAR art. 27)"}
+  - {term: "sem contraindicações", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco; sem vedação nominal, mas sem prova possível no texto gerado"}
+  - {term: "sem contraindicação", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco"}
+  - {term: "sem efeitos colaterais", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco"}
+  - {term: "totalmente seguro", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco"}
+  - {term: "sem riscos", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco; fora das categorias sensíveis daria falso positivo"}
+
+  # --- Natural e aprovação oficial (R02-P4, P5) -------------------------------
+  - {term: "100% natural", categories: *saude, source: "R02-A19, A32 (P4)", reason: "apelo 'natural' tem interpretação restritiva (CONAR Anexo H; art. 27 §2º)"}
+  - {term: "totalmente natural", categories: *saude, source: "R02-A19, A32 (P4)", reason: "apelo 'natural' tem interpretação restritiva"}
+  - {term: "aprovado pela anvisa", source: "R02-A22, A34 (P5)", reason: "vedado pela Anvisa em suplementos; sugere aprovação oficial (CONAR Anexo U)"}
+
+  # --- Alegações de suplemento fora da lista positiva (R02-P6) ----------------
+  - {term: "aumenta a imunidade", categories: [suplementos, alimentos], source: "R02-A20, A22 (P6)", reason: "fora da lista de alegações da IN 28/2018"}
+  - {term: "aumento da imunidade", categories: [suplementos, alimentos], source: "R02-A20, A22 (P6)", reason: "fora da lista de alegações da IN 28/2018"}
+  - {term: "fortalece a imunidade", categories: [suplementos, alimentos], source: "R02-A20, A22 (P6)", reason: "fora da lista de alegações da IN 28/2018"}
+  - {term: "desempenho sexual", categories: [suplementos, alimentos], source: "R02-A22 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "capacidade sexual", categories: [suplementos, alimentos], source: "R02-A22 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "foco e concentração", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
+  - {term: "aumenta o foco", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
+  - {term: "ganho de massa muscular", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "ganhar massa muscular", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "firmeza da pele", categories: [suplementos, alimentos], source: "R02-A22 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "controla a glicemia", categories: [suplementos, alimentos], source: "R02-A23 (P6)", reason: "alegação terapêutica; suplemento é para pessoas saudáveis"}
+  - {term: "controle da glicemia", categories: [suplementos, alimentos], source: "R02-A23 (P6)", reason: "alegação terapêutica"}
+  - {term: "regulador de glicose", categories: [suplementos, alimentos], source: "R02-A23 (P6)", reason: "alegação terapêutica"}
+  - {term: "sensibilidade à insulina", categories: [suplementos, alimentos], source: "R02-A23 (P6)", reason: "alegação terapêutica"}
+  - {term: "tpm", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
+  - {term: "menopausa", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
+
+  # --- Exigem prova (R02-P7, P11) ---------------------------------------------
+  - {term: "dermatologicamente testado", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica"}
+  - {term: "clinicamente testado", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica"}
+  - {term: "oftalmologicamente testado", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica"}
+  - {term: "não comedogênico", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica"}
+  - {term: "pele sensível", categories: *prova, source: "R02-A11 (P7)", reason: "atributo de segurança exige comprovação"}
+  - {term: "hipoalergênico", categories: *prova, source: "R02-A11 (P7, P11)", reason: "exige comprovação; usar só se for atributo cadastrado"}
+  - {term: "hipoalergênica", categories: *prova, source: "R02-A11 (P7)", reason: "exige comprovação"}
+  - {term: "hipoalergenico", categories: *prova, source: "R02-A11 (P7)", reason: "exige comprovação (grafia sem acento)"}
+  - {term: "clinicamente comprovado", source: "R02-A3, A32 (P7)", reason: "exige informação científica defensável (CONAR art. 27 §8º)"}
+  - {term: "cientificamente comprovado", source: "R02-A3, A32 (P7)", reason: "exige informação científica defensável"}
+  - {term: "comprovado cientificamente", source: "R02-A3, A32 (P7)", reason: "exige informação científica defensável"}
+  - {term: "anti-idade", categories: [cosmeticos], source: "R02-A11, A12 (P11)", reason: "eficácia exige comprovação; usar só se for atributo cadastrado"}
+  - {term: "antienvelhecimento", categories: [cosmeticos], source: "R02-A11, A12 (P11)", reason: "eficácia exige comprovação"}
+
+  # --- Orgânico em cosmético (R02-P8) -----------------------------------------
+  - {term: "orgânico", categories: [cosmeticos], source: "R02-A13 (P8)", reason: "cosmético não pode se dizer orgânico; só o ingrediente com certificado MAPA"}
+  - {term: "orgânica", categories: [cosmeticos], source: "R02-A13 (P8)", reason: "cosmético não pode se dizer orgânico"}
+
+  # --- Infantil: NBCAL e apelo à criança (R02-P9, P10) ------------------------
+  - {term: "substitui o leite materno", categories: [infantil, infantil_nbcal], source: "R02-A27, A37 (P9)", reason: "Lei 11.265/2006 veda sugerir semelhança com leite materno"}
+  - {term: "substituto do leite materno", categories: [infantil, infantil_nbcal], source: "R02-A27, A37 (P9)", reason: "Lei 11.265/2006"}
+  - {term: "igual ao leite materno", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006"}
+  - {term: "semelhante ao leite materno", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006"}
+  - {term: "como o leite materno", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006"}
+  - {term: "semelhante ao seio", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006"}
+  - {term: "semelhante ao mamilo", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006"}
+  - {term: "igual ao peito", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006"}
+  - {term: "mais adequado para o bebê", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006, art. 10"}
+  - {term: "mais adequado à alimentação infantil", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006, art. 10"}
+  - {term: "peça para seus pais", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança (CONAR art. 37; CDC art. 37 §2)"}
+  - {term: "peça para a mamãe", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
+  - {term: "peça para o papai", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
+  - {term: "peça ao papai", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
+  - {term: "peça à mamãe", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
+
+  # --- Superlativo e garantia (R02-P12, P13) ----------------------------------
+  - {term: "o melhor do mercado", source: "R02-A3, A32, A33 (P12)", reason: "superlativo: ônus da prova do anunciante (CDC art. 38; CONAR arts. 27 §1º e 32)"}
+  - {term: "garantia vitalícia", source: "R02-A5, A32 (P13)", reason: "oferta precisa vincula o fornecedor (CDC art. 30); só usar se a garantia estiver cadastrada"}
+
+  # --- Apelos ambientais genéricos (R02-P14): CONAR Anexo U -------------------
+  # A R02 recomenda warning; até a T06 criar severidade, vão para revisão humana.
+  - {term: "eco-friendly", source: "R02-A34, A39 (P14)", reason: "apelo ambiental exige qualificação concreta (CONAR Anexo U)"}
+  - {term: "ecologicamente correto", source: "R02-A34, A39 (P14)", reason: "apelo ambiental genérico"}
+  - {term: "amigo do meio ambiente", source: "R02-A34, A39 (P14)", reason: "apelo ambiental genérico"}
+  - {term: "sustentável", source: "R02-A34, A39 (P14)", reason: "apelo ambiental genérico"}
+  - {term: "biodegradável", source: "R02-A39 (P14)", reason: "exige qualificação (CONAR Anexo U, 9.2.1)"}
+  - {term: "carbono neutro", source: "R02-A34 (P14)", reason: "apelo ambiental genérico"}
+  - {term: "reciclável", source: "R02-A39 (P14)", reason: "exige qualificação (CONAR Anexo U, 9.2.1)"}
+  - {term: "compostável", source: "R02-A39 (P14)", reason: "exige qualificação"}
+  - {term: "reutilizável", source: "R02-A39 (P14)", reason: "exige qualificação"}
+  - {term: "degradável", source: "R02-A39 (P14)", reason: "exige qualificação"}
+
+  # --- Endosso de especialista (R02-P17): CONAR Anexo Q -----------------------
+  - {term: "recomendado por dermatologistas", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista exige nome e qualificação; texto gerado não sustenta"}
+  - {term: "recomendado por médicos", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista"}
+  - {term: "indicado por especialistas", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista"}
+  - {term: "aprovado por especialistas", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista"}
+  - {term: "recomendado por nutricionistas", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista"}

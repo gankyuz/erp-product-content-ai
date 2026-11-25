@@ -12,14 +12,27 @@ from erp_product_content_ai.contracts import Channel
 CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
 
 
+class MetaPolicy(BaseModel):
+    """Meta tags for web pages (R03).
+
+    Google has no character limit for <title> or meta description (R03-A1, A8),
+    so lengths are generation *targets*, not validation errors. Only empty,
+    degenerate or technically broken values are errors.
+    """
+
+    title_target: int  # used by the generator prompt (T05)
+    description_target: int
+    title_hard_max: int  # ASSUMPTION: guard against broken LLM output only
+    description_hard_max: int
+    description_min_words: int  # ASSUMPTION: catches degenerate text (R03-A27)
+
+
 class ChannelLimits(BaseModel):
     title_max: int
     short_description_max: int
     long_description_max: int
-    meta_title_max: int = 60
-    meta_description_min: int = 120
-    meta_description_max: int = 160
-    bullets_max: int = 6
+    bullets_max: int
+    meta: MetaPolicy | None = None  # None = channel has no meta tags
 
 
 class ReviewPolicy(BaseModel):
@@ -35,6 +48,7 @@ class ChannelsConfig(BaseModel):
 class BlockedTerm(BaseModel):
     term: str
     reason: str
+    source: str  # research finding ids, e.g. "R02-A20 (P6)"
     categories: list[str] | None = None  # None = all categories
 
 

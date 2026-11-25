@@ -2,7 +2,7 @@
 
 - **Pergunta:** o que o Código de Defesa do Consumidor, o CONAR e a ANVISA restringem em textos de venda de cosméticos, alimentos, suplementos e produtos infantis? Quais expressões costumam gerar problemas (ex.: alegações terapêuticas, "100% natural", "sem contraindicações")?
 - **Data da pesquisa:** 2026-11-24 (1ª rodada) · **verificação:** 2026-11-24 (2ª rodada, ver "Histórico")
-- **Status:** revisão humana
+- **Status:** aprovado (2026-11-25)
 
 > **Aviso: não é parecer jurídico.** Este relatório descreve o que as normas e as fontes consultadas dizem. Antes de usar em produção, um profissional habilitado (advogado ou especialista em assuntos regulatórios) deve validar as conclusões, principalmente as propostas da seção "Impacto no projeto".
 

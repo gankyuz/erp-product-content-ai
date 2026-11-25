@@ -57,3 +57,56 @@ def test_rn04_category_scoped_term_only_applies_to_its_category(
 
     cosmetic = mug.model_copy(update={"category": "cosmeticos"})
     assert check_blocked_terms(blocked)(cosmetic, content) != []
+
+
+# --- RN-03: meta tags are generation targets, not limits (R03, decision 2026-11-25)
+
+
+def _meta_findings(channels: ChannelsConfig, mug: NormalizedProduct, **update: str) -> list[str]:
+    content = FakeGenerator().generate(mug, Channel.SITE).model_copy(update=update)
+    return [f.field or "" for f in check_lengths(channels)(mug, content)]
+
+
+def test_rn03_long_meta_description_is_not_an_error(
+    mug: NormalizedProduct, channels: ChannelsConfig
+) -> None:
+    long_meta = " ".join(["caneca"] * 35)  # ~240 chars: above the 155 target, below hard max
+    assert _meta_findings(channels, mug, meta_description=long_meta) == []
+
+
+def test_rn03_empty_meta_is_an_error(mug: NormalizedProduct, channels: ChannelsConfig) -> None:
+    fields = _meta_findings(channels, mug, meta_title=" ", meta_description="")
+    assert fields == ["meta_title", "meta_description"]
+
+
+def test_rn03_degenerate_meta_description_is_an_error(
+    mug: NormalizedProduct, channels: ChannelsConfig
+) -> None:
+    assert _meta_findings(channels, mug, meta_description="Caneca azul") == ["meta_description"]
+
+
+def test_rn03_meta_above_technical_hard_max_is_an_error(
+    mug: NormalizedProduct, channels: ChannelsConfig
+) -> None:
+    assert _meta_findings(channels, mug, meta_title="x" * 301) == ["meta_title"]
+
+
+def test_rn03_marketplace_and_email_have_no_meta_checks(
+    mug: NormalizedProduct, channels: ChannelsConfig
+) -> None:
+    for channel in (Channel.MARKETPLACE, Channel.EMAIL):
+        content = FakeGenerator().generate(mug, channel)
+        content = content.model_copy(
+            update={"title": "Caneca", "meta_title": "", "meta_description": ""}
+        )
+        assert check_lengths(channels)(mug, content) == []
+
+
+def test_rn04_weight_loss_variant_is_caught_for_supplements(
+    mug: NormalizedProduct, blocked: BlockedTermsConfig
+) -> None:
+    supplement = mug.model_copy(update={"category": "suplementos"})
+    content = FakeGenerator(extra_text="Ajuda no emagrecimento.").generate(supplement, Channel.SITE)
+    assert [f.evidence for f in check_blocked_terms(blocked)(supplement, content)] == [
+        "emagrecimento"
+    ]

@@ -16,5 +16,6 @@ def publish(record: ReviewRecord, conn: OdooConnection, *, dry_run: bool = True)
     - If dry_run, return the diff without writing.
     - Otherwise write, then append the result to data/runs/audit.jsonl.
     - Refuse records whose `publishable` is None.
+    - Write only the e-commerce fields from ADR 0004; never `description_sale`.
     """
     raise NotImplementedError("T09")

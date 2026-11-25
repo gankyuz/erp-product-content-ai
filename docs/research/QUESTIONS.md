@@ -1,36 +1,36 @@
 # Perguntas de pesquisa
 
-Status: `aberto` · `em andamento` · `revisão humana` · `aprovado`
+Status: `aberto` · `em andamento` · `aprovado` (2026-11-25, revisão por amostragem das fontes de confiança alta)
 
 Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R01 a R06 podem rodar em paralelo.
 
 ---
 
-### R01 — Limites de título e descrição nos marketplaces brasileiros · `revisão humana` (verificado em 2026-11-24)
+### R01 — Limites de título e descrição nos marketplaces brasileiros · `aprovado` (2026-11-25, revisão por amostragem das fontes de confiança alta)
 - **Pergunta:** quais os limites de caracteres e as regras de formato para título, descrição e destaques em Mercado Livre, Amazon Brasil, Shopee e Magalu? Há termos ou formatações proibidos no título (caixa alta, emojis, nome de outra marca)?
 - **Alimenta:** `config/channels.yaml` (canal `marketplace`), validações RN-03 (T06).
 - **Por quê:** os limites atuais do canal `marketplace` são estimativas não verificadas.
 
-### R02 — Alegações proibidas ou restritas em textos de produto · `revisão humana` (verificado em 2026-11-24)
+### R02 — Alegações proibidas ou restritas em textos de produto · `aprovado` (2026-11-25, revisão por amostragem das fontes de confiança alta)
 - **Pergunta:** o que o Código de Defesa do Consumidor, o CONAR e a ANVISA restringem em textos de venda de cosméticos, alimentos, suplementos e produtos infantis? Quais expressões costumam gerar problemas (ex.: alegações terapêuticas, "100% natural", "sem contraindicações")?
 - **Alimenta:** `config/blocked_terms.yaml`, `review.sensitive_categories` em `config/channels.yaml`, RN-04 e RN-05.
 - **Por quê:** a lista atual de termos bloqueados foi montada sem pesquisa.
 - **Atenção:** tema legal. O relatório descreve as normas, não substitui parecer jurídico.
 
-### R03 — SEO de páginas de produto · `revisão humana` (verificado em 2026-11-24)
+### R03 — SEO de páginas de produto · `aprovado` (2026-11-25, revisão por amostragem das fontes de confiança alta)
 - **Pergunta:** o que a documentação oficial do Google diz sobre title links, meta descriptions e dados estruturados de produto (`Product`)? Existe limite oficial de caracteres para meta description, ou só truncamento na exibição?
 - **Alimenta:** `config/channels.yaml` (`meta_title_max`, `meta_description_min/max` do canal `site`), `config/brand_style.yaml`.
 - **Por quê:** a faixa 120–160 caracteres foi tirada de prática comum, não de fonte oficial.
 
-### R04 — Modelo de produtos e API externa do Odoo 18 · `revisão humana` (refeita para o 18, ADR 0003)
+### R04 — Modelo de produtos e API externa do Odoo 18 · `aprovado` (2026-11-25, revisão por amostragem das fontes de confiança alta)
 - **Pergunta:** como produtos, variantes, categorias e atributos são modelados no Odoo 18 (`product.template`, `product.product`, `product.attribute`, `product.attribute.value`)? Como ler e escrever esses dados pela API externa (XML-RPC/JSON-RPC) e onde fica o campo de descrição de venda e de e-commerce?
 - **Alimenta:** T02 (seed), T03 (extração), T09 (publicação).
 - **Fontes esperadas:** documentação oficial do Odoo 18 e código-fonte oficial no GitHub.
 
-### R05 — Atributos mínimos por categoria · `revisão humana`
+### R05 — Atributos mínimos por categoria · `aprovado` (2026-11-25, revisão por amostragem das fontes de confiança alta)
 - **Pergunta:** quais atributos os marketplaces brasileiros exigem ou recomendam por categoria (ex.: casa e cozinha, moda, cosméticos, infantil)? Há uma ficha técnica obrigatória?
 - **Alimenta:** `REQUIRED_ATTRIBUTES` em `normalize.py` (T04), regra RN-01.
 
-### R06 — Como o mercado mede qualidade de conteúdo de produto · `revisão humana` (verificado em 2026-11-24)
+### R06 — Como o mercado mede qualidade de conteúdo de produto · `aprovado` (2026-11-25, revisão por amostragem das fontes de confiança alta)
 - **Pergunta:** que métricas ferramentas de PIM e gestão de conteúdo de produto (ex.: Akeneo, Salsify, plataformas de marketplace) usam para "completude" ou "qualidade" de anúncios? Existem índices públicos de qualidade de anúncio nos marketplaces?
 - **Alimenta:** SPEC §6 (métricas), T10 (avaliação).

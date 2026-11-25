@@ -98,15 +98,34 @@ uid = common.authenticate(db, user, key, {})
 models = xmlrpc.client.ServerProxy(f"{url}/xmlrpc/2/object", allow_none=True)
 
 produtos = models.execute_kw(
-    db, uid, key, "product.template", "search_read",
+    db,
+    uid,
+    key,
+    "product.template",
+    "search_read",
     [[["sale_ok", "=", True], ["active", "=", True]]],
-    {"fields": ["name", "default_code", "categ_id", "list_price", "active",
-                "description_sale", "description_ecommerce", "attribute_line_ids",
-                "product_variant_ids"],
-     "limit": 50, "context": {"lang": "pt_BR"}},
+    {
+        "fields": [
+            "name",
+            "default_code",
+            "categ_id",
+            "list_price",
+            "active",
+            "description_sale",
+            "description_ecommerce",
+            "attribute_line_ids",
+            "product_variant_ids",
+        ],
+        "limit": 50,
+        "context": {"lang": "pt_BR"},
+    },
 )
 linhas = models.execute_kw(
-    db, uid, key, "product.template.attribute.line", "read",
+    db,
+    uid,
+    key,
+    "product.template.attribute.line",
+    "read",
     [sum((p["attribute_line_ids"] for p in produtos), [])],
     {"fields": ["product_tmpl_id", "attribute_id", "value_ids"]},
 )
@@ -118,19 +137,38 @@ def get_or_create(model, domain, vals):
     ids = models.execute_kw(db, uid, key, model, "search", [domain], {"limit": 1})
     return ids[0] if ids else models.execute_kw(db, uid, key, model, "create", [vals])
 
-categ = get_or_create("product.category", [["name", "=", "Cozinha"]], {"name": "Cozinha"})
-material = get_or_create("product.attribute", [["name", "=", "Material"]],
-                         {"name": "Material", "create_variant": "no_variant"})
-inox = get_or_create("product.attribute.value",
-                     [["name", "=", "Inox"], ["attribute_id", "=", material]],
-                     {"name": "Inox", "attribute_id": material})
 
-tmpl = models.execute_kw(db, uid, key, "product.template", "create", [{
-    "name": "Panela 24 cm", "categ_id": categ, "list_price": 199.9,
-    "default_code": "PAN-024",          # propaga para a variante única (A5)
-    "description_sale": "Panela de inox 24 cm.",
-    "attribute_line_ids": [(0, 0, {"attribute_id": material, "value_ids": [(6, 0, [inox])]})],
-}])
+categ = get_or_create("product.category", [["name", "=", "Cozinha"]], {"name": "Cozinha"})
+material = get_or_create(
+    "product.attribute",
+    [["name", "=", "Material"]],
+    {"name": "Material", "create_variant": "no_variant"},
+)
+inox = get_or_create(
+    "product.attribute.value",
+    [["name", "=", "Inox"], ["attribute_id", "=", material]],
+    {"name": "Inox", "attribute_id": material},
+)
+
+tmpl = models.execute_kw(
+    db,
+    uid,
+    key,
+    "product.template",
+    "create",
+    [
+        {
+            "name": "Panela 24 cm",
+            "categ_id": categ,
+            "list_price": 199.9,
+            "default_code": "PAN-024",  # propaga para a variante única (A5)
+            "description_sale": "Panela de inox 24 cm.",
+            "attribute_line_ids": [
+                (0, 0, {"attribute_id": material, "value_ids": [(6, 0, [inox])]})
+            ],
+        }
+    ],
+)
 ```
 
 ## Perguntas novas

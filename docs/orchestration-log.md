@@ -52,3 +52,16 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
   - O modo automático negou a um agente baixar um JavaScript da Amazon para achar a origem do texto. O agente desistiu e registrou a lacuna, sem tentar contornar.
 - Tempo humano: aprovação do ambiente novo e da decisão do Odoo 18.
 - Lição: sempre fazer uma passada de verificação em pesquisas lidas só por trechos de busca. A taxa de correção da R02 (43%) mostra que confiança "média" sem leitura da fonte não basta para mudar configuração.
+
+### 2026-11-25 — T13 — Aplicar pesquisa à configuração
+- Agente / modo: sessão única (orquestrador), sem subagentes: tarefa pequena e dependente de decisões humanas.
+- Contexto dado: relatórios R01–R06 aprovados por amostragem; duas decisões humanas (meta tags viram alvo de geração; publicar só em campos de e-commerce).
+- Resultado:
+  - `channels.yaml`: cada valor cita um achado ou está marcado como `ASSUMPTION`; marketplace com título 60 e destaques 125; meta tags só no site, como alvos.
+  - `blocked_terms.yaml`: de 7 para cerca de 100 termos, cada um com campo `source`.
+  - `brand_style.yaml`: regras de meta tags com fonte do Google.
+  - SPEC (RN-03, RN-07) e ADR 0004 (campos de publicação).
+  - 12 testes novos, incluindo um que exige fonte em todo termo bloqueado. 25 testes passando.
+- O que a IA errou: no guia de estilo, citou números de achado da R03 de memória (A5–A7 para regras que estavam em A7, A10, A13, A29). Detectado pelo próprio orquestrador ao conferir os achados antes do commit.
+- Fora do escopo, anotado nos cartões: severidade e "permitido se atributo cadastrado" (T06), busca sem acento (T06), regra NBCAL sem texto promocional (T05/T06), atributos obrigatórios por categoria (T04), métricas de mercado (T10).
+- Lição: ao citar um achado, copiar o id da tabela, nunca de memória. Um teste que exige o formato do id não pega id errado, só id ausente.

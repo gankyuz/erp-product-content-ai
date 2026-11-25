@@ -48,6 +48,7 @@ Aumentar a cobertura de conteúdo do catálogo **sem introduzir informação fal
 **RN-02 — Proibido inventar.** Todo número, unidade e material citado no texto gerado deve existir nos atributos normalizados de entrada. Violação = `error`.
 
 **RN-03 — Limites por canal.** Tamanhos máximos definidos em `config/channels.yaml`. Violação = `error`.
+Meta tags (só no canal `site`) não têm limite de caracteres no Google (R03-A1, A8): os tamanhos são **alvos de geração**. São `error` apenas meta vazia, meta description com menos palavras que o mínimo e valores acima do teto técnico, todos marcados como `ASSUMPTION` na configuração. (Decisão de 2026-11-25.)
 
 **RN-04 — Termos bloqueados.** Lista em `config/blocked_terms.yaml` (alegações de saúde, superlativos sem prova, etc.). Violação = `error`.
 
@@ -59,6 +60,7 @@ Aumentar a cobertura de conteúdo do catálogo **sem introduzir informação fal
 **RN-06 — Aprovação automática** só quando: zero `error`, zero `warning`, categoria não sensível, preço abaixo do limite.
 
 **RN-07 — Publicação segura.** `publish` roda em `dry-run` por padrão. Escrita real exige flag explícita e grava log de auditoria (antes/depois).
+O conteúdo vai só para campos de e-commerce do Odoo (`description_ecommerce`, `website_description`, `website_meta_title`, `website_meta_description`). **Nunca** para `description_sale`, que é copiada para pedidos e faturas (ADR 0004).
 
 **RN-08 — Retroalimentação.** Toda edição humana é salva como exemplo de estilo; toda rejeição tem um `RejectionReason`.
 

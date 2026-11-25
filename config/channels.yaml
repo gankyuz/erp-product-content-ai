@@ -1,39 +1,66 @@
 # Limites por canal (RN-03) e política de revisão (RN-05, RN-06).
 #
-# ⚠ NÃO VERIFICADO: valores estimados no esqueleto, sem fonte.
-#   Limites de marketplace aguardam R01; meta tags aguardam R03;
-#   categorias sensíveis aguardam R02. Ver docs/research/QUESTIONS.md.
+# Cada valor cita a pesquisa que o sustenta (docs/research/Rxx-*.md, achado Ann)
+# ou está marcado como ASSUMPTION: escolha do projeto, sem fonte externa.
+# Aplicado na tarefa T13 em 2026-11-25.
 
 channels:
   site:
-    title_max: 80
-    short_description_max: 200
-    long_description_max: 2000
-    meta_title_max: 60
-    meta_description_min: 120
-    meta_description_max: 160
-    bullets_max: 6
+    # Loja própria: não há regra externa para estes tamanhos.
+    title_max: 80                 # ASSUMPTION
+    short_description_max: 200    # ASSUMPTION
+    long_description_max: 2000    # ASSUMPTION
+    bullets_max: 6                # ASSUMPTION
+    meta:
+      # O Google não tem limite de caracteres para <title> nem para meta
+      # description; só trunca a exibição (R03-A1, R03-A8). Os alvos abaixo
+      # orientam a geração e NÃO são erro de validação (decisão de 2026-11-25).
+      title_target: 60            # prática comum de SEO, não regra do Google (R03-A23)
+      description_target: 155     # prática comum de SEO, não regra do Google (R03-A23)
+      # Tetos só para pegar saída quebrada do modelo, bem acima dos alvos.
+      title_hard_max: 300         # ASSUMPTION
+      description_hard_max: 300   # ASSUMPTION
+      # O Google dá "Mechanical pencil" como descrição curta demais, sem número
+      # mínimo (R03-A27). 5 palavras é escolha do projeto.
+      description_min_words: 5    # ASSUMPTION
+
   marketplace:
+    # 60 é o menor limite de título entre os quatro marketplaces pesquisados:
+    # Mercado Livre usa 60 em 232 de 259 categorias e nenhuma abaixo disso
+    # (R01-A1, confiança alta); Amazon 75 (R01-A9), Shopee 120 (R01-A17),
+    # Magalu ~100 (R01-A21).
     title_max: 60
-    short_description_max: 150
+    # Único campo curto com limite oficial encontrado: "destaques do item" da
+    # Amazon, 125 (R01-A10, confirmado na Seller Central dos EUA).
+    short_description_max: 125
+    # Cabe em todos: Amazon ~2000 (R01-A16, baixa), Shopee 3000 (R01-A17),
+    # Magalu 5000 (R01-A21), Mercado Livre 50000 (R01-A4, alta).
     long_description_max: 1500
-    meta_title_max: 60
-    meta_description_min: 120
-    meta_description_max: 160
-    bullets_max: 5
+    bullets_max: 5                # Amazon: 3 a 5 tópicos (R01-A13)
+    # Sem meta tags: o vendedor não controla o HTML do marketplace (R01, R03).
+
   email:
-    title_max: 50
-    short_description_max: 120
-    long_description_max: 400
-    meta_title_max: 60
-    meta_description_min: 120
-    meta_description_max: 160
-    bullets_max: 3
+    # Sem pesquisa específica para e-mail; meta tags não se aplicam (R03).
+    title_max: 50                 # ASSUMPTION
+    short_description_max: 120    # ASSUMPTION
+    long_description_max: 400     # ASSUMPTION
+    bullets_max: 3                # ASSUMPTION
 
 review:
-  price_threshold: 500.0
+  price_threshold: 500.0          # ASSUMPTION
   sensitive_categories:
+    # Regras específicas confirmadas (R02-S1): Anvisa para cosméticos,
+    # alimentos e suplementos (R02-A7, A14, A20); NBCAL, CONAR art. 37 e CDC
+    # art. 37 §2 para infantil (R02-A2, A27, A30).
     - cosmeticos
     - alimentos
     - suplementos
     - infantil
+    # Fórmulas e leites infantis, papinhas, mamadeiras, bicos e chupetas:
+    # promoção comercial vedada ou restrita pela Lei 11.265/2006 (R02-S2,
+    # A27, A28, A37). A regra "sem texto promocional" fica para T05/T06.
+    - infantil_nbcal
+    # A RDC 907/2024 trata higiene pessoal, cosméticos e perfumes como um só
+    # grupo (R02-S3, A7, confiança alta).
+    - higiene_pessoal
+    - perfumaria
