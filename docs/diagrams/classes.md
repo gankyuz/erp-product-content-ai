@@ -167,8 +167,11 @@ classDiagram
     ReviewRecord --> ReviewDecision
     ReviewRecord --> RejectionReason
     ReviewRecord ..> PublishResult : publish()
-
 ```
+
+- **RN-01:** `ready_for_generation()` é falso quando o produto tem algum `DataIssue` com severidade `BLOCKING`. Esses produtos vão para a lista "faltam atributos" e não são gerados.
+- **`publishable()`:** devolve o `original` se a decisão for `AUTO_APPROVED` ou `APPROVED`, o `edited` se for `EDITED`, e nada nos demais casos. Só o que ela devolve pode ser publicado.
+- Setas tracejadas com nome de função (`normalize()`, `generate()`...) mostram qual etapa transforma um tipo no outro.
 
 ## 2. Componentes do pipeline
 
@@ -234,7 +237,7 @@ classDiagram
     }
 
     class review_app {
-        <<Streamlit · T08>>
+        <<FastAPI + HTMX · T08>>
         fila de revisão humana
     }
 
@@ -270,8 +273,12 @@ classDiagram
     publish ..> OdooConnection
     validate ..> config
     review ..> config
-
 ```
+
+- Os números nas setas do `cli` seguem a ordem do pipeline. A etapa 6 (revisão humana) acontece fora do `cli`, na fila web (FastAPI + HTMX, ADR 0005).
+- **`publish`:** roda em dry-run por padrão (RN-07) e escreve só nos campos de e-commerce do Odoo, nunca em `description_sale` (ADR 0004).
+- **`LLMGenerator`:** usará o Groq com modelo de pesos abertos (ADR 0002). Os testes usam o `FakeGenerator`, que não chama nenhuma IA.
+- **Planejado (ADR 0006):** `ContentGenerator.repair()`, o protocolo `FidelityJudge` e o orquestrador em `pipeline.py` (T11). Entram no diagrama quando forem implementados.
 
 ## 3. Configuração (`config.py`)
 
@@ -320,5 +327,7 @@ classDiagram
     ChannelLimits "1" o-- "0..1" MetaPolicy : só no site
     ChannelsConfig "1" *-- "1" ReviewPolicy
     BlockedTermsConfig "1" *-- "1..*" BlockedTerm
-
 ```
+
+- **`MetaPolicy`:** os tamanhos são alvos de geração, não limites do Google (R03-A1, A8; decisão de 2026-11-25). Existe só no canal site.
+- **`BlockedTerm.source`:** obrigatório, com o id do achado da pesquisa (ex.: `R02-A36`). Um teste falha se algum termo ficar sem fonte.

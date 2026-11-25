@@ -19,7 +19,7 @@ Aumentar a cobertura de conteúdo do catálogo **sem introduzir informação fal
 - Normalização de atributos e detecção de problemas de cadastro.
 - Geração de conteúdo estruturado por canal (`site`, `marketplace`, `email`).
 - Validação determinística + avaliador de fidelidade.
-- Fila de revisão humana (Streamlit).
+- Fila de revisão humana (FastAPI + HTMX, ADR 0005).
 - Publicação do conteúdo aprovado de volta ao Odoo (com modo `dry-run` padrão).
 - Métricas e relatório de avaliação.
 
@@ -61,6 +61,8 @@ Meta tags (só no canal `site`) não têm limite de caracteres no Google (R03-A1
 
 **RN-07 — Publicação segura.** `publish` roda em `dry-run` por padrão. Escrita real exige flag explícita e grava log de auditoria (antes/depois).
 O conteúdo vai só para campos de e-commerce do Odoo (`description_ecommerce`, `website_description`, `website_meta_title`, `website_meta_description`). **Nunca** para `description_sale`, que é copiada para pedidos e faturas (ADR 0004).
+
+**RN-09 — Reparo limitado.** Conteúdo com `error` de validação tem no máximo **uma** nova geração, que recebe a lista de erros. O resultado do reparo passa de novo por todas as validações; se ainda tiver erro, vai para a fila. Falha temporária do provedor (limite, timeout) gera nova tentativa da chamada, não reparo (ADR 0006).
 
 **RN-08 — Retroalimentação.** Toda edição humana é salva como exemplo de estilo; toda rejeição tem um `RejectionReason`.
 

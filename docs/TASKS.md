@@ -4,7 +4,7 @@ Cada cartão é pequeno o bastante para um agente em uma sessão limpa, numa wor
 
 Status: `aberto` · `em andamento` · `revisão humana` · `pronto`
 
-Perguntas de pesquisa (R01–R06) ficam em `docs/research/QUESTIONS.md` e são feitas pelo agente `pesquisador`. Uma tarefa que depende de um `Rxx` só começa depois que o relatório estiver `aprovado`.
+Perguntas de pesquisa (R01–R07) ficam em `docs/research/QUESTIONS.md` e são feitas pelo agente `pesquisador`. Uma tarefa que depende de um `Rxx` só começa depois que o relatório estiver `aprovado`.
 
 ## Ondas de paralelismo
 
@@ -14,7 +14,7 @@ Onda P (pesquisa)  R01  R02  R03  R04  R05  R06   ← agente `pesquisador`, em p
 Onda 1 (paralelo)  T02  T04  T05  T06  T08  T13
 Onda 2 (paralelo)  T03  T07✓ T09  T10
 Onda 3             T11
-Onda 4 (humano)    T12
+Onda 4 (paralelo)  T12 (humano)  T14
 ```
 
 ---
@@ -41,8 +41,8 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
 ### T05 — Geração com LLM · `aberto`
 - **Arquivos:** `generate.py`, `prompts/`, `docs/decisions/0002-*.md`
-- **Depende de:** T01, decisão do ADR 0002
-- **Aceite:** `LLMGenerator` devolve `GeneratedContent` válido para os 3 canais; prompt versionado; tokens registrados; teste de integração marcado para rodar só com chave presente.
+- **Depende de:** T01, R07, decisão do modelo no ADR 0002
+- **Aceite:** `LLMGenerator` (Groq, API compatível com a OpenAI) devolve `GeneratedContent` válido para os 3 canais; implementa `generate()` e `repair()` (ADR 0006); prompt versionado; tokens registrados; teste de integração marcado para rodar só com chave presente.
 - **Revisão humana:** ler 20 saídas. Tom da marca? Inventou algo?
 
 ### T06 — Validações completas · `aberto`
@@ -58,10 +58,10 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
-### T08 — Fila de revisão (Streamlit) · `aberto`
-- **Arquivos:** `review_app.py`, `storage.py` (novo, propor no PR)
-- **Depende de:** T01
-- **Aceite:** aprovar, editar e rejeitar com motivo; mede `review_seconds`; lê e grava `ReviewRecord` em JSONL ou SQLite.
+### T08 — Fila de revisão (FastAPI + HTMX) · `aberto`
+- **Arquivos:** `review_app.py`, `storage.py`, `templates/`, `static/htmx.min.js`, `tests/test_review_app.py`
+- **Depende de:** T01, ADR 0005
+- **Aceite:** aprovar, editar e rejeitar com motivo obrigatório; atalhos de teclado; carrega só o próximo item; mede `review_seconds`; lê e grava `ReviewRecord` em SQLite; testes com o `TestClient` do FastAPI.
 
 ### T09 — Publicação · `aberto`
 - **Arquivos:** `publish.py`, `tests/test_publish.py`
@@ -77,9 +77,14 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Majoritariamente humano.** O agente pré-preenche rascunhos; você revisa.
 
 ### T11 — CLI ponta a ponta · `aberto`
-- **Arquivos:** `cli.py`
-- **Depende de:** T03–T10
-- **Aceite:** `erp-content run --limit 50 --fake` e `--channel` funcionam; `eval` gera relatório.
+- **Arquivos:** `cli.py`, `pipeline.py` (orquestrador)
+- **Depende de:** T03–T10, ADR 0006
+- **Aceite:** orquestrador do ADR 0006 (gerar, validar, julgar, no máximo 1 reparo, rotear) com paralelismo limitado, novas tentativas só para falhas temporárias, cache e registro por chamada em `data/runs/`; testes `test_rn09_*`; `erp-content run --limit 50 --fake` e `--channel` funcionam; `eval` gera relatório.
+
+### T14 — Mesmo fluxo em LangGraph, para comparar · `aberto`
+- **Arquivos:** branch `experimento/langgraph`, `docs/decisions/0007-*.md`
+- **Depende de:** T11
+- **Aceite:** o fluxo do ADR 0006 implementado em LangGraph, rodando sobre o mesmo lote de produtos; ADR 0007 comparando as duas versões em linhas de código, facilidade de teste, latência, custo e taxa de alucinação, com a recomendação final.
 
 ### T13 — Aplicar pesquisa à configuração · `pronto`
 - **Arquivos:** `config/channels.yaml`, `config/blocked_terms.yaml`, `config/brand_style.yaml`, testes afetados

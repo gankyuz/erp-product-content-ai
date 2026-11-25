@@ -65,3 +65,10 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - O que a IA errou: no guia de estilo, citou números de achado da R03 de memória (A5–A7 para regras que estavam em A7, A10, A13, A29). Detectado pelo próprio orquestrador ao conferir os achados antes do commit.
 - Fora do escopo, anotado nos cartões: severidade e "permitido se atributo cadastrado" (T06), busca sem acento (T06), regra NBCAL sem texto promocional (T05/T06), atributos obrigatórios por categoria (T04), métricas de mercado (T10).
 - Lição: ao citar um achado, copiar o id da tabela, nunca de memória. Um teste que exige o formato do id não pega id errado, só id ausente.
+
+### 2026-11-25 — Decisões de stack: Groq, FastAPI + HTMX e orquestração em Python
+- Agente / modo: sessão única (orquestrador) para ADRs e documentação; 1 subagente pesquisador em paralelo para a R07 (Groq).
+- Decisões humanas: Groq com modelos de pesos abertos; trocar Streamlit (lento) por outra interface; perguntar por que não usar framework de agentes.
+- Resultado: ADR 0005 (FastAPI + HTMX), ADR 0006 (orquestração em Python puro, com reparo limitado, juiz de fidelidade, paralelismo, cache e registro por chamada), ADR 0002 atualizado (provedor Groq), RN-09 na SPEC, T14 (comparação com LangGraph), `docs/stack.md`, README com `uv`, `uv.lock` regenerado sem Streamlit.
+- O que a IA errou: ao tirar as notas do diagrama de classes, as substituições de texto que acrescentariam as explicações não encontraram o trecho e falharam em silêncio. As explicações só entraram uma rodada depois, quando uma checagem com `assert` acusou o problema.
+- Lição: toda substituição em lote deve falhar alto quando não acha o trecho (`assert`), nunca com `str.replace` solto.

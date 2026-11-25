@@ -1,7 +1,7 @@
 """Stage 5 — route content to auto-approval or human queue.  Task: T07.
 
-Implemented because it is small and pins down RN-05/RN-06. The Streamlit
-queue (stage 6) lives in review_app.py (T08).
+Implemented because it is small and pins down RN-05/RN-06. The human
+review queue (stage 6, FastAPI + HTMX, ADR 0005) lives in review_app.py (T08).
 """
 
 from __future__ import annotations

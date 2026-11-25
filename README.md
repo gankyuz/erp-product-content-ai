@@ -15,7 +15,7 @@ Odoo ──► extract ──► normalize ──► generate ──► validate
                         │                           │            │
                         ▼                           ▼            ▼
                "faltam atributos"            relatório de     fila humana
-                                              validação       (Streamlit)
+                                              validação     (FastAPI + HTMX)
 ```
 
 Detalhes e regras de negócio: [`SPEC.md`](SPEC.md).
@@ -26,13 +26,16 @@ Diagramas UML (casos de uso e classes): [`docs/diagrams/`](docs/diagrams/README.
 
 ## Rodando localmente
 
+Requer [uv](https://docs.astral.sh/uv/) e Docker.
+
 ```bash
 cp .env.example .env
-docker compose up -d          # Odoo em http://localhost:8069
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-pytest
+docker compose up -d          # Odoo 18 em http://localhost:8069
+uv sync --all-extras
+uv run pytest
 ```
+
+Tecnologias e motivos de cada escolha: [`docs/stack.md`](docs/stack.md).
 
 ## Estrutura
 

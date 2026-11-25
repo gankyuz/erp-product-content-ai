@@ -1,8 +1,10 @@
-"""Stage 6 — human review queue (Streamlit).  Task: T08.
+"""Stage 6 — human review queue (FastAPI + HTMX, ADR 0005).  Task: T08.
 
-Run: streamlit run src/erp_product_content_ai/review_app.py
+Run: uv run uvicorn erp_product_content_ai.review_app:app --reload
 
 Layout: source attributes on the left, generated content on the right,
-routing reasons and validation findings on top. Actions: approve, edit,
-reject (with RejectionReason). Record review_seconds per item.
+routing reasons and validation findings on top. Actions: approve (A),
+edit (E), reject (R, RejectionReason required). After a decision, HTMX
+swaps in only the next item. review_seconds = time from item load to decision.
+Records are stored in SQLite (storage.py).
 """
