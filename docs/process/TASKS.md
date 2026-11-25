@@ -44,7 +44,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Depende de:** T02 (para teste manual); testes usam fixtures gravadas
 - **Aceite:** `fetch_products` retorna `RawProduct` para todos os produtos do seed; filtros funcionam; sem escrita no Odoo.
 
-### T04 — Normalização · `em andamento`
+### T04 — Normalização · `pronto` (2026-11-25)
 - **Arquivos:** `normalization/` (dividir por responsabilidade: unidades, atributos, problemas de cadastro), `tests/normalization/`
 - **Depende de:** T01, R05, `config/catalog.yaml`
 - **Contrato:** reconhece atributos pelos `labels` de `config/catalog.yaml` (`CatalogConfig.key_for_label`); converte medidas para a unidade canônica do catálogo (cm, g, ml); obrigatórios e recomendados por categoria vêm de `CatalogConfig.required_for` e de `recommended`. `REQUIRED_ATTRIBUTES` em código deixa de existir.
@@ -56,6 +56,15 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   - contradições (ex.: tamanho P com medida incompatível) viram `DataIssue`; documentar no código quais contradições são detectadas;
   - testes `test_rn01_*` para os casos bloqueantes;
   - nenhum teste depende do seed: casos construídos à mão a partir de `config/catalog.yaml`.
+- **Entregue:** pacote dividido em `units`, `attributes`, `categories`, `contradictions`, `completeness`, `issues` e `normalize`; `normalize(product, catalog)`; métodos `CatalogConfig.category_key()` e `recommended_for()`. 142 testes no total.
+- **Contradições detectadas:** mesmo atributo com valores diferentes (medidas comparadas já convertidas); `net_weight > weight`; `net_volume > capacity` (`ASSUMPTION`). Não detecta tamanho contra medidas do corpo nem nome contra atributos (sem dados no catálogo).
+- **Decisões a revisar (humano):**
+  - contradição hoje é `warning` e descarta os valores conflitantes; se o atributo for obrigatório, o produto acaba bloqueado por ausência;
+  - atributo desconhecido é descartado com `warning`;
+  - `True` em atributo de texto (ex.: "Selo Inmetro") vira `invalid_value`;
+  - `1.000 ml` e `1.200 g` são recusados como ambíguos (`unit_unknown`), embora sejam formatos comuns no Brasil;
+  - categoria desconhecida é só `warning`: uma categoria sensível escrita errado escapa da RN-05.
+- **Para a T03:** peso e medidas vindos de campos numéricos do Odoo precisam vir com a unidade, senão viram `unit_unknown`.
 
 ### T05 — Geração com LLM · `aberto`
 - **Arquivos:** `generation/llm.py`, `generation/prompts/`, `tests/generation/`, `docs/decisions/0002-*.md`

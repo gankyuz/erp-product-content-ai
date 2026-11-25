@@ -91,3 +91,11 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Decisões humanas: aprovação da R07; chave da API do Groq salva pelo formulário seguro do ambiente (segredo de rede, nunca no chat nem no repositório).
 - Verificação: `GET /openai/v1/models` respondeu 200 com a chave injetada pelo proxy; os três candidatos estão disponíveis na conta.
 - Resultado: ADR 0002 com candidatos, parâmetros fixos por chamada, regras de limite e novas tentativas, e plano de descontinuação.
+
+### 2026-11-25 — Contrato compartilhado e T04 (normalização)
+- Agente / modo: orquestrador preparou o contrato (`config/catalog.yaml`) antes de paralelizar; T02 e T04 rodaram em subagentes, cada um numa worktree própria.
+- Por que o contrato antes: a T02 cria atributos no Odoo e a T04 precisa reconhecê-los. Sem uma lista comum de nomes e unidades, cada agente inventaria a sua e o custo iria para a integração (lição do ADR 0001 aplicada a dados).
+- Resultado da T04: 5 commits no padrão Conventional Commits, 142 testes, revisada pelo orquestrador (leitura do código de unidades e casos extras rodados à mão) antes do merge em `main`.
+- Coordenação entre agentes: o orquestrador repassou ao agente da T02, ainda em execução, os tipos de contradição que a T04 detecta, para que o catálogo de teste gere sujeiras verificáveis e rotuladas no manifesto.
+- O que deu errado: o ambiente do agente recusou ativar o hook de commit por `core.hooksPath`; o agente validou cada mensagem rodando o hook à mão.
+- Para o humano revisar: decisões listadas no cartão T04 (contradição como warning, `1.000 ml` ambíguo, categoria desconhecida só como warning).
