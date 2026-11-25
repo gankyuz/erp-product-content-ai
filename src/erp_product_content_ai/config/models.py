@@ -101,10 +101,30 @@ class CatalogConfig(BaseModel):
         cat = self.categories.get(category)
         return cat.required if cat else self.default_required
 
+    def recommended_for(self, category: str) -> list[str]:
+        cat = self.categories.get(category)
+        return cat.recommended if cat else []
+
     def key_for_label(self, label: str) -> str | None:
-        """Canonical key for an ERP attribute name (case-insensitive)."""
-        wanted = label.strip().casefold()
+        """Canonical key for an ERP attribute name (ignores case and extra spaces)."""
+        wanted = _fold(label)
         for key, attr in self.attributes.items():
-            if any(lbl.casefold() == wanted for lbl in attr.labels):
+            if any(_fold(lbl) == wanted for lbl in attr.labels):
                 return key
         return None
+
+    def category_key(self, name: str) -> str | None:
+        """Category key for a key ("cozinha") or ERP label ("Casa e cozinha").
+
+        Ignores case and extra spaces. Returns None for unknown categories.
+        """
+        wanted = _fold(name)
+        for key, cat in self.categories.items():
+            if wanted in (_fold(key), _fold(cat.label)):
+                return key
+        return None
+
+
+def _fold(text: str) -> str:
+    """Case- and whitespace-insensitive form used to compare ERP names."""
+    return " ".join(text.split()).casefold()
