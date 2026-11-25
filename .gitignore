@@ -11,3 +11,6 @@ build/
 data/runs/
 evals/results/*
 !evals/results/.gitkeep
+
+# Worktrees temporárias dos agentes (Claude Code)
+.claude/worktrees/
