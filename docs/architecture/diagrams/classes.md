@@ -183,7 +183,7 @@ classDiagram
 
     namespace cli {
         class main {
-            <<module · T11>>
+            <<module · seed pronto · run T11>>
             +main(argv) int
         }
     }
@@ -211,13 +211,56 @@ classDiagram
             <<module · T09>>
             +publish(record, conn, dry_run=True) PublishResult
         }
+        class catalog_spec {
+            <<implementado>>
+            TemplateSpec, AttributeLine, VariantSpec
+        }
+        class catalog_writer {
+            <<implementado · só Odoo local>>
+            +write_catalog(conn, templates, allow_remote=False) CatalogWriteReport
+        }
+    }
+
+    namespace seed {
+        class generator {
+            <<implementado · Faker>>
+            +generate_catalog(catalog, products=300, seed) SeedCatalog
+        }
+        class seed_models {
+            <<implementado>>
+            SeedCatalog, SeedProduct, DirtLabel, DirtKind
+        }
+        class manifest {
+            <<implementado>>
+            +write_manifest(catalog, config, path)
+        }
     }
 
     namespace normalization {
         class normalize {
-            <<module · T04>>
-            +REQUIRED_ATTRIBUTES dict
-            +normalize(RawProduct) NormalizedProduct
+            <<implementado>>
+            +normalize(RawProduct, CatalogConfig) NormalizedProduct
+        }
+        class units {
+            <<implementado>>
+            +to_canonical(raw, kind, unit) Measure
+        }
+        class attributes {
+            <<implementado>>
+            +map_attributes(raw, catalog) readings, issues
+        }
+        class categories {
+            <<implementado>>
+            +resolve_category(name, catalog) key, issue
+        }
+        class contradictions {
+            <<implementado>>
+            +merge_readings(readings) attributes, issues
+            +check_ordered_measures(attributes) attributes, issues
+        }
+        class completeness {
+            <<implementado · RN-01>>
+            +check_completeness(attributes, category, catalog, issues) issues
         }
     }
 
@@ -285,16 +328,30 @@ classDiagram
             <<implementado>>
             +load_channels() ChannelsConfig
             +load_blocked_terms() BlockedTermsConfig
+            +load_catalog() CatalogConfig
         }
         class models {
             <<implementado>>
-            ChannelsConfig, BlockedTermsConfig, ReviewPolicy
+            ChannelsConfig, BlockedTermsConfig, CatalogConfig
         }
     }
 
     main ..> orchestrator : run
     main ..> publish : publish
     main ..> evaluate : eval
+    main ..> generator : seed
+    main ..> manifest : seed
+    main ..> catalog_writer : seed
+    generator ..> catalog_spec
+    generator ..> seed_models
+    catalog_writer ..> catalog_spec
+    catalog_writer ..> OdooConnection
+    normalize ..> categories
+    normalize ..> attributes
+    normalize ..> contradictions
+    normalize ..> completeness
+    attributes ..> units
+    normalize ..> models : CatalogConfig
     orchestrator ..> extract : 1 extrai
     orchestrator ..> normalize : 2 normaliza
     orchestrator ..> ContentGenerator : 3 gera
@@ -317,6 +374,8 @@ classDiagram
 - **Ordem do pipeline:** os números nas setas do `orchestrator` seguem as etapas. A etapa 6 (revisão humana) acontece fora do pipeline, na fila web (`review/web/`, ADR 0005).
 - **`erp/`** é o único pacote que fala com o Odoo. `publish` roda em dry-run por padrão (RN-07) e escreve só nos campos de e-commerce, nunca em `description_sale` (ADR 0004).
 - **`validation/`** tem um módulo por regra; `defaults` monta a lista usada pelo pipeline.
+- **`normalization/`** (T04) tem um módulo por passo; `normalize` junta tudo, com obrigatórios e unidades vindos de `config/catalog.yaml`.
+- **`seed/`** (T02) gera o catálogo sintético e o manifesto de sujeiras; quem escreve no Odoo é `erp/catalog_writer`, que recusa Odoo não local. O comando é `erp-content seed`.
 - **`LLMGenerator`:** usará o Groq com modelo de pesos abertos (ADR 0002). Os testes usam o `FakeGenerator`, que não chama nenhuma IA.
 - **Planejado (ADR 0006):** `ContentGenerator.repair()`, o protocolo `FidelityJudge` e o orquestrador completo (T11). Entram no diagrama quando forem implementados.
 
@@ -363,11 +422,45 @@ classDiagram
         +Optional~list~ categories
     }
 
+    class CatalogConfig {
+        +list~str~ default_required
+        +dict~str, AttributeDef~ attributes
+        +dict~str, CategoryDef~ categories
+        +required_for(category) list~str~
+        +recommended_for(category) list~str~
+        +category_key(name) Optional~str~
+        +key_for_label(label) Optional~str~
+    }
+
+    class AttributeDef {
+        +list~str~ labels
+        +AttributeKind kind
+        +Optional~str~ unit
+    }
+
+    class AttributeKind {
+        <<enumeration>>
+        TEXT
+        LENGTH
+        MASS
+        VOLUME
+    }
+
+    class CategoryDef {
+        +str label
+        +list~str~ required
+        +list~str~ recommended
+    }
+
     ChannelsConfig "1" *-- "3" ChannelLimits : um por canal
     ChannelLimits "1" o-- "0..1" MetaPolicy : só no site
     ChannelsConfig "1" *-- "1" ReviewPolicy
     BlockedTermsConfig "1" *-- "1..*" BlockedTerm
+    CatalogConfig "1" *-- "1..*" AttributeDef : attributes
+    CatalogConfig "1" *-- "1..*" CategoryDef : categories
+    AttributeDef --> AttributeKind
 ```
 
 - **`MetaPolicy`:** os tamanhos são alvos de geração, não limites do Google (R03-A1, A8; decisão de 2026-11-25). Existe só no canal site.
+- **`CatalogConfig`:** lê `config/catalog.yaml`, o contrato entre seed, extração e normalização (atributos canônicos, nomes aceitos no ERP, unidades e obrigatórios por categoria, com fonte na R05).
 - **`BlockedTerm.source`:** obrigatório, com o id do achado da pesquisa (ex.: `R02-A36`). Um teste falha se algum termo ficar sem fonte.
