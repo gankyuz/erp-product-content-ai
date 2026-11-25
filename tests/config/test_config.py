@@ -80,3 +80,25 @@ def test_required_attributes_follow_research(blocked: BlockedTermsConfig) -> Non
     catalog = load_catalog()
     assert catalog.required_for("suplementos") == ["brand", "gtin", "anvisa_registration"]
     assert catalog.required_for("categoria_sem_regra") == ["brand"]
+
+
+def test_catalog_attribute_labels_ignore_extra_spaces() -> None:
+    catalog = load_catalog()
+    assert catalog.key_for_label("Faixa   etária") == "age_range"
+    assert catalog.key_for_label("PESO LÍQUIDO") == "net_weight"
+
+
+def test_catalog_maps_category_key_or_erp_label_to_key() -> None:
+    catalog = load_catalog()
+    assert catalog.category_key("cozinha") == "cozinha"
+    assert catalog.category_key("Casa e cozinha") == "cozinha"
+    assert catalog.category_key("  casa  E   COZINHA ") == "cozinha"
+    assert catalog.category_key("Suplementos alimentares") == "suplementos"
+    assert catalog.category_key("Eletrônicos") is None
+
+
+def test_catalog_recommended_attributes_per_category() -> None:
+    catalog = load_catalog()
+    assert catalog.recommended_for("moda") == ["material", "composition"]
+    assert catalog.recommended_for("perfumaria") == []
+    assert catalog.recommended_for("categoria_sem_regra") == []
