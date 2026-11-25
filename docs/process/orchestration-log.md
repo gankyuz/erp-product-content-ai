@@ -86,3 +86,8 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
   - O primeiro teste de sanidade da regra de arquitetura (injetar um import proibido) criou um import circular e falhou antes de o teste rodar, o que não provava nada. Refeito com uma violação sem ciclo: o teste acusou as duas violações.
 - Lição: ao criar uma regra automática, provar que ela falha quando deveria. Um teste que nunca falhou não é evidência.
 - R07: relatório em `docs/research/R07-groq-modelos.md`, aguardando revisão humana.
+
+### 2026-11-25 — R07 aprovada e chave do Groq configurada
+- Decisões humanas: aprovação da R07; chave da API do Groq salva pelo formulário seguro do ambiente (segredo de rede, nunca no chat nem no repositório).
+- Verificação: `GET /openai/v1/models` respondeu 200 com a chave injetada pelo proxy; os três candidatos estão disponíveis na conta.
+- Resultado: ADR 0002 com candidatos, parâmetros fixos por chamada, regras de limite e novas tentativas, e plano de descontinuação.

@@ -2,7 +2,7 @@
 
 - **Pergunta:** quais modelos de pesos abertos o Groq oferece hoje, e quais servem para gerar texto de produto em português com saída estruturada (JSON validado contra um schema)? Quais os limites de requisições e tokens por plano, os preços por token, a política de descontinuação de modelos e as regras de uso e retenção de dados da API?
 - **Data da pesquisa:** 2026-11-25
-- **Status:** revisão humana
+- **Status:** aprovado (2026-11-25)
 
 > **Método.** Todas as páginas de `console.groq.com/docs` foram baixadas com `curl` pelo proxy da sessão, na versão Markdown que o próprio site publica (`https://console.groq.com/docs/<página>.md`), e lidas na íntegra. Os trechos citados abaixo foram copiados desse texto. As URLs da tabela são as canônicas (sem `.md`). Data de acesso de todas as fontes: **2026-11-25**. As páginas de documentação do Groq não trazem data de "última atualização"; a coluna "Vigência" registra a data de acesso ou a data que a própria página informa.
 > Na página de limites, a tabela tem duas abas ("Free Plan Limits" e "Developer Plan Limits"). O Markdown só mostra a aba padrão. Os valores das duas abas foram lidos no HTML da página, nos campos `freeRows` e `devRows` do componente `RateLimitsTableWrapper`, e conferidos contra a coluna "Rate limits (Developer plan)" da página de modelos.

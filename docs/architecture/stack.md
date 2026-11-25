@@ -60,5 +60,5 @@ Onde cada tecnologia entra, por que foi escolhida e qual decisão sustenta a esc
 | Mesmo fluxo em LangGraph | Comparar com a versão em Python puro: código, testes, latência, custo e taxa de alucinação | T14, ADR 0008 |
 
 ## Pendências
-- Modelos do Groq: R07 em revisão humana; a escolha final depende da comparação do ADR 0002.
+- Modelos do Groq: candidatos aprovados (R07); a escolha final depende da comparação do ADR 0002.
 - O SDK de IA (SDK oficial do Groq ou SDK da OpenAI apontando para o Groq) entra no `pyproject.toml` na T05.
