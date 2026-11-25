@@ -60,6 +60,8 @@ review:
     # promoção comercial vedada ou restrita pela Lei 11.265/2006 (R02-S2,
     # A27, A28, A37). A regra "sem texto promocional" fica para T05/T06.
     - infantil_nbcal
+    # Brinquedos: apelo à criança (CONAR art. 37; CDC art. 37 §2) (R02-A2, A30).
+    - brinquedos
     # A RDC 907/2024 trata higiene pessoal, cosméticos e perfumes como um só
     # grupo (R02-S3, A7, confiança alta).
     - higiene_pessoal

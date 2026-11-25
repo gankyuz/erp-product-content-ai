@@ -1,0 +1,78 @@
+# Catálogo de atributos e categorias: contrato compartilhado entre o seed (T02),
+# a extração (T03) e a normalização (T04).
+#
+# - `attributes`: chave canônica (inglês, snake_case), nomes aceitos no ERP e,
+#   para medidas, o tipo e a unidade canônica para a qual a normalização converte.
+# - `categories`: chave usada em todo o projeto (config/channels.yaml,
+#   config/blocked_terms.yaml), nome exibido no Odoo e atributos exigidos.
+#
+# Obrigatório = bloqueante (RN-01): produto sem ele não gera texto.
+# Recomendado = gera DataIssue de nível warning.
+#
+# Fonte dos obrigatórios: docs/research/R05-atributos-por-categoria.md.
+# Nomes em português, unidades canônicas e lista de atributos: ASSUMPTION
+# (escolha do projeto, sem fonte externa).
+
+default_required: [brand]   # R05-A19, A12
+
+attributes:
+  brand:                {labels: [Marca], kind: text}
+  model:                {labels: [Modelo], kind: text}
+  gtin:                 {labels: [GTIN, EAN, Código de barras], kind: text}
+  material:             {labels: [Material], kind: text}
+  color:                {labels: [Cor], kind: text}
+  size:                 {labels: [Tamanho], kind: text}
+  gender:               {labels: [Gênero], kind: text}
+  composition:          {labels: [Composição], kind: text}
+  care_instructions:    {labels: [Cuidados, Instruções de lavagem], kind: text}
+  age_range:            {labels: [Faixa etária, Idade recomendada], kind: text}
+  shelf_life:           {labels: [Validade, Prazo de validade], kind: text}
+  anvisa_registration:  {labels: [Registro Anvisa, Processo Anvisa], kind: text}
+  anvisa_notification:  {labels: [Notificação Anvisa], kind: text}
+  inmetro_registration: {labels: [Registro Inmetro, Selo Inmetro], kind: text}
+  capacity:             {labels: [Capacidade], kind: volume, unit: ml}
+  net_volume:           {labels: [Volume líquido, Conteúdo líquido (ml)], kind: volume, unit: ml}
+  net_weight:           {labels: [Peso líquido, Conteúdo líquido (g)], kind: mass, unit: g}
+  weight:               {labels: [Peso], kind: mass, unit: g}
+  width:                {labels: [Largura], kind: length, unit: cm}
+  height:               {labels: [Altura], kind: length, unit: cm}
+  length:               {labels: [Comprimento], kind: length, unit: cm}
+  depth:                {labels: [Profundidade], kind: length, unit: cm}
+
+categories:
+  cozinha:
+    label: Casa e cozinha
+    required: [brand, model]          # R05-A29 (evidência fraca), A19
+    recommended: [material]           # R05-A29
+  moda:
+    label: Moda
+    required: [brand, gender, size, color]   # R05-A7, A24, A28
+    recommended: [material, composition]     # R05-A20
+  cosmeticos:
+    label: Cosméticos
+    required: [brand]                 # R05-A19
+    recommended: [anvisa_notification]  # R05-A9 (baixa); tema regulatório na R02
+  higiene_pessoal:
+    label: Higiene pessoal
+    required: [brand]                 # R05-A19 (regra geral)
+  perfumaria:
+    label: Perfumaria
+    required: [brand]                 # R05-A19 (regra geral)
+  alimentos:
+    label: Alimentos
+    required: [brand]                 # R05-A19, A20 (lacuna: sem obrigatório oficial)
+    recommended: [shelf_life]         # R05-A20
+  suplementos:
+    label: Suplementos alimentares
+    required: [brand, gtin, anvisa_registration]   # R05-A21, A22, A23
+  infantil:
+    label: Infantil
+    required: [brand]                 # R05-A19
+    recommended: [age_range]          # ASSUMPTION
+  infantil_nbcal:
+    label: Alimentação infantil e acessórios de amamentação
+    required: [brand]                 # R05-A19; regras de texto na R02-S2
+  brinquedos:
+    label: Brinquedos
+    required: [brand, inmetro_registration]   # R05-A32 (obrigação legal), A33
+    recommended: [age_range]          # ASSUMPTION

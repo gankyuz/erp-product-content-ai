@@ -110,11 +110,11 @@ terms:
   - {term: "igual ao peito", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006"}
   - {term: "mais adequado para o bebê", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006, art. 10"}
   - {term: "mais adequado à alimentação infantil", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006, art. 10"}
-  - {term: "peça para seus pais", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança (CONAR art. 37; CDC art. 37 §2)"}
-  - {term: "peça para a mamãe", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
-  - {term: "peça para o papai", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
-  - {term: "peça ao papai", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
-  - {term: "peça à mamãe", categories: [infantil, infantil_nbcal], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
+  - {term: "peça para seus pais", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança (CONAR art. 37; CDC art. 37 §2)"}
+  - {term: "peça para a mamãe", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
+  - {term: "peça para o papai", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
+  - {term: "peça ao papai", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
+  - {term: "peça à mamãe", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
 
   # --- Superlativo e garantia (R02-P12, P13) ----------------------------------
   - {term: "o melhor do mercado", source: "R02-A3, A32, A33 (P12)", reason: "superlativo: ônus da prova do anunciante (CDC art. 38; CONAR arts. 27 §1º e 32)"}

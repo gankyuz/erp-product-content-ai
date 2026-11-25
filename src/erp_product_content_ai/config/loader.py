@@ -6,7 +6,11 @@ from pathlib import Path
 
 import yaml
 
-from erp_product_content_ai.config.models import BlockedTermsConfig, ChannelsConfig
+from erp_product_content_ai.config.models import (
+    BlockedTermsConfig,
+    CatalogConfig,
+    ChannelsConfig,
+)
 
 # src/erp_product_content_ai/config/loader.py -> repository root
 CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
@@ -23,3 +27,7 @@ def load_channels(config_dir: Path = CONFIG_DIR) -> ChannelsConfig:
 
 def load_blocked_terms(config_dir: Path = CONFIG_DIR) -> BlockedTermsConfig:
     return BlockedTermsConfig.model_validate(_load("blocked_terms.yaml", config_dir))
+
+
+def load_catalog(config_dir: Path = CONFIG_DIR) -> CatalogConfig:
+    return CatalogConfig.model_validate(_load("catalog.yaml", config_dir))

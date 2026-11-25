@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from erp_product_content_ai.config import BlockedTermsConfig, ChannelsConfig
+from erp_product_content_ai.config import BlockedTermsConfig, ChannelsConfig, load_catalog
 from erp_product_content_ai.domain import Channel
 
 _SOURCE = re.compile(r"^R0\d-A\d+")
@@ -44,3 +44,39 @@ def test_meta_targets_are_below_hard_max(channels: ChannelsConfig) -> None:
     assert meta is not None
     assert meta.title_target < meta.title_hard_max
     assert meta.description_target < meta.description_hard_max
+
+
+# --- config/catalog.yaml: contract shared by seed (T02) and normalization (T04)
+
+
+def test_catalog_loads_and_every_category_attribute_is_declared() -> None:
+    catalog = load_catalog()  # the model validator rejects unknown attributes
+    assert "brand" in catalog.default_required
+
+
+def test_catalog_covers_every_category_used_in_rules(
+    blocked: BlockedTermsConfig, channels: ChannelsConfig
+) -> None:
+    catalog = load_catalog()
+    used = set(channels.review.sensitive_categories)
+    used |= {c for t in blocked.terms for c in (t.categories or [])}
+    assert used <= set(catalog.categories), used - set(catalog.categories)
+
+
+def test_catalog_maps_erp_labels_to_canonical_keys() -> None:
+    catalog = load_catalog()
+    assert catalog.key_for_label("marca") == "brand"
+    assert catalog.key_for_label(" Código de barras ") == "gtin"
+    assert catalog.key_for_label("Atributo desconhecido") is None
+
+
+def test_catalog_labels_are_unique() -> None:
+    catalog = load_catalog()
+    labels = [lbl.casefold() for a in catalog.attributes.values() for lbl in a.labels]
+    assert len(labels) == len(set(labels))
+
+
+def test_required_attributes_follow_research(blocked: BlockedTermsConfig) -> None:
+    catalog = load_catalog()
+    assert catalog.required_for("suplementos") == ["brand", "gtin", "anvisa_registration"]
+    assert catalog.required_for("categoria_sem_regra") == ["brand"]
