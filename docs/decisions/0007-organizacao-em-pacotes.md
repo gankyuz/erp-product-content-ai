@@ -20,6 +20,7 @@ O código estava em módulos soltos dentro de `src/erp_product_content_ai/`, e a
 | `validation/` | Etapa 4: motor de validação e uma regra por módulo | `domain`, `config` |
 | `review/` | Etapas 5–6: roteamento e fila web (`review/web/`) | `domain`, `config` |
 | `erp/` | Integração com o Odoo: conexão, extração e publicação | `domain` |
+| `seed/` | Catálogo sintético e manifesto de sujeiras (desenvolvimento) | `domain`, `config`, `erp` |
 | `pipeline/` | Orquestrador do ADR 0006 | os pacotes acima |
 | `evaluation/` | Avaliação offline (SPEC §6) | `domain`, `config`, `normalization`, `generation`, `validation`, `review` |
 | `cli/` | Comando `erp-content` | todos |
