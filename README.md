@@ -20,6 +20,10 @@ Odoo ──► extract ──► normalize ──► generate ──► validate
 
 Detalhes e regras de negócio: [`SPEC.md`](SPEC.md).
 
+Diagramas UML (casos de uso e classes): [`docs/diagrams/`](docs/diagrams/README.md).
+
+![Casos de uso](docs/diagrams/casos-de-uso.svg)
+
 ## Rodando localmente
 
 ```bash

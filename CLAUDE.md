@@ -39,4 +39,5 @@ Se algum falhar, a tarefa não está pronta. Relate a falha com a saída, não e
 
 ## Ao terminar
 - Atualize o status do cartão em `docs/TASKS.md`.
+- Se mudou `contracts.py`, `config.py` ou a lista de módulos, atualize `docs/diagrams/classes.md`.
 - Acrescente uma entrada em `docs/orchestration-log.md`: o que foi feito, o que deu errado, o que o humano precisa revisar.

@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="940" viewBox="0 0 1320 940" font-family="Helvetica, Arial, sans-serif">
+  <title>Diagrama de casos de uso — ERP Product Content AI</title>
+  <style>
+    .actor { stroke: #1f2937; stroke-width: 2; fill: none; }
+    .head { stroke: #1f2937; stroke-width: 2; fill: #ffffff; }
+    .uc { stroke: #1f2937; stroke-width: 1.5; fill: #eef2ff; }
+    .uc-int { stroke: #1f2937; stroke-width: 1.5; fill: #f8fafc; }
+    .assoc { stroke: #1f2937; stroke-width: 1.5; fill: none; }
+    .dep { stroke: #4b5563; stroke-width: 1.3; stroke-dasharray: 6 4; fill: none; }
+    .boundary { stroke: #1f2937; stroke-width: 2; fill: #ffffff; }
+    .sys { stroke: #1f2937; stroke-width: 1.5; fill: #fff7ed; }
+    .t { font-size: 14px; fill: #111827; text-anchor: middle; }
+    .s { font-size: 11px; fill: #4b5563; text-anchor: middle; }
+    .lbl { font-size: 11px; fill: #374151; text-anchor: middle; font-style: italic; }
+    .title { font-size: 17px; font-weight: bold; fill: #111827; }
+    .legend { font-size: 12px; fill: #374151; }
+  </style>
+  <defs>
+    <marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+      <path d="M1,1 L11,6 L1,11" fill="none" stroke="#4b5563" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1320" height="940" fill="#ffffff"/>
+
+  <!-- System boundary -->
+  <rect class="boundary" x="250" y="30" width="770" height="890" rx="6"/>
+  <text class="title" x="268" y="56">ERP Product Content AI</text>
+
+  <!-- ===== Associations (actor ↔ use case) ===== -->
+  <line class="assoc" x1="135" y1="270" x2="348" y2="113"/>
+  <line class="assoc" x1="135" y1="270" x2="335" y2="270"/>
+  <line class="assoc" x1="135" y1="270" x2="348" y2="397"/>
+  <line class="assoc" x1="135" y1="270" x2="353" y2="505"/>
+  <line class="assoc" x1="135" y1="670" x2="335" y2="680"/>
+  <line class="assoc" x1="135" y1="840" x2="335" y2="850"/>
+  <!-- secondary actors -->
+  <line class="assoc" x1="965" y1="110" x2="1090" y2="110"/>
+  <line class="assoc" x1="965" y1="270" x2="1090" y2="270"/>
+  <path class="assoc" d="M605,520 H1290 V130 H1250"/>
+
+  <!-- ===== include / extend ===== -->
+  <line class="dep" x1="605" y1="270" x2="715" y2="110" marker-end="url(#open)"/>
+  <line class="dep" x1="605" y1="270" x2="715" y2="190" marker-end="url(#open)"/>
+  <line class="dep" x1="605" y1="270" x2="715" y2="270" marker-end="url(#open)"/>
+  <line class="dep" x1="605" y1="270" x2="715" y2="350" marker-end="url(#open)"/>
+  <line class="dep" x1="605" y1="270" x2="715" y2="430" marker-end="url(#open)"/>
+  <text class="lbl" x="684" y="160">«include»</text>
+  <text class="lbl" x="684" y="212">«include»</text>
+  <text class="lbl" x="684" y="263">«include»</text>
+  <text class="lbl" x="684" y="314">«include»</text>
+  <text class="lbl" x="684" y="366">«include»</text>
+
+  <line class="dep" x1="587" y1="535" x2="715" y2="600" marker-end="url(#open)"/>
+  <text class="lbl" x="640" y="582">«include»</text>
+
+  <line class="dep" x1="715" y1="720" x2="603" y2="685" marker-end="url(#open)"/>
+  <text class="lbl" x="668" y="695">«extend»</text>
+  <line class="dep" x1="715" y1="800" x2="581" y2="697" marker-end="url(#open)"/>
+  <text class="lbl" x="630" y="768">«extend»</text>
+
+  <!-- ===== Use cases: actor-facing (column 1) ===== -->
+  <ellipse class="uc" cx="470" cy="100" rx="135" ry="30"/>
+  <text class="t" x="470" y="97">Manter regras do catálogo</text>
+  <text class="s" x="470" y="114">limites, termos, estilo (config/)</text>
+
+  <ellipse class="uc" cx="470" cy="270" rx="135" ry="30"/>
+  <text class="t" x="470" y="267">Executar pipeline</text>
+  <text class="s" x="470" y="284">erp-content run</text>
+
+  <ellipse class="uc" cx="470" cy="410" rx="135" ry="30"/>
+  <text class="t" x="470" y="407">Avaliar qualidade do conteúdo</text>
+  <text class="s" x="470" y="424">erp-content eval · métricas SPEC §6</text>
+
+  <ellipse class="uc" cx="470" cy="520" rx="135" ry="30"/>
+  <text class="t" x="470" y="517">Publicar no ERP</text>
+  <text class="s" x="470" y="534">dry-run por padrão · RN-07</text>
+
+  <ellipse class="uc" cx="470" cy="680" rx="135" ry="30"/>
+  <text class="t" x="470" y="677">Revisar conteúdo na fila</text>
+  <text class="s" x="470" y="694">aprovar · RN-05</text>
+
+  <ellipse class="uc" cx="470" cy="850" rx="135" ry="30"/>
+  <text class="t" x="470" y="847">Consultar produtos sem atributos</text>
+  <text class="s" x="470" y="864">lista "faltam atributos" · RN-01</text>
+
+  <!-- ===== Use cases: included / extending (column 2) ===== -->
+  <ellipse class="uc-int" cx="840" cy="110" rx="125" ry="30"/>
+  <text class="t" x="840" y="107">Extrair produtos do ERP</text>
+  <text class="s" x="840" y="124">Odoo 18 · API externa</text>
+
+  <ellipse class="uc-int" cx="840" cy="190" rx="125" ry="30"/>
+  <text class="t" x="840" y="187">Normalizar atributos</text>
+  <text class="s" x="840" y="204">unidades · problemas de cadastro · RN-01</text>
+
+  <ellipse class="uc-int" cx="840" cy="270" rx="125" ry="30"/>
+  <text class="t" x="840" y="267">Gerar conteúdo por canal</text>
+  <text class="s" x="840" y="284">site · marketplace · e-mail</text>
+
+  <ellipse class="uc-int" cx="840" cy="350" rx="125" ry="30"/>
+  <text class="t" x="840" y="347">Validar conteúdo</text>
+  <text class="s" x="840" y="364">RN-02 · RN-03 · RN-04</text>
+
+  <ellipse class="uc-int" cx="840" cy="430" rx="125" ry="30"/>
+  <text class="t" x="840" y="427">Rotear para aprovação</text>
+  <text class="s" x="840" y="444">automática ou fila · RN-05 · RN-06</text>
+
+  <ellipse class="uc-int" cx="840" cy="600" rx="125" ry="30"/>
+  <text class="t" x="840" y="597">Registrar auditoria</text>
+  <text class="s" x="840" y="614">antes e depois · RN-07</text>
+
+  <ellipse class="uc-int" cx="840" cy="720" rx="125" ry="30"/>
+  <text class="t" x="840" y="717">Editar conteúdo</text>
+  <text class="s" x="840" y="734">vira exemplo de estilo · RN-08</text>
+
+  <ellipse class="uc-int" cx="840" cy="800" rx="125" ry="30"/>
+  <text class="t" x="840" y="797">Rejeitar com motivo</text>
+  <text class="s" x="840" y="814">motivo obrigatório · RN-08</text>
+
+  <!-- ===== Human actors (left) ===== -->
+  <g>
+    <circle class="head" cx="110" cy="242" r="12"/>
+    <line class="actor" x1="110" y1="254" x2="110" y2="288"/>
+    <line class="actor" x1="88" y1="266" x2="132" y2="266"/>
+    <line class="actor" x1="110" y1="288" x2="94" y2="314"/>
+    <line class="actor" x1="110" y1="288" x2="126" y2="314"/>
+    <text class="t" x="110" y="336">Operador(a)</text>
+    <text class="t" x="110" y="353">de marketing</text>
+  </g>
+  <g>
+    <circle class="head" cx="110" cy="642" r="12"/>
+    <line class="actor" x1="110" y1="654" x2="110" y2="688"/>
+    <line class="actor" x1="88" y1="666" x2="132" y2="666"/>
+    <line class="actor" x1="110" y1="688" x2="94" y2="714"/>
+    <line class="actor" x1="110" y1="688" x2="126" y2="714"/>
+    <text class="t" x="110" y="736">Revisor(a)</text>
+    <text class="t" x="110" y="753">de conteúdo</text>
+  </g>
+  <g>
+    <circle class="head" cx="110" cy="812" r="12"/>
+    <line class="actor" x1="110" y1="824" x2="110" y2="858"/>
+    <line class="actor" x1="88" y1="836" x2="132" y2="836"/>
+    <line class="actor" x1="110" y1="858" x2="94" y2="884"/>
+    <line class="actor" x1="110" y1="858" x2="126" y2="884"/>
+    <text class="t" x="110" y="906">Responsável</text>
+    <text class="t" x="110" y="923">pelo cadastro</text>
+  </g>
+
+  <!-- ===== System actors (right) ===== -->
+  <rect class="sys" x="1090" y="80" width="160" height="60" rx="4"/>
+  <text class="s" x="1170" y="103">«sistema»</text>
+  <text class="t" x="1170" y="122">Odoo 18 (ERP)</text>
+
+  <rect class="sys" x="1090" y="240" width="160" height="60" rx="4"/>
+  <text class="s" x="1170" y="263">«sistema»</text>
+  <text class="t" x="1170" y="282">Modelo de IA (LLM)</text>
+
+  <!-- ===== Legend ===== -->
+  <g transform="translate(1045,760)">
+    <text class="legend" x="0" y="0" font-weight="bold">Legenda</text>
+    <line class="assoc" x1="0" y1="22" x2="44" y2="22"/>
+    <text class="legend" x="54" y="26">associação</text>
+    <line class="dep" x1="0" y1="48" x2="44" y2="48" marker-end="url(#open)"/>
+    <text class="legend" x="54" y="52">«include» / «extend»</text>
+    <ellipse class="uc" cx="22" cy="78" rx="22" ry="11"/>
+    <text class="legend" x="54" y="82">caso de uso do ator</text>
+    <ellipse class="uc-int" cx="22" cy="108" rx="22" ry="11"/>
+    <text class="legend" x="54" y="112">caso de uso interno</text>
+  </g>
+</svg>
