@@ -19,6 +19,7 @@ ALLOWED: dict[str, set[str]] = {
     "validation": {"domain", "config"},
     "review": {"domain", "config"},
     "erp": {"domain"},
+    "seed": {"domain", "config", "erp"},
     "evaluation": {"domain", "config", "normalization", "generation", "validation", "review"},
     "pipeline": {"domain", "config", "normalization", "generation", "validation", "review", "erp"},
     "cli": {
@@ -31,6 +32,7 @@ ALLOWED: dict[str, set[str]] = {
         "erp",
         "pipeline",
         "evaluation",
+        "seed",
     },
 }
 
@@ -39,6 +41,7 @@ EXCLUSIVE: dict[str, str] = {
     "xmlrpc": "erp",  # RN-07: only erp/ talks to Odoo
     "yaml": "config",
     "fastapi": "review",
+    "faker": "seed",  # optional extra, synthetic data only (ADR 0007)
 }
 
 
