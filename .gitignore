@@ -9,6 +9,7 @@ dist/
 build/
 *.egg-info/
 data/runs/
+data/seed_manifest.json
 evals/results/*
 !evals/results/.gitkeep
 

@@ -30,11 +30,22 @@ Requer [uv](https://docs.astral.sh/uv/) e Docker.
 
 ```bash
 cp .env.example .env
-docker compose up -d          # Odoo 18 em http://localhost:8069
+docker compose up -d          # Odoo 18 em http://localhost:8069, banco "catalogo"
 uv sync --all-extras
 git config core.hooksPath .githooks   # valida mensagens de commit
 uv run pytest
 ```
+
+Na primeira subida, o Odoo cria o banco `catalogo` e instala o `website_sale` (sem dados de demonstração), o que leva alguns minutos. Acompanhe com `docker compose logs -f odoo` e entre com `admin`/`admin`.
+
+### Catálogo sintético
+
+```bash
+uv run erp-content seed                  # 300 produtos no Odoo local + data/seed_manifest.json
+uv run erp-content seed --manifest-only  # só o manifesto, sem tocar no Odoo
+```
+
+O seed é determinístico (semente fixa) e idempotente: rodar de novo não duplica produtos. Ele planta problemas de propósito (descrição vazia, texto de fornecedor, unidades misturadas, atributos contraditórios, quase duplicados, obrigatório ausente) e registra em `data/seed_manifest.json` qual SKU tem qual problema. Só escreve num Odoo em `localhost` ou `127.0.0.1`; outro host exige `--allow-remote`. Precisa do extra `seed` (Faker), já incluído em `uv sync --all-extras`.
 
 Os commits seguem o [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/); regras no [`CLAUDE.md`](CLAUDE.md#commits-conventional-commits-100).
 
@@ -52,7 +63,6 @@ docs/
   process/                 quadro de tarefas e diário de orquestração
   research/                pesquisas de domínio com fontes
 evals/                     dataset de referência e resultados de avaliação
-scripts/                   utilitários de desenvolvimento (seed do Odoo)
 src/erp_product_content_ai/
   domain/                  contratos de dados, sem I/O
   config/                  leitura de config/*.yaml
@@ -61,6 +71,7 @@ src/erp_product_content_ai/
   validation/              etapa 4: uma regra por módulo
   review/                  etapas 5–6: roteamento e fila web
   erp/                     integração com o Odoo (único que lê e escreve no ERP)
+  seed/                    catálogo sintético para o Odoo de desenvolvimento
   pipeline/                orquestrador (ADR 0006)
   evaluation/              avaliação offline
   cli/                     comando erp-content
