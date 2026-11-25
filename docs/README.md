@@ -1,5 +1,7 @@
 # Documentação
 
+**Comece pela [visão geral](visao-geral.md):** o problema, a solução e como o projeto está sendo construído.
+
 | Pasta | O que tem | Comece por |
 |---|---|---|
 | [`architecture/`](architecture/) | Tecnologias e diagramas UML | [`stack.md`](architecture/stack.md), [`diagrams/`](architecture/diagrams/README.md) |
