@@ -48,7 +48,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Arquivos:** `infrastructure/odoo/product_source.py` (`OdooProductSource`, com `OdooDomain`), `tests/integration/odoo/test_product_source.py`, `tests/fixtures/odoo_*.json`
 - **Depende de:** T02 (para teste manual); testes usam fixtures gravadas
 - **Da T02 e T04:** produtos com variantes (moda) não têm SKU no modelo: cada variante tem `<sku>-<cor>-<tamanho>`. Atributos devem ser lidos das linhas do modelo (R04). Medidas vindas de campos numéricos do Odoo precisam vir com a unidade. O adaptador mínimo em `tests/integration/test_seed_normalization.py` mostra o formato que a normalização espera.
-- **Aceite:** `fetch_products` retorna `RawProduct` para todos os produtos do seed; filtros funcionam; sem escrita no Odoo.
+- **Aceite:** `OdooProductSource.fetch(query)` (porta `ProductSource`) retorna `RawProduct` para todos os produtos do seed; os filtros da `ProductQuery` são traduzidos por `OdooDomain`; sem escrita no Odoo.
 
 ### T04 — Normalização · `pronto` (2026-11-25)
 - **Arquivos:** `normalization/` (dividir por responsabilidade: unidades, atributos, problemas de cadastro), `tests/normalization/`
@@ -75,7 +75,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 ### T05 — Geração com LLM · `aberto`
 - **Arquivos:** `infrastructure/groq/generator.py` (`GroqContentGenerator`), `infrastructure/groq/prompts/`, `tests/integration/groq/`, `tests/e2e/` (marcador `groq`), `docs/decisions/0002-*.md`
 - **Depende de:** T01, R07, decisão do modelo no ADR 0002
-- **Aceite:** `LLMGenerator` (Groq, API compatível com a OpenAI) devolve `GeneratedContent` válido para os 3 canais; implementa `generate()` e `repair()` (ADR 0006); prompt versionado; tokens registrados; teste de integração marcado para rodar só com chave presente.
+- **Aceite:** `GroqContentGenerator` (porta `ContentGenerator`; Groq, API compatível com a OpenAI) devolve `ContentDraft` válido para os 3 canais; implementa `generate()` e `repair()` (ADR 0006); prompt versionado; tokens registrados; teste de integração marcado para rodar só com chave presente.
 - **Revisão humana:** ler 20 saídas. Tom da marca? Inventou algo?
 
 ### T06 — Validações completas · `aberto`
@@ -94,7 +94,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 ### T08 — Fila de revisão (FastAPI + HTMX) · `aberto`
 - **Arquivos:** `interfaces/web/app.py`, `interfaces/web/templates/`, `interfaces/web/static/htmx.min.js`, `application/use_cases/review_content.py`, `infrastructure/persistence/sqlite_repository.py`, `tests/unit/application/test_review_content.py`, `tests/integration/web/test_web.py`, `tests/integration/persistence/`
 - **Depende de:** T01, ADR 0005
-- **Aceite:** aprovar, editar e rejeitar com motivo obrigatório; atalhos de teclado; carrega só o próximo item; mede `review_seconds`; lê e grava `ReviewRecord` em SQLite; testes com o `TestClient` do FastAPI.
+- **Aceite:** aprovar, editar e rejeitar com motivo obrigatório; atalhos de teclado; carrega só o próximo item; mede `review_seconds`; lê e grava `ContentItem` pelo `SqliteContentRepository` (porta `ContentRepository`); usa as transições `approved()`, `edited()` (com revalidação) e `rejected()`; grava em SQLite; testes com o `TestClient` do FastAPI.
 
 ### T09 — Publicação · `aberto`
 - **Arquivos:** `infrastructure/odoo/publisher.py` (`OdooPublisher`), `application/use_cases/publish_approved.py`, `domain/publishing/fields.py`, `tests/integration/odoo/test_publisher.py`, `tests/unit/application/test_publish_approved.py`
@@ -119,7 +119,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Depende de:** T11
 - **Aceite:** o fluxo do ADR 0006 implementado em LangGraph, rodando sobre o mesmo lote de produtos; ADR 0008 comparando as duas versões em linhas de código, facilidade de teste, latência, custo e taxa de alucinação, com a recomendação final.
 
-### T15 — Camadas, injeção de dependência, DDD e fluent interface · `em andamento`
+### T15 — Camadas, injeção de dependência, DDD e fluent interface · `pronto` (2026-12-05)
 - **Arquivos:** todo `src/` e `tests/`, conforme a árvore do ADR 0009
 - **Depende de:** aprovação final do ADR 0009 (questões 1 a 3 já decididas em 2026-12-05)
 - **Aceite:** os 9 passos do plano de migração, um commit por passo, todos os testes passando em cada um; construtores fluentes de teste, `AppBuilder`, `PolicySet` e `ProductQuery` seguindo as regras da seção 7 do ADR; o passo 7 traz o agregado `ContentItem` imutável com testes de cada transição e da revalidação na edição; o teste de arquitetura verifica camadas, contextos e bibliotecas exclusivas.

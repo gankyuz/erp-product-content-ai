@@ -2,7 +2,7 @@
 
 Pipeline que transforma dados cadastrais de produtos do ERP em conteúdo pronto para canais de venda, com verificação automática e revisão humana por exceção.
 
-Este documento é a fonte de verdade de **o quê** o sistema faz. Os contratos do pacote `src/erp_product_content_ai/domain/` são a fonte de verdade de **como os módulos conversam**. A organização do código está no ADR 0007.
+Este documento é a fonte de verdade de **o quê** o sistema faz. Os contratos do pacote `src/erp_product_content_ai/domain/` são a fonte de verdade de **como os módulos conversam**. A organização do código (camadas, contextos e fluent interface) está no ADR 0009, e os termos no [glossário](docs/glossario.md).
 
 ## 1. Problema
 
@@ -31,17 +31,17 @@ Aumentar a cobertura de conteúdo do catálogo **sem introduzir informação fal
 
 ## 4. Etapas do pipeline
 
-| # | Etapa | Pacote | Entrada | Saída |
+| # | Etapa | Onde (ADR 0009) | Entrada | Saída |
 |---|---|---|---|---|
-| 1 | Extração | `erp/` (`extract.py`) | Odoo | `list[RawProduct]` |
-| 2 | Normalização | `normalization/` | `RawProduct` | `NormalizedProduct` |
-| 3 | Geração | `generation/` | `NormalizedProduct` + `Channel` | `GeneratedContent` |
-| 4 | Validação | `validation/` | `NormalizedProduct` + `GeneratedContent` | `ValidationReport` |
-| 5 | Roteamento | `review/` (`routing.py`) | `ValidationReport` | `ReviewDecision` (auto ou fila) |
-| 6 | Revisão | `review/web/` | fila | `ReviewRecord` |
-| 7 | Publicação | `erp/` (`publish.py`) | `ReviewRecord` aprovado | escrita no Odoo |
+| 1 | Extração | porta `ProductSource`; `infrastructure/odoo/product_source.py` | Odoo + `ProductQuery` | `RawProduct` |
+| 2 | Normalização | `domain/catalog/normalization/` | `RawProduct` | `Product` |
+| 3 | Geração | porta `ContentGenerator`; `infrastructure/groq/` | `Product` + `Channel` | `ContentDraft` → `ContentItem.generated()` |
+| 4 | Validação | `domain/content/policies/` (`PolicySet`) + porta `FidelityJudge` | `Product` + `ContentDraft` | `ValidationReport` → `ContentItem.validated()` |
+| 5 | Roteamento | `ContentItem.routed()` | `ValidationReport` + `ReviewPolicy` | `AUTO_APPROVED` ou `PENDING_REVIEW` |
+| 6 | Revisão | `application/use_cases/review_content.py`; `interfaces/web/` | fila (`ContentRepository`) | `ContentItem` aprovado, editado ou rejeitado |
+| 7 | Publicação | porta `Publisher`; `infrastructure/odoo/publisher.py` | `ContentItem` publicável | escrita no Odoo → `ContentItem.published()` |
 
-O pacote `pipeline/` encadeia as etapas 1 a 5 (ADR 0006) e o `cli/` expõe o comando `erp-content`.
+O caso de uso `application/use_cases/generate_content.py` encadeia as etapas 1 a 5 (ADR 0006); `interfaces/cli/` expõe o comando `erp-content`, montado pelo `AppBuilder` (`bootstrap.py`).
 
 ## 5. Regras de negócio
 
