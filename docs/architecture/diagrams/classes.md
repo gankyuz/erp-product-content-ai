@@ -1,466 +1,520 @@
 # Diagramas de classes
 
-Gerados a partir de `src/erp_product_content_ai/`. São três visões:
+Gerados a partir de `src/erp_product_content_ai/`, organizado em camadas e contextos pelo ADR 0009. São três visões:
 
-1. **Modelo de dados**: os contratos do pacote `domain/`, que todas as etapas usam para conversar (ADR 0001, ADR 0007).
-2. **Pacotes e componentes**: os pacotes do código, os módulos de cada um, as dependências e o status de implementação.
-3. **Configuração**: os modelos do pacote `config/`, que leem os arquivos YAML de `config/` na raiz.
+1. **Modelo de domínio por contexto**: os tipos de `domain/`, separados nos contextos `shared`, `catalog`, `content` e `publishing`, com o agregado `ContentItem` e seus estados.
+2. **Camadas e componentes**: `domain`, `application`, `infrastructure`, `interfaces` e `bootstrap.py`, os componentes de cada uma, as portas e o que já está implementado.
+3. **Configuração e regras**: as regras de negócio do domínio que vêm dos arquivos YAML de `config/` (lidos por `infrastructure/config/`).
 
-O GitHub desenha os blocos `mermaid` automaticamente. Os arquivos `classes-*.png` são cópias em imagem para usar fora do GitHub (apresentações, LinkedIn).
+O GitHub desenha os blocos `mermaid` automaticamente. Os arquivos `classes-*.png` são cópias em imagem para usar fora do GitHub (apresentações, LinkedIn). Os nomes seguem o [glossário](../../glossario.md).
 
-## 1. Modelo de dados (`domain/`)
+## 1. Modelo de domínio por contexto (`domain/`)
 
-O produto atravessa o pipeline mudando de forma: `RawProduct` (como veio do ERP) → `NormalizedProduct` (limpo) → `GeneratedContent` (texto por canal) → `ValidationReport` → `ReviewRecord` (decisão) → `PublishResult`.
+O produto atravessa o pipeline mudando de forma: `RawProduct` (como veio do ERP) → `Product` (normalizado) → `ContentDraft` (texto por canal) → `ValidationReport` → `ContentItem` (o conteúdo com todo o ciclo: validação, reparo, revisão e publicação).
 
 ```mermaid
 classDiagram
     direction LR
 
-    class RawProduct {
-        +int source_id
-        +str sku
-        +str name
-        +str category
-        +float price
-        +bool active
-        +dict attributes
-        +Optional~str~ existing_description
-        +list~str~ image_urls
+    namespace shared {
+        class Sku {
+            <<value object>>
+            str
+        }
+        class Channel {
+            <<enumeration>>
+            SITE
+            MARKETPLACE
+            EMAIL
+        }
+        class DomainError {
+            <<exception>>
+        }
     }
 
-    class NormalizedProduct {
-        +int source_id
-        +str sku
-        +str name
-        +str category
-        +float price
-        +list~NormalizedAttribute~ attributes
-        +list~DataIssue~ issues
-        +ready_for_generation() bool
-        +attribute(key) Optional~NormalizedAttribute~
+    namespace catalog {
+        class RawProduct {
+            +int source_id
+            +str sku
+            +str name
+            +str category
+            +float price
+            +bool active
+            +dict attributes
+            +Optional~str~ existing_description
+        }
+        class Product {
+            <<frozen>>
+            +int source_id
+            +Sku sku
+            +str name
+            +str category
+            +float price
+            +list~Attribute~ attributes
+            +list~DataIssue~ issues
+            +ready_for_generation() bool
+            +attribute(key) Optional~Attribute~
+        }
+        class Attribute {
+            +str key
+            +AttributeValue value
+            +Optional~str~ unit
+            +as_text() str
+        }
+        class Measure {
+            <<value object>>
+            +int|float value
+            +str unit
+        }
+        class DataIssue {
+            +str code
+            +Optional~str~ field
+            +str message
+            +IssueSeverity severity
+        }
+        class IssueSeverity {
+            <<enumeration>>
+            BLOCKING
+            WARNING
+        }
     }
 
-    class NormalizedAttribute {
-        +str key
-        +AttributeValue value
-        +Optional~str~ unit
-        +as_text() str
+    namespace content {
+        class ContentDraft {
+            <<frozen>>
+            +Sku sku
+            +Channel channel
+            +str title
+            +str short_description
+            +str long_description
+            +list~str~ bullets
+            +str meta_title
+            +str meta_description
+            +list~str~ cited_attributes
+            +str model
+            +str prompt_version
+            +all_text() str
+        }
+        class ValidationReport {
+            <<frozen>>
+            +Sku sku
+            +Channel channel
+            +list~ValidationFinding~ findings
+            +errors() list
+            +warnings() list
+            +passed() bool
+        }
+        class ValidationFinding {
+            <<frozen>>
+            +str rule
+            +str check
+            +FindingSeverity severity
+            +str message
+            +Optional~str~ evidence
+        }
+        class ContentItem {
+            <<aggregate · frozen>>
+            +Product product
+            +ContentDraft draft
+            +ContentState state
+            +Optional~ValidationReport~ report
+            +int repairs
+            +tuple routing_reasons
+            +Optional~ContentDraft~ edited_draft
+            +Optional~RejectionReason~ rejection_reason
+            +generated(product, draft)$ ContentItem
+            +validated(report) ContentItem
+            +repaired(draft) ContentItem
+            +routed(review_policy) ContentItem
+            +approved() ContentItem
+            +edited(draft, policies) ContentItem
+            +rejected(reason) ContentItem
+            +published(result) ContentItem
+            +publishable() Optional~ContentDraft~
+        }
+        class ContentState {
+            <<enumeration>>
+            GENERATED
+            VALIDATED
+            AUTO_APPROVED
+            PENDING_REVIEW
+            APPROVED
+            EDITED
+            REJECTED
+            PUBLISHED
+        }
+        class RejectionReason {
+            <<enumeration>>
+            INVENTED_FACT
+            WRONG_TONE
+            GENERIC_TEXT
+            BAD_SOURCE_DATA
+            POLICY_VIOLATION
+            OTHER
+        }
+        class PolicySet {
+            <<fluent · frozen>>
+            +for_channel(channel, channel_rules)$ PolicySet
+            +with_lengths() PolicySet
+            +with_blocked_terms(blocked_terms) PolicySet
+            +with_number_fidelity() PolicySet
+            +check(product, draft) ValidationReport
+        }
     }
 
-    class DataIssue {
-        +str code
-        +Optional~str~ field
-        +str message
-        +IssueSeverity severity
+    namespace publishing {
+        class PublishResult {
+            <<frozen>>
+            +Sku sku
+            +Channel channel
+            +bool dry_run
+            +bool success
+            +dict before
+            +dict after
+        }
+        class ecommerce_fields {
+            <<ADR 0004>>
+            ECOMMERCE_FIELDS
+            NEVER_WRITTEN
+        }
     }
 
-    class IssueSeverity {
-        <<enumeration>>
-        BLOCKING
-        WARNING
-    }
-
-    class Channel {
-        <<enumeration>>
-        SITE
-        MARKETPLACE
-        EMAIL
-    }
-
-    class GeneratedContent {
-        +str sku
-        +Channel channel
-        +str title
-        +str short_description
-        +str long_description
-        +list~str~ bullets
-        +str meta_title
-        +str meta_description
-        +list~str~ keywords
-        +list~str~ cited_attributes
-        +str model
-        +str prompt_version
-        +datetime generated_at
-        +int input_tokens
-        +int output_tokens
-        +all_text() str
-    }
-
-    class ValidationFinding {
-        +str rule
-        +str check
-        +FindingSeverity severity
-        +Optional~str~ field
-        +str message
-        +Optional~str~ evidence
-    }
-
-    class FindingSeverity {
-        <<enumeration>>
-        ERROR
-        WARNING
-    }
-
-    class ValidationReport {
-        +str sku
-        +Channel channel
-        +list~ValidationFinding~ findings
-        +errors() list~ValidationFinding~
-        +warnings() list~ValidationFinding~
-        +passed() bool
-    }
-
-    class ReviewDecision {
-        <<enumeration>>
-        AUTO_APPROVED
-        PENDING
-        APPROVED
-        EDITED
-        REJECTED
-    }
-
-    class RejectionReason {
-        <<enumeration>>
-        INVENTED_FACT
-        WRONG_TONE
-        GENERIC_TEXT
-        BAD_SOURCE_DATA
-        POLICY_VIOLATION
-        OTHER
-    }
-
-    class ReviewRecord {
-        +str sku
-        +Channel channel
-        +ReviewDecision decision
-        +list~str~ routing_reasons
-        +GeneratedContent original
-        +Optional~GeneratedContent~ edited
-        +Optional~RejectionReason~ rejection_reason
-        +Optional~str~ reviewer
-        +Optional~float~ review_seconds
-        +Optional~datetime~ decided_at
-        +publishable() Optional~GeneratedContent~
-    }
-
-    class PublishResult {
-        +str sku
-        +Channel channel
-        +bool dry_run
-        +bool success
-        +dict before
-        +dict after
-        +Optional~str~ error
-    }
-
-    RawProduct ..> NormalizedProduct : normalize()
-    NormalizedProduct "1" *-- "0..*" NormalizedAttribute : attributes
-    NormalizedProduct "1" *-- "0..*" DataIssue : issues
+    RawProduct ..> Product : normalize()
+    Product "1" *-- "0..*" Attribute
+    Product "1" *-- "0..*" DataIssue
     DataIssue --> IssueSeverity
-    NormalizedProduct ..> GeneratedContent : generate()
-    GeneratedContent --> Channel
-    ValidationReport "1" *-- "0..*" ValidationFinding : findings
-    ValidationFinding --> FindingSeverity
-    GeneratedContent ..> ValidationReport : validate()
-    ReviewRecord "1" o-- "1" GeneratedContent : original
-    ReviewRecord "1" o-- "0..1" GeneratedContent : edited
-    ReviewRecord --> ReviewDecision
-    ReviewRecord --> RejectionReason
-    ReviewRecord ..> PublishResult : publish()
+    Attribute ..> Measure : to_canonical()
+    ContentDraft --> Channel
+    ValidationReport "1" *-- "0..*" ValidationFinding
+    PolicySet ..> ValidationReport : check()
+    ContentItem "1" o-- "1" Product
+    ContentItem "1" o-- "1..2" ContentDraft : draft, edited_draft
+    ContentItem "1" o-- "0..1" ValidationReport
+    ContentItem --> ContentState
+    ContentItem --> RejectionReason
+    ContentItem ..> PolicySet : edited() revalida
+    ContentItem ..> DomainError : transição inválida
+    PublishResult ..> ContentItem : published(result)
+    ecommerce_fields ..> ContentDraft
 ```
 
-- **RN-01:** `ready_for_generation()` é falso quando o produto tem algum `DataIssue` com severidade `BLOCKING`. Esses produtos vão para a lista "faltam atributos" e não são gerados.
-- **`publishable()`:** devolve o `original` se a decisão for `AUTO_APPROVED` ou `APPROVED`, o `edited` se for `EDITED`, e nada nos demais casos. Só o que ela devolve pode ser publicado.
-- Setas tracejadas com nome de função (`normalize()`, `generate()`...) mostram qual etapa transforma um tipo no outro.
+Estados do `ContentItem` (cada transição devolve um novo item; fora desta tabela, `DomainError`):
 
-## 2. Pacotes e componentes
+```
+ ContentItem.generated(product, draft)          RN-01: produto sem problema bloqueante
+            │
+            ▼
+       GENERATED ──validated(report)──► VALIDATED ──repaired(draft)──► GENERATED
+                                            │          (1 vez, RN-09)
+                                            │ routed(policy)  (RN-05, RN-06)
+                         ┌──────────────────┴──────────────────┐
+                         ▼                                     ▼
+                  AUTO_APPROVED                         PENDING_REVIEW
+                         │                    approved() │ edited(draft, policies) │ rejected(motivo)
+                         │                               ▼            ▼                 ▼
+                         │                           APPROVED       EDITED           REJECTED
+                         │                               │            │
+                         └───────────────┬───────────────┴────────────┘
+                                         ▼ published(result)  (RN-07)
+                                     PUBLISHED
+```
 
-Cada caixa cinza é um pacote de `src/erp_product_content_ai/` (ADR 0007); dentro dela, os módulos. O pacote `domain/` não aparece aqui porque todos dependem dele (ver diagrama 1). Os que dizem `T0x` ainda são só a descrição do que fazer (ver `docs/process/TASKS.md`).
+- **Contextos sem ciclo:** `catalog` não conhece `content` nem `publishing`; `content` não conhece `publishing`. Por isso `published()` recebe qualquer resultado com `sku`, `channel`, `dry_run` e `success` (protocolo `PublicationOutcome`), e o `PublishResult` atende o protocolo.
+- **RN-01:** `ready_for_generation()` é falso com algum `DataIssue` `BLOCKING`; `ContentItem.generated()` recusa esse produto.
+- **RN-09:** `repaired()` só de `VALIDATED` com erros e no máximo uma vez; volta para `GENERATED` e exige nova validação.
+- **Decisão 3 do ADR 0009:** `edited()` revalida o texto com o `PolicySet` (tamanhos, termos bloqueados, números). Com erro, `InvalidEditError` traz os achados e o item não muda. O juiz de IA não roda na edição.
+- **RN-07:** `published()` só de `AUTO_APPROVED`, `APPROVED` ou `EDITED`, e só com escrita real (dry run não publica). `publishable()` devolve o texto que pode ir para o ERP: o rascunho, ou o texto editado.
+- **RN-08:** `rejected()` exige `RejectionReason`; `edited()` mantém o rascunho gerado em `draft` e o texto do revisor em `edited_draft` (exemplo de estilo).
+
+## 2. Camadas e componentes
+
+Dependência sempre para dentro: `interfaces` → `application` → `domain`, e `infrastructure` implementa as portas de `application`. Só `bootstrap.py` conhece tudo e monta a aplicação. As regras são verificadas por `tests/architecture/test_dependencies.py`. Os que dizem `T0x` ainda são esqueleto (ver `docs/process/TASKS.md`).
 
 ```mermaid
 classDiagram
     direction LR
 
-    namespace cli {
-        class main {
-            <<module · seed pronto · run T11>>
+    namespace interfaces {
+        class cli_main {
+            <<erp-content · seed pronto · run T11>>
             +main(argv) int
-        }
-    }
-
-    namespace pipeline {
-        class orchestrator {
-            <<module · T11>>
-            +process(product, channel) ReviewRecord
-        }
-    }
-
-    namespace erp {
-        class OdooConnection {
-            <<dataclass>>
-            +str url
-            +str db
-            +str user
-            +str password
-        }
-        class extract {
-            <<module · T03>>
-            +fetch_products(conn, only_active, only_missing_description, limit) Iterator~RawProduct~
-        }
-        class publish {
-            <<module · T09>>
-            +publish(record, conn, dry_run=True) PublishResult
-        }
-        class catalog_spec {
-            <<implementado>>
-            TemplateSpec, AttributeLine, VariantSpec
-        }
-        class catalog_writer {
-            <<implementado · só Odoo local>>
-            +write_catalog(conn, templates, allow_remote=False) CatalogWriteReport
-        }
-    }
-
-    namespace seed {
-        class generator {
-            <<implementado · Faker>>
-            +generate_catalog(catalog, products=300, seed) SeedCatalog
-        }
-        class seed_models {
-            <<implementado>>
-            SeedCatalog, SeedProduct, DirtLabel, DirtKind
-        }
-        class manifest {
-            <<implementado>>
-            +write_manifest(catalog, config, path)
-        }
-    }
-
-    namespace normalization {
-        class normalize {
-            <<implementado>>
-            +normalize(RawProduct, CatalogConfig) NormalizedProduct
-        }
-        class units {
-            <<implementado>>
-            +to_canonical(raw, kind, unit) Measure
-        }
-        class attributes {
-            <<implementado>>
-            +map_attributes(raw, catalog) readings, issues
-        }
-        class categories {
-            <<implementado>>
-            +resolve_category(name, catalog) key, issue
-        }
-        class contradictions {
-            <<implementado>>
-            +merge_readings(readings) attributes, issues
-            +check_ordered_measures(attributes) attributes, issues
-        }
-        class completeness {
-            <<implementado · RN-01>>
-            +check_completeness(attributes, category, catalog, issues) issues
-        }
-    }
-
-    namespace generation {
-        class ContentGenerator {
-            <<interface>>
-            +generate(NormalizedProduct, Channel) GeneratedContent
-        }
-        class LLMGenerator {
-            <<Groq · T05>>
-            +str model
-            +generate(NormalizedProduct, Channel) GeneratedContent
-        }
-        class FakeGenerator {
-            <<implementado · testes>>
-            +str extra_text
-            +generate(NormalizedProduct, Channel) GeneratedContent
-        }
-    }
-
-    namespace validation {
-        class base {
-            <<implementado>>
-            +Check
-            +validate(product, content, checks) ValidationReport
-        }
-        class defaults {
-            <<implementado>>
-            +default_checks(channels, blocked) list~Check~
-        }
-        class lengths {
-            <<RN-03 · implementado>>
-            +check_lengths(ChannelsConfig) Check
-        }
-        class blocked_terms {
-            <<RN-04 · implementado>>
-            +check_blocked_terms(BlockedTermsConfig) Check
-        }
-        class fidelity {
-            <<RN-02 · em parte · T06>>
-            +check_numbers_in_source(product, content) list~ValidationFinding~
-        }
-    }
-
-    namespace review {
-        class routing {
-            <<implementado>>
-            +route(product, content, report, policy) ReviewRecord
         }
         class web_app {
             <<FastAPI + HTMX · T08>>
-            fila de revisão humana
+            fila de revisão
         }
     }
 
-    namespace evaluation {
-        class evaluate {
-            <<module · T10>>
-            +run_eval(reference_dir, results_dir) Path
+    namespace bootstrap {
+        class AppBuilder {
+            <<fluent · frozen>>
+            +from_env()$ AppBuilder
+            +for_tests()$ AppBuilder
+            +with_product_source(p) AppBuilder
+            +with_generator(p) AppBuilder
+            +with_judge(p) AppBuilder
+            +with_repository(p) AppBuilder
+            +build() App
+            +build_devtools() DevTools
+        }
+        class App {
+            +normalize_catalog() NormalizeCatalog
+            +generate_content() GenerateContentRun
+            +review_content() ReviewContent
+            +publish_approved() PublishApproved
+            +evaluate() EvaluateContent
+        }
+        class DevTools {
+            +odoo_connection() OdooConnection
+            +catalog_seeder() CatalogSeeder
         }
     }
 
-    namespace config {
-        class loader {
+    namespace application {
+        class ProductQuery {
+            <<fluent · frozen>>
+            +all()$ ProductQuery
+            +active() ProductQuery
+            +only_missing_description() ProductQuery
+            +in_categories(names) ProductQuery
+            +limit(n) ProductQuery
+        }
+        class NormalizeCatalog {
             <<implementado>>
-            +load_channels() ChannelsConfig
-            +load_blocked_terms() BlockedTermsConfig
-            +load_catalog() CatalogConfig
+            +execute(query) list~Product~
         }
-        class models {
-            <<implementado>>
-            ChannelsConfig, BlockedTermsConfig, CatalogConfig
+        class GenerateContentRun {
+            <<fluent · execute T11>>
+            +for_channels(channels) GenerateContentRun
+            +from_products(query) GenerateContentRun
+            +with_max_concurrency(n) GenerateContentRun
+            +execute() list~ContentItem~
+        }
+        class ReviewContent {
+            <<T08>>
+            +approve(sku, channel)
+            +edit(sku, channel, draft)
+            +reject(sku, channel, reason)
+        }
+        class PublishApproved {
+            <<T09>>
+            +execute(dry_run=True) list~PublishResult~
+        }
+        class EvaluateContent {
+            <<T10>>
+            +execute(reference_dir, results_dir) Path
+        }
+        class ProductSource {
+            <<port>>
+            +fetch(query) Iterable~RawProduct~
+        }
+        class ContentGenerator {
+            <<port>>
+            +generate(product, channel) ContentDraft
+            +repair(product, channel, draft, errors) ContentDraft
+        }
+        class FidelityJudge {
+            <<port>>
+            +judge(product, draft) list~ValidationFinding~
+        }
+        class ContentRepository {
+            <<port>>
+            +save(item)
+            +get(sku, channel) Optional~ContentItem~
+            +pending() list~ContentItem~
+        }
+        class Publisher {
+            <<port>>
+            +publish(item, dry_run=True) PublishResult
+        }
+        class RunLog {
+            <<port>>
+            +record(call: ModelCall)
+        }
+        class Clock {
+            <<port>>
+            +now() datetime
         }
     }
 
-    main ..> orchestrator : run
-    main ..> publish : publish
-    main ..> evaluate : eval
-    main ..> generator : seed
-    main ..> manifest : seed
-    main ..> catalog_writer : seed
-    generator ..> catalog_spec
-    generator ..> seed_models
-    catalog_writer ..> catalog_spec
-    catalog_writer ..> OdooConnection
-    normalize ..> categories
-    normalize ..> attributes
-    normalize ..> contradictions
-    normalize ..> completeness
-    attributes ..> units
-    normalize ..> models : CatalogConfig
-    orchestrator ..> extract : 1 extrai
-    orchestrator ..> normalize : 2 normaliza
-    orchestrator ..> ContentGenerator : 3 gera
-    orchestrator ..> base : 4 valida
-    orchestrator ..> routing : 5 roteia
-    web_app ..> routing : 6 revisão humana
+    namespace infrastructure {
+        class OdooProductSource {
+            <<odoo · T03>>
+        }
+        class OdooPublisher {
+            <<odoo · T09 · dry-run padrão>>
+        }
+        class OdooDomain {
+            <<fluent · implementado>>
+            +where(field, op, value) OdooDomain
+            +and_where(field, op, value) OdooDomain
+            +build() list
+        }
+        class catalog_writer {
+            <<implementado · só Odoo local>>
+            +write_catalog(conn, templates) CatalogWriteReport
+        }
+        class GroqContentGenerator {
+            <<groq · T05>>
+        }
+        class GroqFidelityJudge {
+            <<groq · T06>>
+        }
+        class SqliteContentRepository {
+            <<persistence · T08>>
+        }
+        class JsonlRunLog {
+            <<runlog · T11>>
+        }
+        class SystemClock {
+            <<implementado>>
+        }
+        class config_loader {
+            <<implementado · yaml>>
+            +load_catalog_rules() CatalogRules
+            +load_channel_rules() ChannelRules
+            +load_blocked_terms() BlockedTerms
+        }
+        class CatalogSeeder {
+            <<devtools/seed · implementado · Faker>>
+            +generate(products, seed) SeedCatalog
+            +write_manifest(catalog, path)
+            +write_to_odoo(conn, catalog) CatalogWriteReport
+        }
+    }
 
-    ContentGenerator <|.. LLMGenerator
-    ContentGenerator <|.. FakeGenerator
-    defaults ..> lengths
-    defaults ..> blocked_terms
-    defaults ..> fidelity
-    extract ..> OdooConnection
-    publish ..> OdooConnection
-    loader ..> models
-    defaults ..> models
-    routing ..> models
+    cli_main ..> AppBuilder : monta
+    web_app ..> App : Depends
+    AppBuilder ..> App : build()
+    AppBuilder ..> DevTools : build_devtools()
+    App ..> GenerateContentRun
+    App ..> NormalizeCatalog
+    App ..> ReviewContent
+    App ..> PublishApproved
+    DevTools ..> CatalogSeeder
+    CatalogSeeder ..> catalog_writer
+    AppBuilder ..> config_loader : regras
+    NormalizeCatalog ..> ProductSource
+    NormalizeCatalog ..> ProductQuery
+    GenerateContentRun ..> ProductQuery
+    GenerateContentRun ..> ContentGenerator
+    GenerateContentRun ..> FidelityJudge
+    GenerateContentRun ..> ContentRepository
+    GenerateContentRun ..> RunLog
+    ReviewContent ..> ContentRepository
+    ReviewContent ..> Clock
+    PublishApproved ..> Publisher
+
+    ProductSource <|.. OdooProductSource
+    OdooProductSource ..> OdooDomain
+    Publisher <|.. OdooPublisher
+    ContentGenerator <|.. GroqContentGenerator
+    FidelityJudge <|.. GroqFidelityJudge
+    ContentRepository <|.. SqliteContentRepository
+    RunLog <|.. JsonlRunLog
+    Clock <|.. SystemClock
 ```
 
-- **Ordem do pipeline:** os números nas setas do `orchestrator` seguem as etapas. A etapa 6 (revisão humana) acontece fora do pipeline, na fila web (`review/web/`, ADR 0005).
-- **`erp/`** é o único pacote que fala com o Odoo. `publish` roda em dry-run por padrão (RN-07) e escreve só nos campos de e-commerce, nunca em `description_sale` (ADR 0004).
-- **`validation/`** tem um módulo por regra; `defaults` monta a lista usada pelo pipeline.
-- **`normalization/`** (T04) tem um módulo por passo; `normalize` junta tudo, com obrigatórios e unidades vindos de `config/catalog.yaml`.
-- **`seed/`** (T02) gera o catálogo sintético e o manifesto de sujeiras; quem escreve no Odoo é `erp/catalog_writer`, que recusa Odoo não local. O comando é `erp-content seed`.
-- **`LLMGenerator`:** usará o Groq com modelo de pesos abertos (ADR 0002). Os testes usam o `FakeGenerator`, que não chama nenhuma IA.
-- **Planejado (ADR 0006):** `ContentGenerator.repair()`, o protocolo `FidelityJudge` e o orquestrador completo (T11). Entram no diagrama quando forem implementados.
+- **Bibliotecas exclusivas:** `xmlrpc` só em `infrastructure/odoo/` (RN-07), `yaml` em `infrastructure/config/`, `groq` em `infrastructure/groq/`, `sqlite3` em `infrastructure/persistence/`, `faker` em `infrastructure/devtools/seed/`, `fastapi` em `interfaces/web/`, `python-dotenv` em `bootstrap.py`. O domínio usa só a biblioteca padrão e Pydantic; a aplicação, só a biblioteca padrão.
+- **Injeção de dependência:** os casos de uso recebem as portas pelo construtor. `AppBuilder.from_env()` é o único ponto que lê `.env` e `config/`; `AppBuilder.for_tests()` carrega as regras reais e deixa cada porta com um substituto que falha ao ser usado, para o teste injetar o falso de `tests/fakes/`.
+- **Falsos de teste** (`tests/fakes/`): `FakeGenerator`, `FakeJudge`, `InMemoryProductSource`, `InMemoryContentRepository`, `RecordingPublisher`, `InMemoryRunLog`, `FixedClock`.
+- **Ordem do pipeline** (ADR 0006): fixa dentro de `GenerateContentRun.execute()` (T11) e protegida pelo `ContentItem`; a cadeia fluente configura só quais produtos, canais e concorrência.
 
-## 3. Configuração (`config/`)
+## 3. Configuração e regras (`domain/*/rules.py`)
+
+Os arquivos YAML de `config/` têm a forma destes modelos do domínio; `infrastructure/config/` só lê o arquivo e valida.
 
 ```mermaid
 classDiagram
     direction LR
 
-    class ChannelsConfig {
-        +dict~Channel, ChannelLimits~ channels
-        +ReviewPolicy review
+    namespace content_rules {
+        class ChannelRules {
+            +dict~Channel, ChannelLimits~ channels
+            +ReviewPolicy review
+        }
+        class ChannelLimits {
+            +int title_max
+            +int short_description_max
+            +int long_description_max
+            +int bullets_max
+            +Optional~MetaPolicy~ meta
+        }
+        class MetaPolicy {
+            +int title_target
+            +int description_target
+            +int title_hard_max
+            +int description_hard_max
+            +int description_min_words
+        }
+        class ReviewPolicy {
+            +float price_threshold
+            +list~str~ sensitive_categories
+        }
+        class BlockedTerms {
+            +list~BlockedTerm~ terms
+        }
+        class BlockedTerm {
+            +str term
+            +str reason
+            +str source
+            +Optional~list~ categories
+        }
     }
 
-    class ChannelLimits {
-        +int title_max
-        +int short_description_max
-        +int long_description_max
-        +int bullets_max
-        +Optional~MetaPolicy~ meta
+    namespace catalog_rules {
+        class CatalogRules {
+            +list~str~ default_required
+            +dict~str, AttributeDef~ attributes
+            +dict~str, CategoryDef~ categories
+            +required_for(category) list~str~
+            +recommended_for(category) list~str~
+            +category_key(name) Optional~CategoryKey~
+            +key_for_label(label) Optional~str~
+        }
+        class AttributeDef {
+            +list~str~ labels
+            +AttributeKind kind
+            +Optional~str~ unit
+        }
+        class AttributeKind {
+            <<enumeration>>
+            TEXT
+            LENGTH
+            MASS
+            VOLUME
+        }
+        class CategoryDef {
+            +str label
+            +list~str~ required
+            +list~str~ recommended
+        }
     }
 
-    class MetaPolicy {
-        +int title_target
-        +int description_target
-        +int title_hard_max
-        +int description_hard_max
-        +int description_min_words
+    class channels_yaml {
+        <<config/channels.yaml>>
+    }
+    class blocked_terms_yaml {
+        <<config/blocked_terms.yaml>>
+    }
+    class catalog_yaml {
+        <<config/catalog.yaml>>
     }
 
-    class ReviewPolicy {
-        +float price_threshold
-        +list~str~ sensitive_categories
-    }
-
-    class BlockedTermsConfig {
-        +list~BlockedTerm~ terms
-    }
-
-    class BlockedTerm {
-        +str term
-        +str reason
-        +str source
-        +Optional~list~ categories
-    }
-
-    class CatalogConfig {
-        +list~str~ default_required
-        +dict~str, AttributeDef~ attributes
-        +dict~str, CategoryDef~ categories
-        +required_for(category) list~str~
-        +recommended_for(category) list~str~
-        +category_key(name) Optional~str~
-        +key_for_label(label) Optional~str~
-    }
-
-    class AttributeDef {
-        +list~str~ labels
-        +AttributeKind kind
-        +Optional~str~ unit
-    }
-
-    class AttributeKind {
-        <<enumeration>>
-        TEXT
-        LENGTH
-        MASS
-        VOLUME
-    }
-
-    class CategoryDef {
-        +str label
-        +list~str~ required
-        +list~str~ recommended
-    }
-
-    ChannelsConfig "1" *-- "3" ChannelLimits : um por canal
+    channels_yaml ..> ChannelRules : load_channel_rules()
+    blocked_terms_yaml ..> BlockedTerms : load_blocked_terms()
+    catalog_yaml ..> CatalogRules : load_catalog_rules()
+    ChannelRules "1" *-- "3" ChannelLimits : um por canal
     ChannelLimits "1" o-- "0..1" MetaPolicy : só no site
-    ChannelsConfig "1" *-- "1" ReviewPolicy
-    BlockedTermsConfig "1" *-- "1..*" BlockedTerm
-    CatalogConfig "1" *-- "1..*" AttributeDef : attributes
-    CatalogConfig "1" *-- "1..*" CategoryDef : categories
+    ChannelRules "1" *-- "1" ReviewPolicy
+    BlockedTerms "1" *-- "1..*" BlockedTerm
+    CatalogRules "1" *-- "1..*" AttributeDef : attributes
+    CatalogRules "1" *-- "1..*" CategoryDef : categories
     AttributeDef --> AttributeKind
 ```
 
+- **`ChannelRules`** (antes `ChannelsConfig`) e **`BlockedTerms`** (antes `BlockedTermsConfig`) ficam em `domain/content/rules.py`; **`CatalogRules`** (antes `CatalogConfig`) em `domain/catalog/rules.py`. O formato dos arquivos não mudou.
 - **`MetaPolicy`:** os tamanhos são alvos de geração, não limites do Google (R03-A1, A8; decisão de 2026-11-25). Existe só no canal site.
-- **`CatalogConfig`:** lê `config/catalog.yaml`, o contrato entre seed, extração e normalização (atributos canônicos, nomes aceitos no ERP, unidades e obrigatórios por categoria, com fonte na R05).
+- **`ReviewPolicy`:** usada por `ContentItem.routed()` (RN-05, RN-06).
+- **`CatalogRules`:** contrato entre seed, extração e normalização (atributos canônicos, nomes aceitos no ERP, unidades e obrigatórios por categoria, com fonte na R05).
 - **`BlockedTerm.source`:** obrigatório, com o id do achado da pesquisa (ex.: `R02-A36`). Um teste falha se algum termo ficar sem fonte.

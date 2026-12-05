@@ -1,6 +1,6 @@
 # Quadro de tarefas
 
-Cada cartão é pequeno o bastante para um agente em uma sessão limpa, numa worktree própria. Os caminhos de código são relativos a `src/erp_product_content_ai/` (organização no ADR 0007). Comece só quando as dependências estiverem `pronto`.
+Cada cartão é pequeno o bastante para um agente em uma sessão limpa, numa worktree própria. Os caminhos de código são relativos a `src/erp_product_content_ai/` (organização no ADR 0009). Comece só quando as dependências estiverem `pronto`.
 
 Status: `aberto` · `em andamento` · `revisão humana` · `pronto`
 
@@ -45,7 +45,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Falta (humano):** abrir uns 20 produtos e julgar se parecem de uma loja real. O texto foi gravado sem o idioma pt_BR carregado.
 
 ### T03 — Extração do Odoo · `aberto`
-- **Arquivos:** `erp/extract.py`, `tests/erp/test_extract.py`, `tests/fixtures/odoo_*.json`
+- **Arquivos:** `infrastructure/odoo/product_source.py` (`OdooProductSource`, com `OdooDomain`), `tests/integration/odoo/test_product_source.py`, `tests/fixtures/odoo_*.json`
 - **Depende de:** T02 (para teste manual); testes usam fixtures gravadas
 - **Da T02 e T04:** produtos com variantes (moda) não têm SKU no modelo: cada variante tem `<sku>-<cor>-<tamanho>`. Atributos devem ser lidos das linhas do modelo (R04). Medidas vindas de campos numéricos do Odoo precisam vir com a unidade. O adaptador mínimo em `tests/integration/test_seed_normalization.py` mostra o formato que a normalização espera.
 - **Aceite:** `fetch_products` retorna `RawProduct` para todos os produtos do seed; filtros funcionam; sem escrita no Odoo.
@@ -73,13 +73,13 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Para a T03:** peso e medidas vindos de campos numéricos do Odoo precisam vir com a unidade, senão viram `unit_unknown`.
 
 ### T05 — Geração com LLM · `aberto`
-- **Arquivos:** `generation/llm.py`, `generation/prompts/`, `tests/generation/`, `docs/decisions/0002-*.md`
+- **Arquivos:** `infrastructure/groq/generator.py` (`GroqContentGenerator`), `infrastructure/groq/prompts/`, `tests/integration/groq/`, `tests/e2e/` (marcador `groq`), `docs/decisions/0002-*.md`
 - **Depende de:** T01, R07, decisão do modelo no ADR 0002
 - **Aceite:** `LLMGenerator` (Groq, API compatível com a OpenAI) devolve `GeneratedContent` válido para os 3 canais; implementa `generate()` e `repair()` (ADR 0006); prompt versionado; tokens registrados; teste de integração marcado para rodar só com chave presente.
 - **Revisão humana:** ler 20 saídas. Tom da marca? Inventou algo?
 
 ### T06 — Validações completas · `aberto`
-- **Arquivos:** `validation/` (um módulo por regra), `tests/validation/`
+- **Arquivos:** `domain/content/policies/` (um módulo por regra, compostos no `PolicySet`), `infrastructure/groq/judge.py` (`GroqFidelityJudge`), `tests/unit/domain/content/`, `tests/integration/groq/`
 - **Depende de:** T01, T13
 - **Da pesquisa (aprovada, não aplicada na T13):**
   - R02-P15/P16: campos `allowed_if_attribute` e `severity` em `blocked_terms.yaml`; busca de termos ignorando acentos e flexões.
@@ -92,25 +92,25 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
 ### T08 — Fila de revisão (FastAPI + HTMX) · `aberto`
-- **Arquivos:** `review/web/app.py`, `review/web/templates/`, `review/web/static/htmx.min.js`, `review/storage.py`, `tests/review/test_web.py`
+- **Arquivos:** `interfaces/web/app.py`, `interfaces/web/templates/`, `interfaces/web/static/htmx.min.js`, `application/use_cases/review_content.py`, `infrastructure/persistence/sqlite_repository.py`, `tests/unit/application/test_review_content.py`, `tests/integration/web/test_web.py`, `tests/integration/persistence/`
 - **Depende de:** T01, ADR 0005
 - **Aceite:** aprovar, editar e rejeitar com motivo obrigatório; atalhos de teclado; carrega só o próximo item; mede `review_seconds`; lê e grava `ReviewRecord` em SQLite; testes com o `TestClient` do FastAPI.
 
 ### T09 — Publicação · `aberto`
-- **Arquivos:** `erp/publish.py`, `tests/erp/test_publish.py`
+- **Arquivos:** `infrastructure/odoo/publisher.py` (`OdooPublisher`), `application/use_cases/publish_approved.py`, `domain/publishing/fields.py`, `tests/integration/odoo/test_publisher.py`, `tests/unit/application/test_publish_approved.py`
 - **Depende de:** T03, R04
 - **Aceite:** testes `test_rn07_*`: dry-run por padrão, recusa itens não aprovados, grava auditoria antes/depois; escreve só nos campos do ADR 0004 e nunca em `description_sale`.
 - **Revisão humana:** obrigatória antes do primeiro `--no-dry-run`.
 
 ### T10 — Dataset de referência e avaliação · `aberto`
-- **Arquivos:** `evals/reference/*.jsonl`, `evaluation/`, `tests/evaluation/`
+- **Arquivos:** `evals/reference/*.jsonl`, `application/use_cases/evaluate.py`, `tests/unit/application/test_evaluate.py`
 - **Depende de:** T04, T05, R06
 - **Da pesquisa:** propostas da R06 para a SPEC §6 (completude de atributos e prontidão por canal).
 - **Aceite:** 100+ itens revisados; relatório com as métricas da SPEC §6.
 - **Majoritariamente humano.** O agente pré-preenche rascunhos; você revisa.
 
 ### T11 — CLI ponta a ponta · `aberto`
-- **Arquivos:** `cli/main.py`, `pipeline/orchestrator.py`, `tests/pipeline/`
+- **Arquivos:** `interfaces/cli/main.py`, `application/use_cases/generate_content.py`, `infrastructure/runlog/jsonl.py`, `bootstrap.py`, `tests/unit/application/test_generate_content.py`
 - **Depende de:** T03–T10, ADR 0006
 - **Aceite:** orquestrador do ADR 0006 (gerar, validar, julgar, no máximo 1 reparo, rotear) com paralelismo limitado, novas tentativas só para falhas temporárias, cache e registro por chamada em `data/runs/`; testes `test_rn09_*`; `erp-content run --limit 50 --fake` e `--channel` funcionam; `eval` gera relatório.
 

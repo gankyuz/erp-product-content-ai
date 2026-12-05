@@ -66,21 +66,25 @@ docs/
   research/                pesquisas de domínio com fontes
 evals/                     dataset de referência e resultados de avaliação
 src/erp_product_content_ai/
-  domain/                  contratos de dados, sem I/O
-  config/                  leitura de config/*.yaml
-  normalization/           etapa 2: limpar atributos
-  generation/              etapa 3: gerar texto (Groq e gerador falso)
-  validation/              etapa 4: uma regra por módulo
-  review/                  etapas 5–6: roteamento e fila web
-  erp/                     integração com o Odoo (único que lê e escreve no ERP)
-  seed/                    catálogo sintético para o Odoo de desenvolvimento
-  pipeline/                orquestrador (ADR 0006)
-  evaluation/              avaliação offline
-  cli/                     comando erp-content
-tests/                     espelha os pacotes, mais regras de arquitetura
+  domain/                  regras e modelo de negócio, sem I/O
+    shared/                Sku, Channel, DomainError
+    catalog/               produto, atributos, medidas, regras do catálogo, normalização
+    content/               rascunho, achados, políticas, revisão e o agregado ContentItem
+    publishing/            resultado da publicação e campos de e-commerce (ADR 0004)
+  application/             casos de uso, portas e ProductQuery
+  infrastructure/          adaptadores: odoo/, groq/, persistence/, runlog/, config/, devtools/seed/
+  interfaces/              cli/ (comando erp-content) e web/ (fila de revisão)
+  bootstrap.py             AppBuilder: lê o ambiente e monta a aplicação
+tests/
+  unit/                    domain/ (regras puras) e application/ (casos de uso com falsos)
+  integration/             adaptadores, seed × normalização, bootstrap
+  e2e/                     Odoo e Groq de verdade (pytest -m odoo / -m groq)
+  architecture/            camadas, contextos e bibliotecas exclusivas
+  builders/                construtores fluentes de dados de teste
+  fakes/                   implementações falsas das portas
 ```
 
-Quem pode importar quem está no [ADR 0007](docs/decisions/0007-organizacao-em-pacotes.md) e é verificado por teste.
+Camadas, contextos e regras de dependência estão no [ADR 0009](docs/decisions/0009-camadas-injecao-ddd.md) e são verificados por teste; os nomes seguem o [glossário](docs/glossario.md).
 
 ## Resultados
 

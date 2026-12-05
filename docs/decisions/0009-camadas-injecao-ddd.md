@@ -188,12 +188,12 @@ A fluent interface entra onde há **configuração em várias partes** ou **sequ
 
 ```python
 app = (
-    AppBuilder.from_env()                     # lê .env e config/*.yaml
+    AppBuilder.from_env()  # lê .env e config/*.yaml
     .with_product_source(OdooProductSource.from_settings)
     .with_generator(GroqContentGenerator.from_settings)
     .with_judge(GroqFidelityJudge.from_settings)
     .with_repository(SqliteContentRepository.at("data/review.db"))
-    .build()                                  # falha se faltar alguma porta
+    .build()  # falha se faltar alguma porta
 )
 ```
 
@@ -201,7 +201,7 @@ Nos testes, a mesma montagem com falsos:
 
 ```python
 app = (
-    AppBuilder.for_tests()                    # regras reais, todas as portas falsas
+    AppBuilder.for_tests()  # regras reais, todas as portas falsas
     .with_generator(FakeGenerator(extra_text="Suporta 90 graus."))
     .build()
 )
@@ -218,8 +218,8 @@ item = (
 )
 
 # na fila de revisão
-item = item.edited(new_draft, policies)     # revalida; DomainError se houver erro
-item = item.published(result)               # só se aprovado ou editado (RN-07)
+item = item.edited(new_draft, policies)  # revalida; DomainError se houver erro
+item = item.published(result)  # só se aprovado ou editado (RN-07)
 ```
 
 Transições fora de ordem levantam `DomainError`, então a fluência não abre brecha para pular etapas.
@@ -260,7 +260,7 @@ result = (
     app.generate_content()
     .for_channels(Channel.SITE, Channel.MARKETPLACE)
     .from_products(query)
-    .with_max_concurrency(2)                  # plano Free do Groq (ADR 0002)
+    .with_max_concurrency(2)  # plano Free do Groq (ADR 0002)
     .execute()
 )
 ```

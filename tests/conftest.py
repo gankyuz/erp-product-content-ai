@@ -2,36 +2,15 @@ from __future__ import annotations
 
 import pytest
 
-from erp_product_content_ai.config import (
-    BlockedTermsConfig,
-    ChannelsConfig,
-    load_blocked_terms,
-    load_channels,
-)
-from erp_product_content_ai.domain import NormalizedAttribute, NormalizedProduct
+from erp_product_content_ai.domain.content import BlockedTerms, ChannelRules
+from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_channel_rules
 
 
 @pytest.fixture
-def channels() -> ChannelsConfig:
-    return load_channels()
+def channels() -> ChannelRules:
+    return load_channel_rules()
 
 
 @pytest.fixture
-def blocked() -> BlockedTermsConfig:
+def blocked() -> BlockedTerms:
     return load_blocked_terms()
-
-
-@pytest.fixture
-def mug() -> NormalizedProduct:
-    return NormalizedProduct(
-        source_id=1,
-        sku="CAN-001",
-        name="Caneca de cerâmica Aurora",
-        category="cozinha",
-        price=49.9,
-        attributes=[
-            NormalizedAttribute(key="material", value="cerâmica"),
-            NormalizedAttribute(key="capacidade", value=350, unit="ml"),
-            NormalizedAttribute(key="cor", value="azul"),
-        ],
-    )
