@@ -26,7 +26,10 @@ ODOO_ENV = {
 
 def _from_env(tmp_path: Path, environ: dict[str, str]) -> AppBuilder:
     env_file = tmp_path / ".env"
-    env_file.write_text("LLM_MODEL=modelo-do-arquivo\nODOO_DB=do-arquivo\n", encoding="utf-8")
+    env_file.write_text(
+        "LLM_MODEL=modelo-do-arquivo\nLLM_API_KEY=chave-falsa\nODOO_DB=do-arquivo\n",
+        encoding="utf-8",
+    )
     return AppBuilder.from_env(env_file=env_file, environ=environ)
 
 

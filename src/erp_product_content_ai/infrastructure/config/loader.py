@@ -28,3 +28,21 @@ def load_blocked_terms(config_dir: Path = CONFIG_DIR) -> BlockedTerms:
 
 def load_catalog_rules(config_dir: Path = CONFIG_DIR) -> CatalogRules:
     return CatalogRules.model_validate(_load("catalog.yaml", config_dir))
+
+
+def read_brand_style(config_dir: Path = CONFIG_DIR) -> str:
+    """The brand style guide (config/brand_style.yaml) as text for the generator prompt.
+
+    Read as text, without comment lines, not parsed: the guide is prompt material,
+    not a domain rule. ASSUMPTION: the file is not valid YAML today (line 24, an
+    unquoted ": " inside a list item), so parsing it would fail; as text the model
+    reads it the same way. ``approved_examples_dir`` is a project path, not style,
+    and is left out.
+    """
+    text = (config_dir / "brand_style.yaml").read_text(encoding="utf-8")
+    lines = [
+        line
+        for line in text.splitlines()
+        if not line.lstrip().startswith(("#", "approved_examples_dir:"))
+    ]
+    return "\n".join(lines).strip()
