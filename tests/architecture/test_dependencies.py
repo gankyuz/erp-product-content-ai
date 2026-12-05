@@ -15,16 +15,17 @@ ALLOWED: dict[str, set[str]] = {
     "domain": set(),
     "application": {"domain"},
     "infrastructure": {"domain", "application"},
-    "review": {"domain"},
-    "cli": {"domain", "application", "infrastructure"},
+    "interfaces": {"domain", "application", "bootstrap"},
+    "bootstrap": {"domain", "application", "infrastructure"},
 }
 
 # External modules that only one package may use.
 EXCLUSIVE: dict[str, str] = {
     "xmlrpc": "infrastructure",  # RN-07: only infrastructure/odoo/ talks to Odoo
     "yaml": "infrastructure",
-    "fastapi": "review",
+    "fastapi": "interfaces",
     "faker": "infrastructure",  # optional extra, synthetic data only (ADR 0007)
+    "dotenv": "bootstrap",
 }
 
 
@@ -32,8 +33,8 @@ def _modules() -> list[tuple[str, Path]]:
     out = []
     for path in sorted(ROOT.rglob("*.py")):
         rel = path.relative_to(ROOT)
-        if len(rel.parts) > 1:  # skip the root __init__.py
-            out.append((rel.parts[0], path))
+        if rel.parts != ("__init__.py",):  # bootstrap.py is a layer of its own
+            out.append((rel.parts[0].removesuffix(".py"), path))
     return out
 
 

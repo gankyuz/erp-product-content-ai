@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.content import ContentDraft, ValidationFinding
 from erp_product_content_ai.domain.shared import Channel
 
 PROMPT_VERSION = "v0"
+
+if TYPE_CHECKING:
+    from erp_product_content_ai.infrastructure.settings import Settings
 
 
 class GroqContentGenerator:
@@ -23,6 +27,10 @@ class GroqContentGenerator:
 
     def __init__(self, model: str) -> None:
         self.model = model
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> GroqContentGenerator:
+        return cls(settings.require_llm_model())
 
     def generate(self, product: Product, channel: Channel) -> ContentDraft:
         raise NotImplementedError("T05")

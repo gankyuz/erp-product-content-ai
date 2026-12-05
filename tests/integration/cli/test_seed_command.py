@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from erp_product_content_ai.cli.main import main
+from erp_product_content_ai.interfaces.cli.main import main
 
 pytest.importorskip("faker")
 

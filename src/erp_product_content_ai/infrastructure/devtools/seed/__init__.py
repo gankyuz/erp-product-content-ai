@@ -2,7 +2,8 @@
 
 Generates products from config/catalog.yaml with Faker (optional `seed` extra),
 plants labeled problems on purpose and writes the manifest. Writing to Odoo
-goes through `erp.write_catalog`, never directly.
+goes through `infrastructure.odoo.write_catalog`, never directly. `CatalogSeeder` is
+what the bootstrap hands to the `erp-content seed` command.
 """
 
 from erp_product_content_ai.infrastructure.devtools.seed.generator import (
@@ -25,8 +26,10 @@ from erp_product_content_ai.infrastructure.devtools.seed.models import (
     SeedCatalog,
     SeedProduct,
 )
+from erp_product_content_ai.infrastructure.devtools.seed.seeder import CatalogSeeder
 
 __all__ = [
+    "CatalogSeeder",
     "DEFAULT_PRODUCTS",
     "DEFAULT_SEED",
     "DIRT_TARGETS",

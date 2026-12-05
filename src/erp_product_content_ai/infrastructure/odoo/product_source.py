@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from typing import TYPE_CHECKING
 
 from erp_product_content_ai.application import ProductQuery
 from erp_product_content_ai.domain.catalog import RawProduct
 from erp_product_content_ai.infrastructure.odoo.connection import OdooConnection
+
+if TYPE_CHECKING:
+    from erp_product_content_ai.infrastructure.settings import Settings
 
 
 class OdooProductSource:
@@ -14,6 +18,10 @@ class OdooProductSource:
 
     def __init__(self, conn: OdooConnection) -> None:
         self.conn = conn
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> OdooProductSource:
+        return cls(settings.odoo_connection())
 
     def fetch(self, query: ProductQuery) -> Iterator[RawProduct]:
         """Read product.template records and their attribute lines from Odoo 18 (R04).

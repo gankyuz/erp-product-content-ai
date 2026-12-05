@@ -29,7 +29,7 @@ dev = [
 ]
 
 [project.scripts]
-erp-content = "erp_product_content_ai.cli.main:main"
+erp-content = "erp_product_content_ai.interfaces.cli.main:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/erp_product_content_ai"]
@@ -49,4 +49,9 @@ plugins = ["pydantic.mypy"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
-addopts = "--import-mode=importlib"
+# tests/e2e talk to the real Odoo or Groq; run them with `pytest -m odoo` or `-m groq`.
+addopts = "--import-mode=importlib -m 'not odoo and not groq'"
+markers = [
+    "odoo: needs the development Odoo from docker compose (tests/e2e)",
+    "groq: calls the Groq API with a real key (tests/e2e)",
+]
