@@ -21,7 +21,7 @@ meta:
     - descritivo e conciso (R03-A9)
     - em português, o mesmo idioma da página (R03-A29)
     - distinto por produto, sem texto padrão nem palavras-chave repetidas (R03-A10)
-    - nome do produto primeiro e a marca no fim, separada por " | " (ex.: "Caneca de cerâmica azul 350 ml | Casa Aurora") (R03-A10)
+    - 'nome do produto primeiro e a marca no fim, separada por " | " (ex.: "Caneca de cerâmica azul 350 ml | Casa Aurora") (R03-A10)'
   description:
     - única por produto; nunca texto padrão repetido entre produtos (R03-A4, A13)
     - uma ou duas frases, com os pontos mais relevantes do produto (R03-A13)
