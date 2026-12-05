@@ -121,3 +121,9 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - O que o agente decidiu onde o ADR não era explícito (registrado nos commits): `PublicationOutcome` como protocolo para `content` não depender de `publishing`; dry-run ou falha não marcam como publicado; `AppBuilder.for_tests()` com substitutos que falham dizendo qual `with_*` chamar; `Sku` como `NewType`.
 - O que ficou para o orquestrador: a SPEC §4 e nomes antigos de tipos em três cartões (corrigidos no commit seguinte ao merge); pastas antigas que sobraram só com cache do Python, apagadas.
 - Lição: escrever a especificação (o ADR) com a pessoa antes de delegar permitiu uma refatoração de 10 commits sem perder nenhum teste.
+
+### 2026-12-05 — T03 (extração do Odoo)
+- Agente / modo: subagente em worktree, em paralelo com a T05. 4 commits; nenhum atrito com a T05 (não tocou em `bootstrap.py` nem em `groq/`).
+- Resultado: leitura por variante, só leitura garantida por invólucro, 752 SKUs em cerca de 1 s. E2E contra o Odoo real: extração + normalização encontraram as 130 sujeiras do manifesto e nenhum falso positivo — a mesma garantia do teste de integração da T02/T04, agora com dados do ERP.
+- Revisão do orquestrador: gates e os 10 testes `-m odoo` refeitos antes do merge.
+- Para o humano: a escolha de `description_ecommerce` como descrição existente deixa de fora o texto de fornecedor em `description_sale`.

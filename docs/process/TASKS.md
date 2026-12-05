@@ -44,11 +44,19 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Verificado com Docker (2026-11-25, na nuvem):** o compose criou o banco `catalogo` com 63 módulos em cerca de 1 minuto; `erp-content seed` criou 300 produtos e 752 variantes em cerca de 4 minutos; a segunda execução criou 0. No Odoo: nenhuma variante sem SKU, nenhum valor de atributo duplicado, categorias com o `label` do catálogo. O Odoo cria sozinho 1 produto padrão, que aparece nas contagens.
 - **Falta (humano):** abrir uns 20 produtos e julgar se parecem de uma loja real. O texto foi gravado sem o idioma pt_BR carregado.
 
-### T03 — Extração do Odoo · `em andamento`
+### T03 — Extração do Odoo · `pronto` (2026-12-05)
 - **Arquivos:** `infrastructure/odoo/product_source.py` (`OdooProductSource`, com `OdooDomain`), `tests/integration/odoo/test_product_source.py`, `tests/fixtures/odoo_*.json`
 - **Depende de:** T02 (para teste manual); testes usam fixtures gravadas
 - **Da T02 e T04:** produtos com variantes (moda) não têm SKU no modelo: cada variante tem `<sku>-<cor>-<tamanho>`. Atributos devem ser lidos das linhas do modelo (R04). Medidas vindas de campos numéricos do Odoo precisam vir com a unidade. O adaptador mínimo em `tests/integration/test_seed_normalization.py` mostra o formato que a normalização espera.
 - **Aceite:** `OdooProductSource.fetch(query)` (porta `ProductSource`) retorna `RawProduct` para todos os produtos do seed; os filtros da `ProductQuery` são traduzidos por `OdooDomain`; sem escrita no Odoo.
+- **Entregue:** `OdooProductSource.fetch(query)` lê os 752 SKUs em cerca de 1 s (lotes de 200), só leitura (um invólucro recusa qualquer outro método). Cliente XML-RPC separado em `infrastructure/odoo/rpc.py`. Testes com respostas gravadas do Odoo real (`tests/fixtures/odoo/`, regravar com `uv run python -m tests.e2e.record_odoo_fixtures`) e e2e (`-m odoo`).
+- **E2E com a normalização, lendo do Odoo de verdade:** os 752 SKUs do manifesto, sem faltar nem sobrar; 130 sujeiras de atributo, todas detectadas; 0 falsos positivos em 693 variantes limpas.
+- **Decisões:**
+  - `existing_description` vem de `description_ecommerce` (o que a loja mostra e onde a publicação grava, ADR 0004); `description_sale` não entra, porque vai para pedido e nota;
+  - preço = `lst_price` (inclui acréscimo da variante); filtro fixo `sale_ok = True` (exclui o produto de entrega que o Odoo cria);
+  - vários valores numa linha sem variante viram texto unido por ", " (medida assim vira `unit_unknown`, sem perda silenciosa);
+  - variante sem SKU é pulada com aviso; `image_urls` fica vazio (imagens fora do escopo).
+- **Para decidir (humano):** como `description_sale` não é lido, o texto copiado de fornecedor que o seed plantou ali não aparece para o pipeline: hoje todos os produtos contam como "sem descrição".
 
 ### T04 — Normalização · `pronto` (2026-11-25)
 - **Arquivos:** `normalization/` (dividir por responsabilidade: unidades, atributos, problemas de cadastro), `tests/normalization/`
