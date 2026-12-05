@@ -15,6 +15,8 @@ dependencies = [
 
 [project.optional-dependencies]
 seed = ["faker>=24.0"]
+# Groq SDK for the generator and the judge (ADR 0002, R07-A29 to A31).
+llm = ["groq>=1.0"]
 review = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
