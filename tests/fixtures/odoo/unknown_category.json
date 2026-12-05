@@ -1,0 +1,78 @@
+{
+ "recorded_from": "Odoo 18 development instance (docker compose), seed of T02",
+ "query": "ProductQuery(only_active=False, missing_description_only=False, categories=('Eletrônicos',), max_products=None)",
+ "batch_size": 200,
+ "purpose": "a category Odoo does not have: no product read at all",
+ "calls": [
+  {
+   "model": "product.category",
+   "method": "search_read",
+   "args": [
+    []
+   ],
+   "kwargs": {
+    "fields": [
+     "complete_name"
+    ]
+   },
+   "result": [
+    {
+     "id": 13,
+     "complete_name": "Alimentação infantil e acessórios de amamentação"
+    },
+    {
+     "id": 10,
+     "complete_name": "Alimentos"
+    },
+    {
+     "id": 1,
+     "complete_name": "All"
+    },
+    {
+     "id": 4,
+     "complete_name": "All / Deliveries"
+    },
+    {
+     "id": 3,
+     "complete_name": "All / Expenses"
+    },
+    {
+     "id": 2,
+     "complete_name": "All / Saleable"
+    },
+    {
+     "id": 14,
+     "complete_name": "Brinquedos"
+    },
+    {
+     "id": 5,
+     "complete_name": "Casa e cozinha"
+    },
+    {
+     "id": 7,
+     "complete_name": "Cosméticos"
+    },
+    {
+     "id": 8,
+     "complete_name": "Higiene pessoal"
+    },
+    {
+     "id": 12,
+     "complete_name": "Infantil"
+    },
+    {
+     "id": 6,
+     "complete_name": "Moda"
+    },
+    {
+     "id": 9,
+     "complete_name": "Perfumaria"
+    },
+    {
+     "id": 11,
+     "complete_name": "Suplementos alimentares"
+    }
+   ]
+  }
+ ]
+}

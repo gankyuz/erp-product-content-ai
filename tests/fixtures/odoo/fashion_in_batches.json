@@ -1,0 +1,706 @@
+{
+ "recorded_from": "Odoo 18 development instance (docker compose), seed of T02",
+ "query": "ProductQuery(only_active=True, missing_description_only=False, categories=('moda',), max_products=8)",
+ "batch_size": 3,
+ "purpose": "category key -> Odoo label; variants of one template split across batches",
+ "calls": [
+  {
+   "model": "product.category",
+   "method": "search_read",
+   "args": [
+    []
+   ],
+   "kwargs": {
+    "fields": [
+     "complete_name"
+    ]
+   },
+   "result": [
+    {
+     "id": 13,
+     "complete_name": "Alimentação infantil e acessórios de amamentação"
+    },
+    {
+     "id": 10,
+     "complete_name": "Alimentos"
+    },
+    {
+     "id": 1,
+     "complete_name": "All"
+    },
+    {
+     "id": 4,
+     "complete_name": "All / Deliveries"
+    },
+    {
+     "id": 3,
+     "complete_name": "All / Expenses"
+    },
+    {
+     "id": 2,
+     "complete_name": "All / Saleable"
+    },
+    {
+     "id": 14,
+     "complete_name": "Brinquedos"
+    },
+    {
+     "id": 5,
+     "complete_name": "Casa e cozinha"
+    },
+    {
+     "id": 7,
+     "complete_name": "Cosméticos"
+    },
+    {
+     "id": 8,
+     "complete_name": "Higiene pessoal"
+    },
+    {
+     "id": 12,
+     "complete_name": "Infantil"
+    },
+    {
+     "id": 6,
+     "complete_name": "Moda"
+    },
+    {
+     "id": 9,
+     "complete_name": "Perfumaria"
+    },
+    {
+     "id": 11,
+     "complete_name": "Suplementos alimentares"
+    }
+   ]
+  },
+  {
+   "model": "product.product",
+   "method": "search_read",
+   "args": [
+    [
+     [
+      "sale_ok",
+      "=",
+      true
+     ],
+     [
+      "active",
+      "=",
+      true
+     ],
+     [
+      "categ_id",
+      "child_of",
+      [
+       6
+      ]
+     ]
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "default_code",
+     "product_tmpl_id",
+     "lst_price",
+     "active",
+     "product_template_attribute_value_ids"
+    ],
+    "order": "id",
+    "offset": 0,
+    "limit": 3,
+    "context": {}
+   },
+   "result": [
+    {
+     "id": 45,
+     "default_code": "MOD-0001-TER-P",
+     "product_tmpl_id": [
+      45,
+      "Vestido midi de linho Algodoaria"
+     ],
+     "lst_price": 154.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      263,
+      265
+     ]
+    },
+    {
+     "id": 46,
+     "default_code": "MOD-0001-TER-M",
+     "product_tmpl_id": [
+      45,
+      "Vestido midi de linho Algodoaria"
+     ],
+     "lst_price": 154.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      263,
+      266
+     ]
+    },
+    {
+     "id": 47,
+     "default_code": "MOD-0001-TER-G",
+     "product_tmpl_id": [
+      45,
+      "Vestido midi de linho Algodoaria"
+     ],
+     "lst_price": 154.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      263,
+      267
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.template",
+   "method": "read",
+   "args": [
+    [
+     45
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "name",
+     "categ_id",
+     "description_ecommerce",
+     "attribute_line_ids"
+    ]
+   },
+   "result": [
+    {
+     "id": 45,
+     "name": "Vestido midi de linho Algodoaria",
+     "categ_id": [
+      6,
+      "Moda"
+     ],
+     "description_ecommerce": false,
+     "attribute_line_ids": [
+      260,
+      261,
+      262,
+      263,
+      264,
+      265,
+      266
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.template.attribute.line",
+   "method": "read",
+   "args": [
+    [
+     260,
+     261,
+     262,
+     263,
+     264,
+     265,
+     266
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "attribute_id",
+     "value_ids"
+    ]
+   },
+   "result": [
+    {
+     "id": 260,
+     "attribute_id": [
+      2,
+      "Marca"
+     ],
+     "value_ids": [
+      145
+     ]
+    },
+    {
+     "id": 261,
+     "attribute_id": [
+      4,
+      "GTIN"
+     ],
+     "value_ids": [
+      146
+     ]
+    },
+    {
+     "id": 262,
+     "attribute_id": [
+      5,
+      "Material"
+     ],
+     "value_ids": [
+      147
+     ]
+    },
+    {
+     "id": 263,
+     "attribute_id": [
+      6,
+      "Cor"
+     ],
+     "value_ids": [
+      148,
+      149
+     ]
+    },
+    {
+     "id": 264,
+     "attribute_id": [
+      12,
+      "Tamanho"
+     ],
+     "value_ids": [
+      150,
+      151,
+      152,
+      153
+     ]
+    },
+    {
+     "id": 265,
+     "attribute_id": [
+      13,
+      "Gênero"
+     ],
+     "value_ids": [
+      154
+     ]
+    },
+    {
+     "id": 266,
+     "attribute_id": [
+      14,
+      "Composição"
+     ],
+     "value_ids": [
+      155
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.attribute.value",
+   "method": "read",
+   "args": [
+    [
+     145,
+     146,
+     147,
+     148,
+     149,
+     150,
+     151,
+     152,
+     153,
+     154,
+     155
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "name"
+    ]
+   },
+   "result": [
+    {
+     "id": 145,
+     "name": "Algodoaria"
+    },
+    {
+     "id": 146,
+     "name": "7890078885141"
+    },
+    {
+     "id": 147,
+     "name": "Linho"
+    },
+    {
+     "id": 148,
+     "name": "Terracota"
+    },
+    {
+     "id": 149,
+     "name": "Verde-oliva"
+    },
+    {
+     "id": 150,
+     "name": "P"
+    },
+    {
+     "id": 151,
+     "name": "M"
+    },
+    {
+     "id": 152,
+     "name": "G"
+    },
+    {
+     "id": 153,
+     "name": "GG"
+    },
+    {
+     "id": 154,
+     "name": "Feminino"
+    },
+    {
+     "id": 155,
+     "name": "100% linho"
+    }
+   ]
+  },
+  {
+   "model": "product.template.attribute.value",
+   "method": "read",
+   "args": [
+    [
+     263,
+     265,
+     266,
+     267
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "attribute_line_id",
+     "product_attribute_value_id"
+    ]
+   },
+   "result": [
+    {
+     "id": 263,
+     "attribute_line_id": [
+      263,
+      "Cor"
+     ],
+     "product_attribute_value_id": [
+      148,
+      "Cor: Terracota"
+     ]
+    },
+    {
+     "id": 265,
+     "attribute_line_id": [
+      264,
+      "Tamanho"
+     ],
+     "product_attribute_value_id": [
+      150,
+      "Tamanho: P"
+     ]
+    },
+    {
+     "id": 266,
+     "attribute_line_id": [
+      264,
+      "Tamanho"
+     ],
+     "product_attribute_value_id": [
+      151,
+      "Tamanho: M"
+     ]
+    },
+    {
+     "id": 267,
+     "attribute_line_id": [
+      264,
+      "Tamanho"
+     ],
+     "product_attribute_value_id": [
+      152,
+      "Tamanho: G"
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.product",
+   "method": "search_read",
+   "args": [
+    [
+     [
+      "sale_ok",
+      "=",
+      true
+     ],
+     [
+      "active",
+      "=",
+      true
+     ],
+     [
+      "categ_id",
+      "child_of",
+      [
+       6
+      ]
+     ]
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "default_code",
+     "product_tmpl_id",
+     "lst_price",
+     "active",
+     "product_template_attribute_value_ids"
+    ],
+    "order": "id",
+    "offset": 3,
+    "limit": 3,
+    "context": {}
+   },
+   "result": [
+    {
+     "id": 48,
+     "default_code": "MOD-0001-TER-GG",
+     "product_tmpl_id": [
+      45,
+      "Vestido midi de linho Algodoaria"
+     ],
+     "lst_price": 154.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      263,
+      268
+     ]
+    },
+    {
+     "id": 49,
+     "default_code": "MOD-0001-VERO-P",
+     "product_tmpl_id": [
+      45,
+      "Vestido midi de linho Algodoaria"
+     ],
+     "lst_price": 154.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      264,
+      265
+     ]
+    },
+    {
+     "id": 50,
+     "default_code": "MOD-0001-VERO-M",
+     "product_tmpl_id": [
+      45,
+      "Vestido midi de linho Algodoaria"
+     ],
+     "lst_price": 154.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      264,
+      266
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.template.attribute.value",
+   "method": "read",
+   "args": [
+    [
+     263,
+     264,
+     265,
+     266,
+     268
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "attribute_line_id",
+     "product_attribute_value_id"
+    ]
+   },
+   "result": [
+    {
+     "id": 263,
+     "attribute_line_id": [
+      263,
+      "Cor"
+     ],
+     "product_attribute_value_id": [
+      148,
+      "Cor: Terracota"
+     ]
+    },
+    {
+     "id": 264,
+     "attribute_line_id": [
+      263,
+      "Cor"
+     ],
+     "product_attribute_value_id": [
+      149,
+      "Cor: Verde-oliva"
+     ]
+    },
+    {
+     "id": 265,
+     "attribute_line_id": [
+      264,
+      "Tamanho"
+     ],
+     "product_attribute_value_id": [
+      150,
+      "Tamanho: P"
+     ]
+    },
+    {
+     "id": 266,
+     "attribute_line_id": [
+      264,
+      "Tamanho"
+     ],
+     "product_attribute_value_id": [
+      151,
+      "Tamanho: M"
+     ]
+    },
+    {
+     "id": 268,
+     "attribute_line_id": [
+      264,
+      "Tamanho"
+     ],
+     "product_attribute_value_id": [
+      153,
+      "Tamanho: GG"
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.product",
+   "method": "search_read",
+   "args": [
+    [
+     [
+      "sale_ok",
+      "=",
+      true
+     ],
+     [
+      "active",
+      "=",
+      true
+     ],
+     [
+      "categ_id",
+      "child_of",
+      [
+       6
+      ]
+     ]
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "default_code",
+     "product_tmpl_id",
+     "lst_price",
+     "active",
+     "product_template_attribute_value_ids"
+    ],
+    "order": "id",
+    "offset": 6,
+    "limit": 2,
+    "context": {}
+   },
+   "result": [
+    {
+     "id": 51,
+     "default_code": "MOD-0001-VERO-G",
+     "product_tmpl_id": [
+      45,
+      "Vestido midi de linho Algodoaria"
+     ],
+     "lst_price": 154.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      264,
+      267
+     ]
+    },
+    {
+     "id": 52,
+     "default_code": "MOD-0001-VERO-GG",
+     "product_tmpl_id": [
+      45,
+      "Vestido midi de linho Algodoaria"
+     ],
+     "lst_price": 154.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      264,
+      268
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.template.attribute.value",
+   "method": "read",
+   "args": [
+    [
+     264,
+     267,
+     268
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "attribute_line_id",
+     "product_attribute_value_id"
+    ]
+   },
+   "result": [
+    {
+     "id": 264,
+     "attribute_line_id": [
+      263,
+      "Cor"
+     ],
+     "product_attribute_value_id": [
+      149,
+      "Cor: Verde-oliva"
+     ]
+    },
+    {
+     "id": 267,
+     "attribute_line_id": [
+      264,
+      "Tamanho"
+     ],
+     "product_attribute_value_id": [
+      152,
+      "Tamanho: G"
+     ]
+    },
+    {
+     "id": 268,
+     "attribute_line_id": [
+      264,
+      "Tamanho"
+     ],
+     "product_attribute_value_id": [
+      153,
+      "Tamanho: GG"
+     ]
+    }
+   ]
+  }
+ ]
+}
