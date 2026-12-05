@@ -119,10 +119,10 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Depende de:** T11
 - **Aceite:** o fluxo do ADR 0006 implementado em LangGraph, rodando sobre o mesmo lote de produtos; ADR 0008 comparando as duas versões em linhas de código, facilidade de teste, latência, custo e taxa de alucinação, com a recomendação final.
 
-### T15 — Camadas, injeção de dependência e DDD · `aguardando aprovação do ADR 0009`
+### T15 — Camadas, injeção de dependência, DDD e fluent interface · `aguardando aprovação do ADR 0009 (versão 2)`
 - **Arquivos:** todo `src/` e `tests/`, conforme a árvore do ADR 0009
-- **Depende de:** aprovação do ADR 0009 (questões 1 a 4)
-- **Aceite:** os 8 passos do plano de migração, um commit por passo, todos os testes passando em cada um; o passo 6 traz o agregado `ContentItem` com testes de cada transição; o teste de arquitetura verifica camadas, contextos e bibliotecas exclusivas.
+- **Depende de:** aprovação final do ADR 0009 (questões 1 a 3 já decididas em 2026-12-05)
+- **Aceite:** os 9 passos do plano de migração, um commit por passo, todos os testes passando em cada um; construtores fluentes de teste, `AppBuilder`, `PolicySet` e `ProductQuery` seguindo as regras da seção 7 do ADR; o passo 7 traz o agregado `ContentItem` imutável com testes de cada transição e da revalidação na edição; o teste de arquitetura verifica camadas, contextos e bibliotecas exclusivas.
 - **Bloqueia:** T03, T05, T06, T08, T09, T11 (os caminhos dos cartões mudam).
 
 ### T13 — Aplicar pesquisa à configuração · `pronto`
