@@ -7,7 +7,6 @@ from dataclasses import dataclass, replace
 from functools import cache
 from typing import Self
 
-from erp_product_content_ai.config import AttributeKind, CatalogConfig, load_catalog
 from erp_product_content_ai.domain import (
     AttributeValue,
     DataIssue,
@@ -16,6 +15,8 @@ from erp_product_content_ai.domain import (
     NormalizedProduct,
     RawProduct,
 )
+from erp_product_content_ai.domain.catalog import AttributeKind, CatalogRules
+from erp_product_content_ai.infrastructure.config import load_catalog_rules
 
 # Synthetic sample values for the text attributes of config/catalog.yaml.
 # Measures get "10 <canonical unit>". Not real brands nor real registrations.
@@ -38,8 +39,8 @@ _SAMPLES: dict[str, str] = {
 
 
 @cache
-def _catalog() -> CatalogConfig:
-    return load_catalog()
+def _catalog() -> CatalogRules:
+    return load_catalog_rules()
 
 
 def _default_attributes(category: str) -> dict[str, AttributeValue | None]:

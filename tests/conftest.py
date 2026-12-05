@@ -2,19 +2,15 @@ from __future__ import annotations
 
 import pytest
 
-from erp_product_content_ai.config import (
-    BlockedTermsConfig,
-    ChannelsConfig,
-    load_blocked_terms,
-    load_channels,
-)
+from erp_product_content_ai.domain.content import BlockedTerms, ChannelRules
+from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_channel_rules
 
 
 @pytest.fixture
-def channels() -> ChannelsConfig:
-    return load_channels()
+def channels() -> ChannelRules:
+    return load_channel_rules()
 
 
 @pytest.fixture
-def blocked() -> BlockedTermsConfig:
+def blocked() -> BlockedTerms:
     return load_blocked_terms()

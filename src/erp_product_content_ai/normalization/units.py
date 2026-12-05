@@ -26,8 +26,8 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
-from erp_product_content_ai.config import AttributeKind
 from erp_product_content_ai.domain import AttributeValue
+from erp_product_content_ai.domain.catalog import AttributeKind
 
 # Factor to a base unit per kind (length: mm, mass: mg, volume: ml).
 # Unit names: SI symbols plus their Portuguese words. "gr" and "lt" are common

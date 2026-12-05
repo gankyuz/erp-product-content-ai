@@ -6,7 +6,6 @@ review queue (stage 6, FastAPI + HTMX, ADR 0005) lives in review/web/ (T08).
 
 from __future__ import annotations
 
-from erp_product_content_ai.config import ReviewPolicy
 from erp_product_content_ai.domain import (
     GeneratedContent,
     NormalizedProduct,
@@ -14,6 +13,7 @@ from erp_product_content_ai.domain import (
     ReviewRecord,
     ValidationReport,
 )
+from erp_product_content_ai.domain.content import ReviewPolicy
 
 
 def route(

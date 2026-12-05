@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from erp_product_content_ai.config import BlockedTermsConfig, ChannelsConfig
 from erp_product_content_ai.domain import Channel
+from erp_product_content_ai.domain.content import BlockedTerms, ChannelRules
 from erp_product_content_ai.generation import FakeGenerator
 from erp_product_content_ai.validation import (
     check_blocked_terms,
@@ -13,7 +13,7 @@ from erp_product_content_ai.validation import (
 from tests.builders import a_product
 
 
-def test_clean_content_passes(channels: ChannelsConfig, blocked: BlockedTermsConfig) -> None:
+def test_clean_content_passes(channels: ChannelRules, blocked: BlockedTerms) -> None:
     mug = a_product().build()
     content = FakeGenerator().generate(mug, Channel.SITE)
     report = validate(mug, content, default_checks(channels, blocked))
@@ -34,7 +34,7 @@ def test_rn02_number_from_source_is_accepted() -> None:
     assert check_numbers_in_source(mug, content) == []
 
 
-def test_rn03_title_too_long_for_marketplace(channels: ChannelsConfig) -> None:
+def test_rn03_title_too_long_for_marketplace(channels: ChannelRules) -> None:
     mug = a_product().build()
     content = FakeGenerator().generate(mug, Channel.MARKETPLACE)
     content = content.model_copy(update={"title": "x" * 61})
@@ -42,7 +42,7 @@ def test_rn03_title_too_long_for_marketplace(channels: ChannelsConfig) -> None:
     assert any(f.field == "title" and f.rule == "RN-03" for f in findings)
 
 
-def test_rn04_blocked_term_any_category(blocked: BlockedTermsConfig) -> None:
+def test_rn04_blocked_term_any_category(blocked: BlockedTerms) -> None:
     mug = a_product().build()
     content = FakeGenerator(extra_text="É o melhor do mercado.").generate(mug, Channel.SITE)
     findings = check_blocked_terms(blocked)(mug, content)
@@ -50,7 +50,7 @@ def test_rn04_blocked_term_any_category(blocked: BlockedTermsConfig) -> None:
 
 
 def test_rn04_category_scoped_term_only_applies_to_its_category(
-    blocked: BlockedTermsConfig,
+    blocked: BlockedTerms,
 ) -> None:
     mug = a_product().build()
     content = FakeGenerator(extra_text="Tecnologia anti-idade.").generate(mug, Channel.SITE)
@@ -63,31 +63,31 @@ def test_rn04_category_scoped_term_only_applies_to_its_category(
 # --- RN-03: meta tags are generation targets, not limits (R03, decision 2026-11-25)
 
 
-def _meta_findings(channels: ChannelsConfig, **update: str) -> list[str]:
+def _meta_findings(channels: ChannelRules, **update: str) -> list[str]:
     mug = a_product().build()
     content = FakeGenerator().generate(mug, Channel.SITE).model_copy(update=update)
     return [f.field or "" for f in check_lengths(channels)(mug, content)]
 
 
-def test_rn03_long_meta_description_is_not_an_error(channels: ChannelsConfig) -> None:
+def test_rn03_long_meta_description_is_not_an_error(channels: ChannelRules) -> None:
     long_meta = " ".join(["caneca"] * 35)  # ~240 chars: above the 155 target, below hard max
     assert _meta_findings(channels, meta_description=long_meta) == []
 
 
-def test_rn03_empty_meta_is_an_error(channels: ChannelsConfig) -> None:
+def test_rn03_empty_meta_is_an_error(channels: ChannelRules) -> None:
     fields = _meta_findings(channels, meta_title=" ", meta_description="")
     assert fields == ["meta_title", "meta_description"]
 
 
-def test_rn03_degenerate_meta_description_is_an_error(channels: ChannelsConfig) -> None:
+def test_rn03_degenerate_meta_description_is_an_error(channels: ChannelRules) -> None:
     assert _meta_findings(channels, meta_description="Caneca azul") == ["meta_description"]
 
 
-def test_rn03_meta_above_technical_hard_max_is_an_error(channels: ChannelsConfig) -> None:
+def test_rn03_meta_above_technical_hard_max_is_an_error(channels: ChannelRules) -> None:
     assert _meta_findings(channels, meta_title="x" * 301) == ["meta_title"]
 
 
-def test_rn03_marketplace_and_email_have_no_meta_checks(channels: ChannelsConfig) -> None:
+def test_rn03_marketplace_and_email_have_no_meta_checks(channels: ChannelRules) -> None:
     mug = a_product().build()
     for channel in (Channel.MARKETPLACE, Channel.EMAIL):
         content = FakeGenerator().generate(mug, channel)
@@ -97,7 +97,7 @@ def test_rn03_marketplace_and_email_have_no_meta_checks(channels: ChannelsConfig
         assert check_lengths(channels)(mug, content) == []
 
 
-def test_rn04_weight_loss_variant_is_caught_for_supplements(blocked: BlockedTermsConfig) -> None:
+def test_rn04_weight_loss_variant_is_caught_for_supplements(blocked: BlockedTerms) -> None:
     supplement = a_product().in_category("suplementos").build()
     content = FakeGenerator(extra_text="Ajuda no emagrecimento.").generate(supplement, Channel.SITE)
     assert [f.evidence for f in check_blocked_terms(blocked)(supplement, content)] == [

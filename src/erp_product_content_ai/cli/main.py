@@ -6,13 +6,13 @@ import argparse
 import os
 from pathlib import Path
 
-from erp_product_content_ai.config import load_catalog
 from erp_product_content_ai.erp import (
     OdooConnection,
     RemoteOdooRefusedError,
     ensure_local_odoo,
     write_catalog,
 )
+from erp_product_content_ai.infrastructure.config import load_catalog_rules
 
 DEFAULT_MANIFEST = Path("data/seed_manifest.json")
 
@@ -80,7 +80,7 @@ def _seed(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
             raise
         parser.exit(2, "erp-content seed needs Faker: run `uv sync --extra seed`\n")
 
-    config = load_catalog()
+    config = load_catalog_rules()
     try:
         catalog = generate_catalog(
             config,

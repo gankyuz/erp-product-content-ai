@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from erp_product_content_ai.config import CatalogConfig
 from erp_product_content_ai.domain import AttributeValue, IssueSeverity, NormalizedAttribute
+from erp_product_content_ai.domain.catalog import CatalogRules
 from erp_product_content_ai.normalization import (
     IssueCode,
     check_ordered_measures,
@@ -13,28 +13,28 @@ from erp_product_content_ai.normalization import (
 
 
 def _merge(
-    raw: dict[str, AttributeValue | None], catalog: CatalogConfig
+    raw: dict[str, AttributeValue | None], catalog: CatalogRules
 ) -> tuple[list[NormalizedAttribute], list[tuple[str, str | None]]]:
     readings, _ = map_attributes(raw, catalog)
     attributes, issues = merge_readings(readings)
     return attributes, [(i.code, i.field) for i in issues]
 
 
-def test_same_attribute_with_different_values_is_contradictory(catalog: CatalogConfig) -> None:
+def test_same_attribute_with_different_values_is_contradictory(catalog: CatalogRules) -> None:
     attributes, issues = _merge({"GTIN": "7891234567895", "EAN": "7890000000001"}, catalog)
     assert attributes == []
     assert issues == [(IssueCode.CONTRADICTORY_ATTRIBUTE, "gtin")]
 
 
 def test_case_variants_of_a_name_with_different_values_are_contradictory(
-    catalog: CatalogConfig,
+    catalog: CatalogRules,
 ) -> None:
     attributes, issues = _merge({"Cor": "Azul", "cor ": "Vermelho"}, catalog)
     assert attributes == []
     assert issues == [(IssueCode.CONTRADICTORY_ATTRIBUTE, "color")]
 
 
-def test_measures_are_compared_after_conversion(catalog: CatalogConfig) -> None:
+def test_measures_are_compared_after_conversion(catalog: CatalogRules) -> None:
     attributes, issues = _merge({"Largura": "50mm", "largura": "5 cm"}, catalog)
     assert attributes == [NormalizedAttribute(key="width", value=5, unit="cm")]
     assert issues == []
@@ -45,7 +45,7 @@ def test_measures_are_compared_after_conversion(catalog: CatalogConfig) -> None:
 
 
 def test_repeated_text_differing_only_in_case_or_spaces_is_not_contradictory(
-    catalog: CatalogConfig,
+    catalog: CatalogRules,
 ) -> None:
     attributes, issues = _merge({"Cor": "Azul marinho", "cor": "azul  MARINHO"}, catalog)
     assert attributes == [NormalizedAttribute(key="color", value="Azul marinho")]

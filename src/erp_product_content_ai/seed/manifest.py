@@ -11,13 +11,13 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from erp_product_content_ai.config import CatalogConfig
+from erp_product_content_ai.domain.catalog import CatalogRules
 from erp_product_content_ai.seed.models import DIRT_TARGETS, ContradictionKind, SeedCatalog
 
 MANIFEST_VERSION = 1
 
 
-def build_manifest(catalog: SeedCatalog, config: CatalogConfig) -> dict[str, Any]:
+def build_manifest(catalog: SeedCatalog, config: CatalogRules) -> dict[str, Any]:
     total = len(catalog.products)
     per_kind = Counter(kind for p in catalog.products for kind in {d.kind for d in p.dirt})
     subtypes = Counter(d.subtype for p in catalog.products for d in p.dirt if d.subtype)
@@ -54,7 +54,7 @@ def build_manifest(catalog: SeedCatalog, config: CatalogConfig) -> dict[str, Any
     }
 
 
-def write_manifest(catalog: SeedCatalog, config: CatalogConfig, path: Path) -> None:
+def write_manifest(catalog: SeedCatalog, config: CatalogRules, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(build_manifest(catalog, config), ensure_ascii=False, indent=2)
     path.write_text(text + "\n", encoding="utf-8")

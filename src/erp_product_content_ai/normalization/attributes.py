@@ -1,7 +1,7 @@
 """Map ERP attribute names to catalog keys and clean their values.
 
 - Names are matched against the ``labels`` of ``config/catalog.yaml``,
-  ignoring case and extra spaces (``CatalogConfig.key_for_label``).
+  ignoring case and extra spaces (``CatalogRules.key_for_label``).
 - Empty values (``None``, ``""``, blanks, and ``False``, which is how Odoo
   returns an empty field) are dropped silently: the completeness check reports
   them as missing.
@@ -20,8 +20,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from erp_product_content_ai.config import AttributeDef, AttributeKind, CatalogConfig
 from erp_product_content_ai.domain import AttributeValue, DataIssue, NormalizedAttribute
+from erp_product_content_ai.domain.catalog import AttributeDef, AttributeKind, CatalogRules
 from erp_product_content_ai.normalization.issues import IssueCode, issue
 from erp_product_content_ai.normalization.units import UnitError, to_canonical, unit_factor
 
@@ -59,7 +59,7 @@ def label_unit(label: str, kind: AttributeKind) -> str | None:
 
 
 def map_attributes(
-    raw: Mapping[str, AttributeValue | None], catalog: CatalogConfig
+    raw: Mapping[str, AttributeValue | None], catalog: CatalogRules
 ) -> tuple[list[AttributeReading], list[DataIssue]]:
     readings: list[AttributeReading] = []
     issues: list[DataIssue] = []

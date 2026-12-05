@@ -1,63 +1,13 @@
-"""Typed models for the YAML files in config/ (repository root)."""
+"""Catalog rules: canonical attributes and categories (config/catalog.yaml, R05).
+
+Shared by seed (T02), extraction and normalization. Read by ``infrastructure/config``.
+"""
 
 from __future__ import annotations
 
-from enum import StrEnum
-
 from pydantic import BaseModel, Field, model_validator
 
-from erp_product_content_ai.domain import Channel
-
-
-class MetaPolicy(BaseModel):
-    """Meta tags for web pages (R03).
-
-    Google has no character limit for <title> or meta description (R03-A1, A8),
-    so lengths are generation *targets*, not validation errors. Only empty,
-    degenerate or technically broken values are errors.
-    """
-
-    title_target: int  # used by the generator prompt (T05)
-    description_target: int
-    title_hard_max: int  # ASSUMPTION: guard against broken LLM output only
-    description_hard_max: int
-    description_min_words: int  # ASSUMPTION: catches degenerate text (R03-A27)
-
-
-class ChannelLimits(BaseModel):
-    title_max: int
-    short_description_max: int
-    long_description_max: int
-    bullets_max: int
-    meta: MetaPolicy | None = None  # None = channel has no meta tags
-
-
-class ReviewPolicy(BaseModel):
-    price_threshold: float
-    sensitive_categories: list[str] = Field(default_factory=list)
-
-
-class ChannelsConfig(BaseModel):
-    channels: dict[Channel, ChannelLimits]
-    review: ReviewPolicy
-
-
-class BlockedTerm(BaseModel):
-    term: str
-    reason: str
-    source: str  # research finding ids, e.g. "R02-A20 (P6)"
-    categories: list[str] | None = None  # None = all categories
-
-
-class BlockedTermsConfig(BaseModel):
-    terms: list[BlockedTerm]
-
-
-class AttributeKind(StrEnum):
-    TEXT = "text"
-    LENGTH = "length"
-    MASS = "mass"
-    VOLUME = "volume"
+from erp_product_content_ai.domain.catalog.attribute import AttributeKind
 
 
 class AttributeDef(BaseModel):
@@ -80,7 +30,7 @@ class CategoryDef(BaseModel):
     recommended: list[str] = Field(default_factory=list)  # warning when missing
 
 
-class CatalogConfig(BaseModel):
+class CatalogRules(BaseModel):
     """Attributes and categories shared by seed (T02), extraction and normalization."""
 
     default_required: list[str]
@@ -88,7 +38,7 @@ class CatalogConfig(BaseModel):
     categories: dict[str, CategoryDef]
 
     @model_validator(mode="after")
-    def _known_attributes(self) -> CatalogConfig:
+    def _known_attributes(self) -> CatalogRules:
         used = set(self.default_required)
         for cat in self.categories.values():
             used |= set(cat.required) | set(cat.recommended)

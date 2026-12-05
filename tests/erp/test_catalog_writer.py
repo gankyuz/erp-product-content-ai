@@ -246,10 +246,10 @@ def test_writes_over_a_real_xmlrpc_server(odoo: FakeOdoo, xmlrpc_server: str) ->
 
 def test_seeded_catalog_is_written_once_with_every_sku(odoo: FakeOdoo) -> None:
     pytest.importorskip("faker")
-    from erp_product_content_ai.config import load_catalog
+    from erp_product_content_ai.infrastructure.config import load_catalog_rules
     from erp_product_content_ai.seed import generate_catalog
 
-    catalog = generate_catalog(load_catalog())
+    catalog = generate_catalog(load_catalog_rules())
     first = _write(odoo, catalog.templates)
     sizes = odoo.sizes()
     second = _write(odoo, catalog.templates)
@@ -259,7 +259,7 @@ def test_seeded_catalog_is_written_once_with_every_sku(odoo: FakeOdoo) -> None:
     assert sorted(odoo.variant_skus()) == expected
     assert (second.created, second.skipped) == (0, len(catalog.products))
     assert odoo.sizes() == sizes
-    labels = {lbl for a in load_catalog().attributes.values() for lbl in a.labels}
+    labels = {lbl for a in load_catalog_rules().attributes.values() for lbl in a.labels}
     assert {a["name"] for a in odoo.rows("product.attribute")} <= labels
     pairs = [(v["attribute_id"], v["name"]) for v in odoo.rows("product.attribute.value")]
     assert len(pairs) == len(set(pairs))

@@ -11,8 +11,9 @@ from collections.abc import Iterator
 
 import pytest
 
-from erp_product_content_ai.config import CatalogConfig, load_catalog
 from erp_product_content_ai.domain import IssueSeverity, NormalizedProduct, RawProduct
+from erp_product_content_ai.domain.catalog import CatalogRules
+from erp_product_content_ai.infrastructure.config import load_catalog_rules
 from erp_product_content_ai.normalization import normalize
 from erp_product_content_ai.seed import generate_catalog
 from erp_product_content_ai.seed.models import DirtKind, SeedProduct
@@ -51,7 +52,7 @@ def _to_raw(product: SeedProduct) -> Iterator[RawProduct]:
 
 @pytest.fixture(scope="module")
 def normalized() -> list[tuple[SeedProduct, NormalizedProduct]]:
-    catalog: CatalogConfig = load_catalog()
+    catalog: CatalogRules = load_catalog_rules()
     seed = generate_catalog(catalog, products=300)
     return [(p, normalize(raw, catalog)) for p in seed.products for raw in _to_raw(p)]
 

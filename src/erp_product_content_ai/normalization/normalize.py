@@ -12,8 +12,8 @@ Steps, each in its own module:
 
 from __future__ import annotations
 
-from erp_product_content_ai.config import CatalogConfig
 from erp_product_content_ai.domain import NormalizedProduct, RawProduct
+from erp_product_content_ai.domain.catalog import CatalogRules
 from erp_product_content_ai.normalization.attributes import map_attributes
 from erp_product_content_ai.normalization.categories import resolve_category
 from erp_product_content_ai.normalization.completeness import check_completeness
@@ -23,7 +23,7 @@ from erp_product_content_ai.normalization.contradictions import (
 )
 
 
-def normalize(product: RawProduct, catalog: CatalogConfig) -> NormalizedProduct:
+def normalize(product: RawProduct, catalog: CatalogRules) -> NormalizedProduct:
     """Clean a RawProduct against the catalog. Pure: no I/O, input untouched."""
     category, category_issue = resolve_category(product.category, catalog)
     readings, issues = map_attributes(product.attributes, catalog)

@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from erp_product_content_ai.config import ChannelsConfig
 from erp_product_content_ai.domain import (
     FindingSeverity,
     GeneratedContent,
     NormalizedProduct,
     ValidationFinding,
 )
+from erp_product_content_ai.domain.content import ChannelRules
 from erp_product_content_ai.validation.base import Check
 
 
-def check_lengths(cfg: ChannelsConfig) -> Check:
+def check_lengths(cfg: ChannelRules) -> Check:
     """RN-03. Channel limits are errors; meta tags only for empty/degenerate/broken."""
 
     def _finding(field: str, message: str) -> ValidationFinding:

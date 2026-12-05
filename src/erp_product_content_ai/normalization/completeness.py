@@ -10,15 +10,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from erp_product_content_ai.config import CatalogConfig
 from erp_product_content_ai.domain import DataIssue, IssueSeverity, NormalizedAttribute
+from erp_product_content_ai.domain.catalog import CatalogRules
 from erp_product_content_ai.normalization.issues import IssueCode, issue
 
 
 def check_completeness(
     attributes: Sequence[NormalizedAttribute],
     category: str,
-    catalog: CatalogConfig,
+    catalog: CatalogRules,
     earlier: Sequence[DataIssue] = (),
 ) -> list[DataIssue]:
     """``missing_attribute``: BLOCKING for required (RN-01), warning for recommended."""

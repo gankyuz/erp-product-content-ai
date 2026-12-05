@@ -13,18 +13,18 @@ PKG = "erp_product_content_ai"
 # Who may import whom. Same-package imports are always allowed.
 ALLOWED: dict[str, set[str]] = {
     "domain": set(),
-    "config": {"domain"},
-    "normalization": {"domain", "config"},
-    "generation": {"domain", "config"},
-    "validation": {"domain", "config"},
-    "review": {"domain", "config"},
+    "infrastructure": {"domain"},
+    "normalization": {"domain"},
+    "generation": {"domain"},
+    "validation": {"domain"},
+    "review": {"domain"},
     "erp": {"domain"},
-    "seed": {"domain", "config", "erp"},
-    "evaluation": {"domain", "config", "normalization", "generation", "validation", "review"},
-    "pipeline": {"domain", "config", "normalization", "generation", "validation", "review", "erp"},
+    "seed": {"domain", "infrastructure", "erp"},
+    "evaluation": {"domain", "normalization", "generation", "validation", "review"},
+    "pipeline": {"domain", "normalization", "generation", "validation", "review", "erp"},
     "cli": {
         "domain",
-        "config",
+        "infrastructure",
         "normalization",
         "generation",
         "validation",
@@ -39,7 +39,7 @@ ALLOWED: dict[str, set[str]] = {
 # External modules that only one package may use.
 EXCLUSIVE: dict[str, str] = {
     "xmlrpc": "erp",  # RN-07: only erp/ talks to Odoo
-    "yaml": "config",
+    "yaml": "infrastructure",
     "fastapi": "review",
     "faker": "seed",  # optional extra, synthetic data only (ADR 0007)
 }

@@ -1,7 +1,7 @@
 """Stage 2 — clean attributes and detect data issues (RN-01).
 
 Required and recommended attributes come from ``config/catalog.yaml``
-(``CatalogConfig``), not from code.
+(``CatalogRules``), not from code.
 """
 
 from erp_product_content_ai.normalization.attributes import (

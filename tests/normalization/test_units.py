@@ -6,8 +6,8 @@ from decimal import Decimal
 
 import pytest
 
-from erp_product_content_ai.config import AttributeKind
 from erp_product_content_ai.domain import AttributeValue
+from erp_product_content_ai.domain.catalog import AttributeKind
 from erp_product_content_ai.normalization import Measure, UnitError, parse_number, to_canonical
 
 LENGTH, MASS, VOLUME = AttributeKind.LENGTH, AttributeKind.MASS, AttributeKind.VOLUME

@@ -1,0 +1,10 @@
+"""Reads config/*.yaml and returns the domain rules (the only user of `yaml`)."""
+
+from erp_product_content_ai.infrastructure.config.loader import (
+    CONFIG_DIR,
+    load_blocked_terms,
+    load_catalog_rules,
+    load_channel_rules,
+)
+
+__all__ = ["CONFIG_DIR", "load_blocked_terms", "load_catalog_rules", "load_channel_rules"]

@@ -11,7 +11,8 @@ import pytest
 
 pytest.importorskip("faker")
 
-from erp_product_content_ai.config import CatalogConfig, load_blocked_terms, load_catalog
+from erp_product_content_ai.domain.catalog import CatalogRules
+from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_catalog_rules
 from erp_product_content_ai.seed import (
     DIRT_TARGETS,
     ContradictionKind,
@@ -23,7 +24,7 @@ from erp_product_content_ai.seed import (
     write_manifest,
 )
 
-CONFIG = load_catalog()
+CONFIG = load_catalog_rules()
 MEASURE = re.compile(r"^(\d+(?:[.,]\d+)?) ?(mm|cm|m|g|kg|ml|L)$")
 TO_CANONICAL = {"mm": 0.1, "cm": 1, "m": 100, "g": 1, "kg": 1000, "ml": 1, "L": 1000}
 AMBIGUOUS = re.compile(r"\d[.,]\d{3}(?!\d)")
@@ -95,7 +96,7 @@ def test_refuses_catalog_category_without_seed_kinds() -> None:
         }
     )
     with pytest.raises(ValueError, match="'pet' has no kinds"):
-        generate_catalog(CatalogConfig.model_validate(extra.model_dump()))
+        generate_catalog(CatalogRules.model_validate(extra.model_dump()))
 
 
 # --- determinism -------------------------------------------------------------

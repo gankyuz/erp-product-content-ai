@@ -7,17 +7,17 @@ from __future__ import annotations
 
 import re
 
-from erp_product_content_ai.config import BlockedTermsConfig
 from erp_product_content_ai.domain import (
     FindingSeverity,
     GeneratedContent,
     NormalizedProduct,
     ValidationFinding,
 )
+from erp_product_content_ai.domain.content import BlockedTerms
 from erp_product_content_ai.validation.base import Check
 
 
-def check_blocked_terms(cfg: BlockedTermsConfig) -> Check:
+def check_blocked_terms(cfg: BlockedTerms) -> Check:
     """RN-04. Case-insensitive, whole-word match."""
 
     def _check(p: NormalizedProduct, c: GeneratedContent) -> list[ValidationFinding]:

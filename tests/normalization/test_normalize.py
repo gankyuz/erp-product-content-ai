@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from erp_product_content_ai.config import CatalogConfig
 from erp_product_content_ai.domain import (
     DataIssue,
     IssueSeverity,
     NormalizedAttribute,
 )
+from erp_product_content_ai.domain.catalog import CatalogRules
 from erp_product_content_ai.normalization import IssueCode, normalize
 from tests.builders import a_raw_product
 
@@ -22,7 +22,7 @@ def _blocking(issues: list[DataIssue]) -> set[str | None]:
     return {i.field for i in issues if i.severity == IssueSeverity.BLOCKING}
 
 
-def test_complete_kitchen_product_is_ready(catalog: CatalogConfig) -> None:
+def test_complete_kitchen_product_is_ready(catalog: CatalogRules) -> None:
     product = (
         a_raw_product()
         .in_category("Casa e cozinha")
@@ -42,12 +42,12 @@ def test_complete_kitchen_product_is_ready(catalog: CatalogConfig) -> None:
     assert result.attribute("height") == NormalizedAttribute(key="height", value=10, unit="cm")
 
 
-def test_category_given_as_key_is_kept(catalog: CatalogConfig) -> None:
+def test_category_given_as_key_is_kept(catalog: CatalogRules) -> None:
     result = normalize(a_raw_product().in_category("cozinha").build(), catalog)
     assert result.category == "cozinha"
 
 
-def test_normalize_does_not_change_the_raw_product(catalog: CatalogConfig) -> None:
+def test_normalize_does_not_change_the_raw_product(catalog: CatalogRules) -> None:
     product = a_raw_product().in_category("Moda").with_attribute("Marca", " Aurora ").build()
     before = product.model_copy(deep=True)
     normalize(product, catalog)
@@ -57,7 +57,7 @@ def test_normalize_does_not_change_the_raw_product(catalog: CatalogConfig) -> No
 # --- RN-01: insufficient data does not generate text
 
 
-def test_rn01_missing_required_attribute_blocks(catalog: CatalogConfig) -> None:
+def test_rn01_missing_required_attribute_blocks(catalog: CatalogRules) -> None:
     result = normalize(
         a_raw_product().in_category("Casa e cozinha").without("model").build(), catalog
     )
@@ -76,14 +76,14 @@ def test_rn01_missing_required_attribute_blocks(catalog: CatalogConfig) -> None:
     ],
 )
 def test_rn01_required_attributes_come_from_the_catalog(
-    catalog: CatalogConfig, category: str, required: set[str]
+    catalog: CatalogRules, category: str, required: set[str]
 ) -> None:
     result = normalize(a_raw_product().in_category(category).without_attributes().build(), catalog)
     assert _blocking(result.issues) == required
 
 
 @pytest.mark.parametrize("empty", [None, "", "  ", False])
-def test_rn01_empty_required_value_counts_as_missing(catalog: CatalogConfig, empty: object) -> None:
+def test_rn01_empty_required_value_counts_as_missing(catalog: CatalogRules, empty: object) -> None:
     result = normalize(
         a_raw_product().in_category("Perfumaria").with_attribute("Marca", empty).build(), catalog
     )
@@ -91,7 +91,7 @@ def test_rn01_empty_required_value_counts_as_missing(catalog: CatalogConfig, emp
     assert _blocking(result.issues) == {"brand"}
 
 
-def test_rn01_unknown_category_still_requires_default_attributes(catalog: CatalogConfig) -> None:
+def test_rn01_unknown_category_still_requires_default_attributes(catalog: CatalogRules) -> None:
     result = normalize(
         a_raw_product().in_category("Eletrônicos").without_attributes().build(), catalog
     )
@@ -103,7 +103,7 @@ def test_rn01_unknown_category_still_requires_default_attributes(catalog: Catalo
     }
 
 
-def test_rn01_contradictory_required_attribute_blocks(catalog: CatalogConfig) -> None:
+def test_rn01_contradictory_required_attribute_blocks(catalog: CatalogRules) -> None:
     product = (
         a_raw_product()
         .in_category("Moda")
@@ -121,7 +121,7 @@ def test_rn01_contradictory_required_attribute_blocks(catalog: CatalogConfig) ->
     assert "contradictory_attribute" in missing.message
 
 
-def test_rn01_unreadable_required_value_blocks(catalog: CatalogConfig) -> None:
+def test_rn01_unreadable_required_value_blocks(catalog: CatalogRules) -> None:
     # No measure is required in config/catalog.yaml today; the rule is generic.
     strict = catalog.model_copy(
         update={
@@ -150,7 +150,7 @@ def test_rn01_unreadable_required_value_blocks(catalog: CatalogConfig) -> None:
     }
 
 
-def test_rn01_only_blocking_issues_stop_generation(catalog: CatalogConfig) -> None:
+def test_rn01_only_blocking_issues_stop_generation(catalog: CatalogRules) -> None:
     product = (
         a_raw_product()
         .in_category("Moda")
@@ -173,7 +173,7 @@ def test_rn01_only_blocking_issues_stop_generation(catalog: CatalogConfig) -> No
 # --- warnings that do not block
 
 
-def test_missing_recommended_attribute_is_a_warning(catalog: CatalogConfig) -> None:
+def test_missing_recommended_attribute_is_a_warning(catalog: CatalogRules) -> None:
     result = normalize(
         a_raw_product().in_category("Casa e cozinha").without("material").build(), catalog
     )
@@ -183,7 +183,7 @@ def test_missing_recommended_attribute_is_a_warning(catalog: CatalogConfig) -> N
     }
 
 
-def test_contradictory_measures_are_dropped_without_blocking(catalog: CatalogConfig) -> None:
+def test_contradictory_measures_are_dropped_without_blocking(catalog: CatalogRules) -> None:
     product = (
         a_raw_product()
         .in_category("Alimentos")

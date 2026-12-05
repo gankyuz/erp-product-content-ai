@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from erp_product_content_ai.config import CatalogConfig
 from erp_product_content_ai.domain import IssueSeverity
+from erp_product_content_ai.domain.catalog import CatalogRules
 from erp_product_content_ai.normalization import IssueCode, resolve_category
 
 
@@ -23,11 +23,11 @@ from erp_product_content_ai.normalization import IssueCode, resolve_category
         ("Moda / Camisetas", "moda"),  # unknown child, known parent
     ],
 )
-def test_category_resolves_to_catalog_key(catalog: CatalogConfig, name: str, key: str) -> None:
+def test_category_resolves_to_catalog_key(catalog: CatalogRules, name: str, key: str) -> None:
     assert resolve_category(name, catalog) == (key, None)
 
 
-def test_unknown_category_is_a_warning_and_keeps_its_name(catalog: CatalogConfig) -> None:
+def test_unknown_category_is_a_warning_and_keeps_its_name(catalog: CatalogRules) -> None:
     key, issue = resolve_category(" Eletrônicos ", catalog)
     assert key == "Eletrônicos"
     assert issue is not None

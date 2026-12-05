@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from erp_product_content_ai.config import load_catalog
+from erp_product_content_ai.infrastructure.config import load_catalog_rules
 from erp_product_content_ai.normalization import normalize
 from tests.builders import a_product, a_raw_product
 
-CATALOG = load_catalog()
+CATALOG = load_catalog_rules()
 
 
 @pytest.mark.parametrize("category", [c.label for c in CATALOG.categories.values()])

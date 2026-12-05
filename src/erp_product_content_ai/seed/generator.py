@@ -20,7 +20,7 @@ from itertools import product as cartesian
 from faker import VERSION as FAKER_VERSION
 from faker import Faker
 
-from erp_product_content_ai.config import AttributeKind, CatalogConfig
+from erp_product_content_ai.domain.catalog import AttributeKind, CatalogRules
 from erp_product_content_ai.erp import AttributeLine, TemplateSpec, VariantSpec
 from erp_product_content_ai.seed import units
 from erp_product_content_ai.seed.kinds import (
@@ -50,7 +50,7 @@ COMPACT_SHARE = 0.15  # clean measures sometimes have no space ("350ml")
 
 
 def generate_catalog(
-    catalog: CatalogConfig,
+    catalog: CatalogRules,
     *,
     products: int = DEFAULT_PRODUCTS,
     seed: int = DEFAULT_SEED,
@@ -61,7 +61,7 @@ def generate_catalog(
     return _Generator(catalog, seed).run(products)
 
 
-def check_kinds(catalog: CatalogConfig) -> None:
+def check_kinds(catalog: CatalogRules) -> None:
     """Fail early when config/catalog.yaml and the seed's product kinds drift apart."""
     problems = []
     for cat_key, cat in catalog.categories.items():
@@ -131,7 +131,7 @@ class _Draft:
 
 
 class _Generator:
-    def __init__(self, catalog: CatalogConfig, seed: int) -> None:
+    def __init__(self, catalog: CatalogRules, seed: int) -> None:
         self.catalog = catalog
         self.seed = seed
         self.fake = Faker("pt_BR")
