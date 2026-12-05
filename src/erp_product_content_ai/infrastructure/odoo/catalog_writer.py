@@ -25,21 +25,24 @@ from __future__ import annotations
 
 import logging
 import xmlrpc.client
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Any
 from urllib.parse import urlsplit
 
 from erp_product_content_ai.infrastructure.odoo.catalog_spec import AttributeLine, TemplateSpec
 from erp_product_content_ai.infrastructure.odoo.connection import OdooConnection
+from erp_product_content_ai.infrastructure.odoo.rpc import (
+    OdooLoginError,
+    OdooRpc,
+    ProxyFactory,
+    RpcCaller,
+)
 
 log = logging.getLogger(__name__)
 
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1"})
-
-ProxyFactory = Callable[[str], Any]
-"""Builds an XML-RPC proxy for an endpoint URL (default: `xmlrpc.client.ServerProxy`)."""
 
 
 class RemoteOdooRefusedError(RuntimeError):
@@ -60,33 +63,6 @@ def ensure_local_odoo(url: str, *, allow_remote: bool = False) -> None:
             f"refusing to seed {host!r}: the catalog writer only targets a development "
             f"Odoo on {sorted(LOCAL_HOSTS)}; pass allow_remote=True (--allow-remote) "
             "if this really is a disposable instance"
-        )
-
-
-class RpcCaller(Protocol):
-    def call(
-        self, model: str, method: str, args: list[Any], kwargs: dict[str, Any] | None = None
-    ) -> Any: ...
-
-
-class OdooRpc:
-    """Authenticated `execute_kw` caller (R04-A25)."""
-
-    def __init__(self, conn: OdooConnection, proxy_factory: ProxyFactory | None = None) -> None:
-        factory: ProxyFactory = proxy_factory or xmlrpc.client.ServerProxy
-        base = conn.url.rstrip("/")
-        uid = factory(f"{base}/xmlrpc/2/common").authenticate(conn.db, conn.user, conn.password, {})
-        if not uid:
-            raise CatalogWriteError(f"Odoo refused the login of {conn.user!r} on {conn.db!r}")
-        self._conn = conn
-        self._uid = int(uid)
-        self._models = factory(f"{base}/xmlrpc/2/object")
-
-    def call(
-        self, model: str, method: str, args: list[Any], kwargs: dict[str, Any] | None = None
-    ) -> Any:
-        return self._models.execute_kw(
-            self._conn.db, self._uid, self._conn.password, model, method, args, kwargs or {}
         )
 
 
@@ -333,7 +309,11 @@ def write_catalog(
 ) -> CatalogWriteReport:
     """Write the catalog to the Odoo in `conn`; safe to run again (idempotent by SKU)."""
     ensure_local_odoo(conn.url, allow_remote=allow_remote)
-    writer = CatalogWriter(OdooRpc(conn, proxy_factory))
+    try:
+        rpc = OdooRpc(conn, proxy_factory)
+    except OdooLoginError as exc:
+        raise CatalogWriteError(str(exc)) from exc
+    writer = CatalogWriter(rpc)
     if enable_variants:
         try:
             writer.enable_variants()

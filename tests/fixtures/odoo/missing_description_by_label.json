@@ -1,0 +1,637 @@
+{
+ "recorded_from": "Odoo 18 development instance (docker compose), seed of T02",
+ "query": "ProductQuery(only_active=False, missing_description_only=True, categories=('Cosméticos',), max_products=4)",
+ "batch_size": 200,
+ "purpose": "description filter and a category given by its Odoo label",
+ "calls": [
+  {
+   "model": "product.category",
+   "method": "search_read",
+   "args": [
+    []
+   ],
+   "kwargs": {
+    "fields": [
+     "complete_name"
+    ]
+   },
+   "result": [
+    {
+     "id": 13,
+     "complete_name": "Alimentação infantil e acessórios de amamentação"
+    },
+    {
+     "id": 10,
+     "complete_name": "Alimentos"
+    },
+    {
+     "id": 1,
+     "complete_name": "All"
+    },
+    {
+     "id": 4,
+     "complete_name": "All / Deliveries"
+    },
+    {
+     "id": 3,
+     "complete_name": "All / Expenses"
+    },
+    {
+     "id": 2,
+     "complete_name": "All / Saleable"
+    },
+    {
+     "id": 14,
+     "complete_name": "Brinquedos"
+    },
+    {
+     "id": 5,
+     "complete_name": "Casa e cozinha"
+    },
+    {
+     "id": 7,
+     "complete_name": "Cosméticos"
+    },
+    {
+     "id": 8,
+     "complete_name": "Higiene pessoal"
+    },
+    {
+     "id": 12,
+     "complete_name": "Infantil"
+    },
+    {
+     "id": 6,
+     "complete_name": "Moda"
+    },
+    {
+     "id": 9,
+     "complete_name": "Perfumaria"
+    },
+    {
+     "id": 11,
+     "complete_name": "Suplementos alimentares"
+    }
+   ]
+  },
+  {
+   "model": "product.product",
+   "method": "search_read",
+   "args": [
+    [
+     [
+      "sale_ok",
+      "=",
+      true
+     ],
+     [
+      "description_ecommerce",
+      "=",
+      false
+     ],
+     [
+      "categ_id",
+      "child_of",
+      [
+       7
+      ]
+     ]
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "default_code",
+     "product_tmpl_id",
+     "lst_price",
+     "active",
+     "product_template_attribute_value_ids"
+    ],
+    "order": "id",
+    "offset": 0,
+    "limit": 4,
+    "context": {
+     "active_test": false
+    }
+   },
+   "result": [
+    {
+     "id": 520,
+     "default_code": "COS-0001",
+     "product_tmpl_id": [
+      96,
+      "[COS-0001] Esmalte cremoso vermelho 10 ml Bela Íris"
+     ],
+     "lst_price": 12.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      868
+     ]
+    },
+    {
+     "id": 521,
+     "default_code": "COS-0002",
+     "product_tmpl_id": [
+      97,
+      "[COS-0002] Batom cremoso vinho Jardim de Mirra"
+     ],
+     "lst_price": 50.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      873
+     ]
+    },
+    {
+     "id": 522,
+     "default_code": "COS-0003",
+     "product_tmpl_id": [
+      98,
+      "[COS-0003] Base líquida matte 35 ml Bela Íris"
+     ],
+     "lst_price": 60.9,
+     "active": true,
+     "product_template_attribute_value_ids": []
+    },
+    {
+     "id": 523,
+     "default_code": "COS-0004",
+     "product_tmpl_id": [
+      99,
+      "[COS-0004] Batom cremoso coral Pele Viva"
+     ],
+     "lst_price": 35.9,
+     "active": true,
+     "product_template_attribute_value_ids": [
+      883
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.template",
+   "method": "read",
+   "args": [
+    [
+     96,
+     97,
+     98,
+     99
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "name",
+     "categ_id",
+     "description_ecommerce",
+     "attribute_line_ids"
+    ]
+   },
+   "result": [
+    {
+     "id": 96,
+     "name": "Esmalte cremoso vermelho 10 ml Bela Íris",
+     "categ_id": [
+      7,
+      "Cosméticos"
+     ],
+     "description_ecommerce": false,
+     "attribute_line_ids": [
+      645,
+      646,
+      647,
+      648
+     ]
+    },
+    {
+     "id": 97,
+     "name": "Batom cremoso vinho Jardim de Mirra",
+     "categ_id": [
+      7,
+      "Cosméticos"
+     ],
+     "description_ecommerce": false,
+     "attribute_line_ids": [
+      649,
+      650,
+      651,
+      652,
+      653
+     ]
+    },
+    {
+     "id": 98,
+     "name": "Base líquida matte 35 ml Bela Íris",
+     "categ_id": [
+      7,
+      "Cosméticos"
+     ],
+     "description_ecommerce": false,
+     "attribute_line_ids": [
+      654,
+      655,
+      657,
+      656,
+      658
+     ]
+    },
+    {
+     "id": 99,
+     "name": "Batom cremoso coral Pele Viva",
+     "categ_id": [
+      7,
+      "Cosméticos"
+     ],
+     "description_ecommerce": false,
+     "attribute_line_ids": [
+      659,
+      661,
+      660,
+      662,
+      663
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.template.attribute.line",
+   "method": "read",
+   "args": [
+    [
+     645,
+     646,
+     647,
+     648,
+     649,
+     650,
+     651,
+     652,
+     653,
+     654,
+     655,
+     656,
+     657,
+     658,
+     659,
+     660,
+     661,
+     662,
+     663
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "attribute_id",
+     "value_ids"
+    ]
+   },
+   "result": [
+    {
+     "id": 645,
+     "attribute_id": [
+      4,
+      "GTIN"
+     ],
+     "value_ids": [
+      256
+     ]
+    },
+    {
+     "id": 646,
+     "attribute_id": [
+      6,
+      "Cor"
+     ],
+     "value_ids": [
+      14
+     ]
+    },
+    {
+     "id": 647,
+     "attribute_id": [
+      18,
+      "Notificação Anvisa"
+     ],
+     "value_ids": [
+      257
+     ]
+    },
+    {
+     "id": 648,
+     "attribute_id": [
+      19,
+      "Volume líquido"
+     ],
+     "value_ids": [
+      258
+     ]
+    },
+    {
+     "id": 649,
+     "attribute_id": [
+      2,
+      "Marca"
+     ],
+     "value_ids": [
+      259
+     ]
+    },
+    {
+     "id": 650,
+     "attribute_id": [
+      4,
+      "GTIN"
+     ],
+     "value_ids": [
+      260
+     ]
+    },
+    {
+     "id": 651,
+     "attribute_id": [
+      6,
+      "Cor"
+     ],
+     "value_ids": [
+      261
+     ]
+    },
+    {
+     "id": 652,
+     "attribute_id": [
+      18,
+      "Notificação Anvisa"
+     ],
+     "value_ids": [
+      262
+     ]
+    },
+    {
+     "id": 653,
+     "attribute_id": [
+      20,
+      "Peso líquido"
+     ],
+     "value_ids": [
+      263
+     ]
+    },
+    {
+     "id": 654,
+     "attribute_id": [
+      2,
+      "Marca"
+     ],
+     "value_ids": [
+      264
+     ]
+    },
+    {
+     "id": 655,
+     "attribute_id": [
+      4,
+      "GTIN"
+     ],
+     "value_ids": [
+      265
+     ]
+    },
+    {
+     "id": 656,
+     "attribute_id": [
+      18,
+      "Notificação Anvisa"
+     ],
+     "value_ids": [
+      266
+     ]
+    },
+    {
+     "id": 657,
+     "attribute_id": [
+      7,
+      "Capacidade"
+     ],
+     "value_ids": [
+      267
+     ]
+    },
+    {
+     "id": 658,
+     "attribute_id": [
+      19,
+      "Volume líquido"
+     ],
+     "value_ids": [
+      268
+     ]
+    },
+    {
+     "id": 659,
+     "attribute_id": [
+      2,
+      "Marca"
+     ],
+     "value_ids": [
+      269
+     ]
+    },
+    {
+     "id": 660,
+     "attribute_id": [
+      17,
+      "EAN"
+     ],
+     "value_ids": [
+      270
+     ]
+    },
+    {
+     "id": 661,
+     "attribute_id": [
+      6,
+      "Cor"
+     ],
+     "value_ids": [
+      271
+     ]
+    },
+    {
+     "id": 662,
+     "attribute_id": [
+      18,
+      "Notificação Anvisa"
+     ],
+     "value_ids": [
+      272
+     ]
+    },
+    {
+     "id": 663,
+     "attribute_id": [
+      20,
+      "Peso líquido"
+     ],
+     "value_ids": [
+      263
+     ]
+    }
+   ]
+  },
+  {
+   "model": "product.attribute.value",
+   "method": "read",
+   "args": [
+    [
+     14,
+     256,
+     257,
+     258,
+     259,
+     260,
+     261,
+     262,
+     263,
+     264,
+     265,
+     266,
+     267,
+     268,
+     269,
+     270,
+     271,
+     272
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "name"
+    ]
+   },
+   "result": [
+    {
+     "id": 14,
+     "name": "Vermelho"
+    },
+    {
+     "id": 256,
+     "name": "7890994837354"
+    },
+    {
+     "id": 257,
+     "name": "60879693358"
+    },
+    {
+     "id": 258,
+     "name": "10 ml"
+    },
+    {
+     "id": 259,
+     "name": "Jardim de Mirra"
+    },
+    {
+     "id": 260,
+     "name": "7893785604272"
+    },
+    {
+     "id": 261,
+     "name": "Vinho"
+    },
+    {
+     "id": 262,
+     "name": "79473120591"
+    },
+    {
+     "id": 263,
+     "name": "3 g"
+    },
+    {
+     "id": 264,
+     "name": "Bela Íris"
+    },
+    {
+     "id": 265,
+     "name": "7893221376145"
+    },
+    {
+     "id": 266,
+     "name": "68874638960"
+    },
+    {
+     "id": 267,
+     "name": "40 ml"
+    },
+    {
+     "id": 268,
+     "name": "35 ml"
+    },
+    {
+     "id": 269,
+     "name": "Pele Viva"
+    },
+    {
+     "id": 270,
+     "name": "7890700253461"
+    },
+    {
+     "id": 271,
+     "name": "Coral"
+    },
+    {
+     "id": 272,
+     "name": "29883396851"
+    }
+   ]
+  },
+  {
+   "model": "product.template.attribute.value",
+   "method": "read",
+   "args": [
+    [
+     868,
+     873,
+     883
+    ]
+   ],
+   "kwargs": {
+    "fields": [
+     "attribute_line_id",
+     "product_attribute_value_id"
+    ]
+   },
+   "result": [
+    {
+     "id": 868,
+     "attribute_line_id": [
+      646,
+      "Cor"
+     ],
+     "product_attribute_value_id": [
+      14,
+      "Cor: Vermelho"
+     ]
+    },
+    {
+     "id": 873,
+     "attribute_line_id": [
+      651,
+      "Cor"
+     ],
+     "product_attribute_value_id": [
+      261,
+      "Cor: Vinho"
+     ]
+    },
+    {
+     "id": 883,
+     "attribute_line_id": [
+      661,
+      "Cor"
+     ],
+     "product_attribute_value_id": [
+      271,
+      "Cor: Coral"
+     ]
+    }
+   ]
+  }
+ ]
+}

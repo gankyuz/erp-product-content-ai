@@ -12,6 +12,13 @@ when the writer breaks an Odoo 18 rule:
   variant only when there is exactly one (A6);
 - x2many commands arrive as literal 3-element lists after the wire (A27).
 
+For the product source (T03) it also reads like Odoo 18: `product.product`
+delegates template fields (`_inherits`, A7) and computes `lst_price` as
+`list_price` + the `price_extra` of its PTAVs (A7, A12); archived records are
+left out unless the context has `active_test: False`; `search_read` takes
+`offset`/`limit`; many2one values read as `[id, display name]`, the full path
+for categories (A13); domains support `=`, `!=`, `in` and `child_of`.
+
 `FakeOdoo.proxy` returns an XML-RPC proxy double that marshals every call and
 every answer with `xmlrpc.client` and `allow_none=False`, like the real wire
 (R04-A28), so `None` or non-marshallable values fail as they would against Odoo.
@@ -57,7 +64,10 @@ MANY2ONE = {
     "attribute_id": "product.attribute",
     "product_tmpl_id": "product.template",
     "product_attribute_value_id": "product.attribute.value",
+    "attribute_line_id": "product.template.attribute.line",
 }
+DEFAULTS: dict[str, Any] = {"active": True, "price_extra": 0.0}
+ACTIVE_MODELS = {"product.product", "product.template"}
 
 
 class SimulatedCrash(RuntimeError):
@@ -125,13 +135,16 @@ class FakeOdoo:
         self.calls.append((model, method))
         if self.crash_when and self.crash_when(model, method):
             raise SimulatedCrash(f"simulated crash on {model}.{method}")
+        active_test = (kwargs.get("context") or {}).get("active_test", True)
         kwargs = {k: v for k, v in kwargs.items() if k != "context"}
         if model not in self.tables:
             raise KeyError(f"unknown model {model}")
         if method == "search":
-            return self._search(model, args[0], kwargs.get("limit"))
+            return self._search(model, args[0], kwargs.get("limit"), active_test=active_test)
         if method == "search_read":
-            ids = self._search(model, args[0], kwargs.get("limit"))
+            ids = self._search(
+                model, args[0], kwargs.get("limit"), kwargs.get("offset", 0), active_test
+            )
             return self._read(model, ids, kwargs.get("fields"))
         if method == "read":
             return self._read(model, args[0], args[1] if len(args) > 1 else kwargs.get("fields"))
@@ -146,19 +159,63 @@ class FakeOdoo:
             return {"type": "ir.actions.client", "tag": "reload"}
         raise NotImplementedError(f"{model}.{method}")
 
-    def _match(self, row: Row, domain: list[list[Any]]) -> bool:
+    def _get(self, model: str, row: Row, field: str) -> Any:
+        """A stored value, or what Odoo 18 computes or delegates for it."""
+        if model == "product.category" and field == "complete_name":
+            parent = row.get("parent_id")
+            own = row["name"]
+            if not parent:
+                return own
+            parent_row = self.tables["product.category"][parent]
+            return f"{self._get('product.category', parent_row, 'complete_name')} / {own}"
+        if model == "product.product" and field == "lst_price":
+            template = self.tables["product.template"][row["product_tmpl_id"]]
+            ptavs = self.tables["product.template.attribute.value"]
+            extra = sum(
+                self._get("product.template.attribute.value", ptavs[p], "price_extra")
+                for p in row["product_template_attribute_value_ids"]
+            )
+            return template["list_price"] + extra
+        if model == "product.product" and field not in row and field != "id":
+            template = self.tables["product.template"][row["product_tmpl_id"]]
+            return self._get("product.template", template, field)  # _inherits (R04-A7)
+        return row.get(field, DEFAULTS.get(field, False))
+
+    def _ancestors(self, category_id: int) -> set[int]:
+        out = set()
+        current: int | bool = category_id
+        while current:
+            out.add(int(current))
+            current = self.tables["product.category"][int(current)].get("parent_id", False)
+        return out
+
+    def _match(self, model: str, row: Row, domain: list[list[Any]]) -> bool:
         for field, op, value in domain:
-            current = row.get(field, False)
+            current = self._get(model, row, field)
             if op == "=" and current != value:
+                return False
+            if op == "!=" and current == value:
                 return False
             if op == "in" and current not in value:
                 return False
-            if op not in {"=", "in"}:
+            if op == "child_of" and not (current and self._ancestors(current) & set(value)):
+                return False
+            if op not in {"=", "!=", "in", "child_of"}:
                 raise NotImplementedError(op)
         return True
 
-    def _search(self, model: str, domain: list[list[Any]], limit: int | None) -> list[int]:
-        ids = [i for i, row in self.tables[model].items() if self._match(row, domain)]
+    def _search(
+        self,
+        model: str,
+        domain: list[list[Any]],
+        limit: int | None,
+        offset: int = 0,
+        active_test: bool = True,
+    ) -> list[int]:
+        if active_test and model in ACTIVE_MODELS and not any(c[0] == "active" for c in domain):
+            domain = [*domain, ["active", "=", True]]
+        ids = [i for i, row in self.tables[model].items() if self._match(model, row, domain)]
+        ids = ids[offset:]
         return ids[:limit] if limit else ids
 
     def _read(self, model: str, ids: list[int], fields: list[str] | None) -> list[Row]:
@@ -167,9 +224,15 @@ class FakeOdoo:
             row = self.tables[model][i]
             rec: Row = {"id": i}
             for field in fields or list(row):
-                value = row.get(field, False)
+                value = self._get(model, row, field)
                 if field in MANY2ONE and value:
-                    value = [value, self.tables[MANY2ONE[field]][value].get("name", str(value))]
+                    target = MANY2ONE[field]
+                    name = (
+                        self._get(target, self.tables[target][value], "complete_name")
+                        if target == "product.category"
+                        else self.tables[target][value].get("name", str(value))
+                    )
+                    value = [value, name]
                 rec[field] = value
             out.append(rec)
         return out
