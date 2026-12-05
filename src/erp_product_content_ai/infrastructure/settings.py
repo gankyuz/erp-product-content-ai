@@ -2,13 +2,13 @@
 
 This module does not read the environment: ``bootstrap`` reads ``.env`` and
 ``os.environ`` and passes the mapping in (ADR 0009, section 6). Names follow
-``.env.example``. Secrets (``LLM_API_KEY``) are not kept here.
+``.env.example``. ``LLM_API_KEY`` stays out of ``repr``.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from erp_product_content_ai.infrastructure.config import CONFIG_DIR
@@ -33,6 +33,7 @@ class Settings:
     odoo_password: str | None = None
     llm_model: str | None = None
     llm_judge_model: str | None = None
+    llm_api_key: str | None = field(default=None, repr=False)
     config_dir: Path = CONFIG_DIR
 
     @classmethod
@@ -47,6 +48,7 @@ class Settings:
             odoo_password=get("ODOO_PASSWORD"),
             llm_model=get("LLM_MODEL"),
             llm_judge_model=get("LLM_JUDGE_MODEL"),
+            llm_api_key=get("LLM_API_KEY"),
         )
 
     def odoo_connection(self) -> OdooConnection:
@@ -66,3 +68,8 @@ class Settings:
         if not self.llm_judge_model:
             raise MissingSettingError(("LLM_JUDGE_MODEL",))
         return self.llm_judge_model
+
+    def require_llm_api_key(self) -> str:
+        if not self.llm_api_key:
+            raise MissingSettingError(("LLM_API_KEY",))
+        return self.llm_api_key

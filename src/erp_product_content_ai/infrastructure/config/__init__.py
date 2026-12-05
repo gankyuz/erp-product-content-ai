@@ -5,6 +5,13 @@ from erp_product_content_ai.infrastructure.config.loader import (
     load_blocked_terms,
     load_catalog_rules,
     load_channel_rules,
+    read_brand_style,
 )
 
-__all__ = ["CONFIG_DIR", "load_blocked_terms", "load_catalog_rules", "load_channel_rules"]
+__all__ = [
+    "CONFIG_DIR",
+    "load_blocked_terms",
+    "load_catalog_rules",
+    "load_channel_rules",
+    "read_brand_style",
+]
