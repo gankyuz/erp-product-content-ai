@@ -44,7 +44,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Verificado com Docker (2026-11-25, na nuvem):** o compose criou o banco `catalogo` com 63 módulos em cerca de 1 minuto; `erp-content seed` criou 300 produtos e 752 variantes em cerca de 4 minutos; a segunda execução criou 0. No Odoo: nenhuma variante sem SKU, nenhum valor de atributo duplicado, categorias com o `label` do catálogo. O Odoo cria sozinho 1 produto padrão, que aparece nas contagens.
 - **Falta (humano):** abrir uns 20 produtos e julgar se parecem de uma loja real. O texto foi gravado sem o idioma pt_BR carregado.
 
-### T03 — Extração do Odoo · `aberto`
+### T03 — Extração do Odoo · `em andamento`
 - **Arquivos:** `infrastructure/odoo/product_source.py` (`OdooProductSource`, com `OdooDomain`), `tests/integration/odoo/test_product_source.py`, `tests/fixtures/odoo_*.json`
 - **Depende de:** T02 (para teste manual); testes usam fixtures gravadas
 - **Da T02 e T04:** produtos com variantes (moda) não têm SKU no modelo: cada variante tem `<sku>-<cor>-<tamanho>`. Atributos devem ser lidos das linhas do modelo (R04). Medidas vindas de campos numéricos do Odoo precisam vir com a unidade. O adaptador mínimo em `tests/integration/test_seed_normalization.py` mostra o formato que a normalização espera.
@@ -72,7 +72,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   - categoria desconhecida é só `warning`: uma categoria sensível escrita errado escapa da RN-05.
 - **Para a T03:** peso e medidas vindos de campos numéricos do Odoo precisam vir com a unidade, senão viram `unit_unknown`.
 
-### T05 — Geração com LLM · `aberto`
+### T05 — Geração com LLM · `em andamento`
 - **Arquivos:** `infrastructure/groq/generator.py` (`GroqContentGenerator`), `infrastructure/groq/prompts/`, `tests/integration/groq/`, `tests/e2e/` (marcador `groq`), `docs/decisions/0002-*.md`
 - **Depende de:** T01, R07, decisão do modelo no ADR 0002
 - **Aceite:** `GroqContentGenerator` (porta `ContentGenerator`; Groq, API compatível com a OpenAI) devolve `ContentDraft` válido para os 3 canais; implementa `generate()` e `repair()` (ADR 0006); prompt versionado; tokens registrados; teste de integração marcado para rodar só com chave presente.
