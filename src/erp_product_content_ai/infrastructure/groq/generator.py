@@ -6,8 +6,10 @@ from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.content import ContentDraft
 from erp_product_content_ai.domain.shared import Channel
 
+PROMPT_VERSION = "v0"
 
-class LLMGenerator:
+
+class GroqContentGenerator:
     """Calls the model through Groq's OpenAI-compatible API.
 
     Requirements:

@@ -7,6 +7,7 @@ fails early, saying what is wrong.
     product = a_raw_product().in_category("Suplementos alimentares").without("gtin").build()
 """
 
+from tests.builders.content import DraftBuilder, a_draft
 from tests.builders.products import (
     ProductBuilder,
     RawProductBuilder,
@@ -14,4 +15,11 @@ from tests.builders.products import (
     a_raw_product,
 )
 
-__all__ = ["ProductBuilder", "RawProductBuilder", "a_product", "a_raw_product"]
+__all__ = [
+    "DraftBuilder",
+    "ProductBuilder",
+    "RawProductBuilder",
+    "a_draft",
+    "a_product",
+    "a_raw_product",
+]

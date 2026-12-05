@@ -31,8 +31,8 @@ from enum import StrEnum
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
-from erp_product_content_ai.erp.catalog_spec import AttributeLine, TemplateSpec
-from erp_product_content_ai.erp.connection import OdooConnection
+from erp_product_content_ai.infrastructure.odoo.catalog_spec import AttributeLine, TemplateSpec
+from erp_product_content_ai.infrastructure.odoo.connection import OdooConnection
 
 log = logging.getLogger(__name__)
 

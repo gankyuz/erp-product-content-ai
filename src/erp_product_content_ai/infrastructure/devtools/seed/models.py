@@ -6,7 +6,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-from erp_product_content_ai.erp import TemplateSpec
+from erp_product_content_ai.infrastructure.odoo import TemplateSpec
 
 
 class DirtKind(StrEnum):

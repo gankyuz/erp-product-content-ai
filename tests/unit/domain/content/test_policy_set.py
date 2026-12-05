@@ -7,14 +7,17 @@ import pytest
 from erp_product_content_ai.domain.content import BlockedTerms, ChannelRules
 from erp_product_content_ai.domain.content.policies import PolicySet
 from erp_product_content_ai.domain.shared import Channel, DomainError
-from erp_product_content_ai.generation import FakeGenerator
-from tests.builders import a_product
+from tests.builders import a_draft, a_product
 
 
 def test_each_policy_adds_its_rule(channels: ChannelRules, blocked: BlockedTerms) -> None:
     mug = a_product().build()
-    draft = FakeGenerator(extra_text="O melhor do mercado, aguenta 90 graus.").generate(
-        mug, Channel.SITE
+    draft = (
+        a_draft()
+        .for_product(mug)
+        .on_channel(Channel.SITE)
+        .with_extra_text("O melhor do mercado, aguenta 90 graus.")
+        .build()
     )
     base = PolicySet.for_channel(Channel.SITE, channels)
     assert base.with_lengths().check(mug, draft).findings == []
@@ -38,14 +41,14 @@ def test_calls_do_not_change_the_original(channels: ChannelRules, blocked: Block
 
 def test_empty_set_fails_on_check(channels: ChannelRules) -> None:
     mug = a_product().build()
-    draft = FakeGenerator().generate(mug, Channel.SITE)
+    draft = a_draft().for_product(mug).on_channel(Channel.SITE).build()
     with pytest.raises(DomainError, match=r"empty PolicySet.*with_lengths\(\)"):
         PolicySet.for_channel(Channel.SITE, channels).check(mug, draft)
 
 
 def test_draft_of_another_channel_is_refused(channels: ChannelRules) -> None:
     mug = a_product().build()
-    draft = FakeGenerator().generate(mug, Channel.EMAIL)
+    draft = a_draft().for_product(mug).on_channel(Channel.EMAIL).build()
     policies = PolicySet.for_channel(Channel.SITE, channels).with_lengths()
     with pytest.raises(DomainError, match="'email' checked with the 'site' policies"):
         policies.check(mug, draft)

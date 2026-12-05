@@ -6,13 +6,13 @@ import argparse
 import os
 from pathlib import Path
 
-from erp_product_content_ai.erp import (
+from erp_product_content_ai.infrastructure.config import load_catalog_rules
+from erp_product_content_ai.infrastructure.odoo import (
     OdooConnection,
     RemoteOdooRefusedError,
     ensure_local_odoo,
     write_catalog,
 )
-from erp_product_content_ai.infrastructure.config import load_catalog_rules
 
 DEFAULT_MANIFEST = Path("data/seed_manifest.json")
 
@@ -74,7 +74,11 @@ def _seed(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
             parser.exit(2, f"erp-content seed: {exc}\n")
 
     try:  # Faker is the optional "seed" extra: import only when the command runs
-        from erp_product_content_ai.seed import DEFAULT_SEED, generate_catalog, write_manifest
+        from erp_product_content_ai.infrastructure.devtools.seed import (
+            DEFAULT_SEED,
+            generate_catalog,
+            write_manifest,
+        )
     except ModuleNotFoundError as exc:
         if exc.name != "faker":
             raise

@@ -9,12 +9,11 @@ from erp_product_content_ai.domain.content import (
 )
 from erp_product_content_ai.domain.content.policies import PolicySet, route
 from erp_product_content_ai.domain.shared import Channel
-from erp_product_content_ai.generation import FakeGenerator
-from tests.builders import a_product
+from tests.builders import a_draft, a_product
 
 
 def _route(p: Product, ch: ChannelRules, bl: BlockedTerms, extra: str = "") -> ReviewRecord:
-    content = FakeGenerator(extra_text=extra).generate(p, Channel.SITE)
+    content = a_draft().for_product(p).on_channel(Channel.SITE).with_extra_text(extra).build()
     policies = PolicySet.for_channel(Channel.SITE, ch).with_lengths().with_blocked_terms(bl)
     report = policies.with_number_fidelity().check(p, content)
     return route(p, content, report, ch.review)

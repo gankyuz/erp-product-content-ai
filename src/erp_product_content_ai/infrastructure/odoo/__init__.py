@@ -5,8 +5,12 @@ ADR 0004). `catalog_writer` only seeds a development Odoo with the synthetic
 catalog (T02, ADR 0007) and refuses non-local hosts unless explicitly allowed.
 """
 
-from erp_product_content_ai.erp.catalog_spec import AttributeLine, TemplateSpec, VariantSpec
-from erp_product_content_ai.erp.catalog_writer import (
+from erp_product_content_ai.infrastructure.odoo.catalog_spec import (
+    AttributeLine,
+    TemplateSpec,
+    VariantSpec,
+)
+from erp_product_content_ai.infrastructure.odoo.catalog_writer import (
     LOCAL_HOSTS,
     CatalogWriteError,
     CatalogWriter,
@@ -17,9 +21,9 @@ from erp_product_content_ai.erp.catalog_writer import (
     ensure_local_odoo,
     write_catalog,
 )
-from erp_product_content_ai.erp.connection import OdooConnection
-from erp_product_content_ai.erp.extract import fetch_products
-from erp_product_content_ai.erp.publish import publish
+from erp_product_content_ai.infrastructure.odoo.connection import OdooConnection
+from erp_product_content_ai.infrastructure.odoo.extract import fetch_products
+from erp_product_content_ai.infrastructure.odoo.publish import publish
 
 __all__ = [
     "LOCAL_HOSTS",

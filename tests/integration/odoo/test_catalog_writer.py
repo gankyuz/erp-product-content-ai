@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from erp_product_content_ai.erp import (
+from erp_product_content_ai.infrastructure.odoo import (
     AttributeLine,
     CatalogWriteError,
     CatalogWriteReport,
@@ -21,7 +21,7 @@ from erp_product_content_ai.erp import (
     write_catalog,
 )
 
-if TYPE_CHECKING:  # the fake lives in tests/erp/conftest.py (fixture `odoo`)
+if TYPE_CHECKING:  # the fake lives in tests/integration/odoo/conftest.py (fixture `odoo`)
     from conftest import FakeOdoo
 
 LOCAL = OdooConnection(url="http://localhost:8069", db="catalogo", user="admin", password="admin")
@@ -247,7 +247,7 @@ def test_writes_over_a_real_xmlrpc_server(odoo: FakeOdoo, xmlrpc_server: str) ->
 def test_seeded_catalog_is_written_once_with_every_sku(odoo: FakeOdoo) -> None:
     pytest.importorskip("faker")
     from erp_product_content_ai.infrastructure.config import load_catalog_rules
-    from erp_product_content_ai.seed import generate_catalog
+    from erp_product_content_ai.infrastructure.devtools.seed import generate_catalog
 
     catalog = generate_catalog(load_catalog_rules())
     first = _write(odoo, catalog.templates)

@@ -1,7 +1,5 @@
-"""Stage 3 — generate channel content."""
+"""Stage 3 — generator interface. Moves to application/ports.py (ADR 0009, step 5)."""
 
-from erp_product_content_ai.generation.base import PROMPT_VERSION, ContentGenerator
-from erp_product_content_ai.generation.fake import FakeGenerator
-from erp_product_content_ai.generation.llm import LLMGenerator
+from erp_product_content_ai.generation.base import ContentGenerator
 
-__all__ = ["PROMPT_VERSION", "ContentGenerator", "FakeGenerator", "LLMGenerator"]
+__all__ = ["ContentGenerator"]

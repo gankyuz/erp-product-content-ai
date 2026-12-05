@@ -2,8 +2,7 @@ from __future__ import annotations
 
 from erp_product_content_ai.domain.content import ReviewDecision, ReviewRecord
 from erp_product_content_ai.domain.shared import Channel
-from erp_product_content_ai.generation import FakeGenerator
-from tests.builders import a_product
+from tests.builders import a_draft, a_product
 
 
 def test_rn01_blocking_issue_prevents_generation() -> None:
@@ -18,7 +17,7 @@ def test_rn01_warning_issue_does_not_block() -> None:
 
 def test_publishable_depends_on_decision() -> None:
     mug = a_product().build()
-    content = FakeGenerator().generate(mug, Channel.SITE)
+    content = a_draft().for_product(mug).on_channel(Channel.SITE).build()
     edited = content.model_copy(update={"title": "Novo título"})
 
     def rec(decision: ReviewDecision) -> ReviewRecord:

@@ -16,28 +16,24 @@ ALLOWED: dict[str, set[str]] = {
     "infrastructure": {"domain"},
     "generation": {"domain"},
     "review": {"domain"},
-    "erp": {"domain"},
-    "seed": {"domain", "infrastructure", "erp"},
     "evaluation": {"domain", "generation", "review"},
-    "pipeline": {"domain", "generation", "review", "erp"},
+    "pipeline": {"domain", "generation", "review", "infrastructure"},
     "cli": {
         "domain",
         "infrastructure",
         "generation",
         "review",
-        "erp",
         "pipeline",
         "evaluation",
-        "seed",
     },
 }
 
 # External modules that only one package may use.
 EXCLUSIVE: dict[str, str] = {
-    "xmlrpc": "erp",  # RN-07: only erp/ talks to Odoo
+    "xmlrpc": "infrastructure",  # RN-07: only infrastructure/odoo/ talks to Odoo
     "yaml": "infrastructure",
     "fastapi": "review",
-    "faker": "seed",  # optional extra, synthetic data only (ADR 0007)
+    "faker": "infrastructure",  # optional extra, synthetic data only (ADR 0007)
 }
 
 

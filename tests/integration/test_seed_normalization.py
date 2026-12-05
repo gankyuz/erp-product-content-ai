@@ -14,8 +14,8 @@ import pytest
 from erp_product_content_ai.domain.catalog import CatalogRules, IssueSeverity, Product, RawProduct
 from erp_product_content_ai.domain.catalog.normalization import normalize
 from erp_product_content_ai.infrastructure.config import load_catalog_rules
-from erp_product_content_ai.seed import generate_catalog
-from erp_product_content_ai.seed.models import DirtKind, SeedProduct
+from erp_product_content_ai.infrastructure.devtools.seed import generate_catalog
+from erp_product_content_ai.infrastructure.devtools.seed.models import DirtKind, SeedProduct
 
 ATTRIBUTE_DIRT = {
     DirtKind.MISSING_REQUIRED_ATTRIBUTE,

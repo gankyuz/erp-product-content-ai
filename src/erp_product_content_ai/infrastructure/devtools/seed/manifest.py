@@ -12,7 +12,11 @@ from pathlib import Path
 from typing import Any
 
 from erp_product_content_ai.domain.catalog import CatalogRules
-from erp_product_content_ai.seed.models import DIRT_TARGETS, ContradictionKind, SeedCatalog
+from erp_product_content_ai.infrastructure.devtools.seed.models import (
+    DIRT_TARGETS,
+    ContradictionKind,
+    SeedCatalog,
+)
 
 MANIFEST_VERSION = 1
 

@@ -1,8 +1,8 @@
 """Input types for `catalog_writer`: a product catalog as the Odoo 18 model sees it (R04).
 
-These types belong to `erp/` because they describe Odoo concepts (template,
-attribute line, variant). The `seed/` package builds them; `erp/` never imports
-`seed/` or `config/`.
+These types belong to `infrastructure/odoo/` because they describe Odoo concepts (template,
+attribute line, variant). The seed (`infrastructure/devtools/seed/`) builds them; this
+package never imports the seed.
 """
 
 from __future__ import annotations

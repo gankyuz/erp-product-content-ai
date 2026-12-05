@@ -13,7 +13,7 @@ pytest.importorskip("faker")
 
 from erp_product_content_ai.domain.catalog import CatalogRules
 from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_catalog_rules
-from erp_product_content_ai.seed import (
+from erp_product_content_ai.infrastructure.devtools.seed import (
     DIRT_TARGETS,
     ContradictionKind,
     DirtKind,

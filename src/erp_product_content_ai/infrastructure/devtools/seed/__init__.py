@@ -5,7 +5,7 @@ plants labeled problems on purpose and writes the manifest. Writing to Odoo
 goes through `erp.write_catalog`, never directly.
 """
 
-from erp_product_content_ai.seed.generator import (
+from erp_product_content_ai.infrastructure.devtools.seed.generator import (
     DEFAULT_PRODUCTS,
     DEFAULT_SEED,
     MAX_PRODUCTS,
@@ -13,8 +13,11 @@ from erp_product_content_ai.seed.generator import (
     check_kinds,
     generate_catalog,
 )
-from erp_product_content_ai.seed.manifest import build_manifest, write_manifest
-from erp_product_content_ai.seed.models import (
+from erp_product_content_ai.infrastructure.devtools.seed.manifest import (
+    build_manifest,
+    write_manifest,
+)
+from erp_product_content_ai.infrastructure.devtools.seed.models import (
     DIRT_TARGETS,
     ContradictionKind,
     DirtKind,

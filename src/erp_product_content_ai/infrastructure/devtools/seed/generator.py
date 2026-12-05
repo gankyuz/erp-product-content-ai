@@ -21,9 +21,8 @@ from faker import VERSION as FAKER_VERSION
 from faker import Faker
 
 from erp_product_content_ai.domain.catalog import AttributeKind, CatalogRules
-from erp_product_content_ai.erp import AttributeLine, TemplateSpec, VariantSpec
-from erp_product_content_ai.seed import units
-from erp_product_content_ai.seed.kinds import (
+from erp_product_content_ai.infrastructure.devtools.seed import units
+from erp_product_content_ai.infrastructure.devtools.seed.kinds import (
     ALWAYS_PRESENT,
     BRANDS,
     CATEGORY_WEIGHTS,
@@ -33,7 +32,7 @@ from erp_product_content_ai.seed.kinds import (
     VARIANT_KEYS,
     ProductKind,
 )
-from erp_product_content_ai.seed.models import (
+from erp_product_content_ai.infrastructure.devtools.seed.models import (
     DIRT_TARGETS,
     ContradictionKind,
     DirtKind,
@@ -41,6 +40,7 @@ from erp_product_content_ai.seed.models import (
     SeedCatalog,
     SeedProduct,
 )
+from erp_product_content_ai.infrastructure.odoo import AttributeLine, TemplateSpec, VariantSpec
 
 DEFAULT_SEED = 20261125
 DEFAULT_PRODUCTS = 300

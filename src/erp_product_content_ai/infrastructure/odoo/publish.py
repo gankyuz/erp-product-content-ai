@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from erp_product_content_ai.domain.content import ReviewRecord
 from erp_product_content_ai.domain.publishing import PublishResult
-from erp_product_content_ai.erp.connection import OdooConnection
+from erp_product_content_ai.infrastructure.odoo.connection import OdooConnection
 
 
 def publish(record: ReviewRecord, conn: OdooConnection, *, dry_run: bool = True) -> PublishResult:
