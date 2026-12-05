@@ -15,7 +15,6 @@ from erp_product_content_ai.infrastructure.odoo.catalog_writer import (
     CatalogWriteError,
     CatalogWriter,
     CatalogWriteReport,
-    OdooRpc,
     RemoteOdooRefusedError,
     TemplateOutcome,
     ensure_local_odoo,
@@ -25,6 +24,12 @@ from erp_product_content_ai.infrastructure.odoo.connection import OdooConnection
 from erp_product_content_ai.infrastructure.odoo.domain_filter import OdooDomain
 from erp_product_content_ai.infrastructure.odoo.product_source import OdooProductSource
 from erp_product_content_ai.infrastructure.odoo.publisher import OdooPublisher
+from erp_product_content_ai.infrastructure.odoo.rpc import (
+    OdooLoginError,
+    OdooRpc,
+    ProxyFactory,
+    RpcCaller,
+)
 
 __all__ = [
     "LOCAL_HOSTS",
@@ -34,10 +39,13 @@ __all__ = [
     "CatalogWriter",
     "OdooConnection",
     "OdooDomain",
+    "OdooLoginError",
     "OdooProductSource",
     "OdooPublisher",
     "OdooRpc",
+    "ProxyFactory",
     "RemoteOdooRefusedError",
+    "RpcCaller",
     "TemplateOutcome",
     "TemplateSpec",
     "VariantSpec",
