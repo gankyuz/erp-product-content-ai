@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 
 from erp_product_content_ai.domain.catalog import Product
-from erp_product_content_ai.domain.content import ContentDraft, FindingSeverity, ValidationFinding
+from erp_product_content_ai.domain.content.draft import ContentDraft
+from erp_product_content_ai.domain.content.findings import FindingSeverity, ValidationFinding
 
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 

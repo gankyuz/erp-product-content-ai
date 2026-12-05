@@ -5,18 +5,18 @@ from erp_product_content_ai.domain.content import (
     BlockedTerms,
     ChannelRules,
     ReviewDecision,
-    ReviewRecord,
 )
 from erp_product_content_ai.domain.content.policies import PolicySet, route
+from erp_product_content_ai.domain.content.policies.routing import Routing
 from erp_product_content_ai.domain.shared import Channel
 from tests.builders import a_draft, a_product
 
 
-def _route(p: Product, ch: ChannelRules, bl: BlockedTerms, extra: str = "") -> ReviewRecord:
+def _route(p: Product, ch: ChannelRules, bl: BlockedTerms, extra: str = "") -> Routing:
     content = a_draft().for_product(p).on_channel(Channel.SITE).with_extra_text(extra).build()
     policies = PolicySet.for_channel(Channel.SITE, ch).with_lengths().with_blocked_terms(bl)
     report = policies.with_number_fidelity().check(p, content)
-    return route(p, content, report, ch.review)
+    return route(p, report, ch.review)
 
 
 def test_rn06_clean_cheap_non_sensitive_is_auto_approved(
@@ -24,7 +24,7 @@ def test_rn06_clean_cheap_non_sensitive_is_auto_approved(
 ) -> None:
     rec = _route(a_product().build(), channels, blocked)
     assert rec.decision == ReviewDecision.AUTO_APPROVED
-    assert rec.routing_reasons == []
+    assert rec.reasons == ()
 
 
 def test_rn05_validation_error_goes_to_queue(channels: ChannelRules, blocked: BlockedTerms) -> None:

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from erp_product_content_ai.domain.shared import Channel, Sku
 
 
 class PublishResult(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     sku: Sku
     channel: Channel
     dry_run: bool

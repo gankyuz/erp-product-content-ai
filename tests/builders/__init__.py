@@ -7,7 +7,14 @@ fails early, saying what is wrong.
     product = a_raw_product().in_category("Suplementos alimentares").without("gtin").build()
 """
 
-from tests.builders.content import DraftBuilder, a_draft
+from tests.builders.content import (
+    ContentItemBuilder,
+    DraftBuilder,
+    a_content_item,
+    a_draft,
+    policies_for,
+    review_policy,
+)
 from tests.builders.products import (
     ProductBuilder,
     RawProductBuilder,
@@ -16,6 +23,10 @@ from tests.builders.products import (
 )
 
 __all__ = [
+    "ContentItemBuilder",
+    "a_content_item",
+    "policies_for",
+    "review_policy",
     "DraftBuilder",
     "ProductBuilder",
     "RawProductBuilder",

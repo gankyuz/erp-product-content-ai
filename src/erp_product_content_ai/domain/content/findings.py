@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from erp_product_content_ai.domain.shared import Channel, Sku
 
@@ -15,6 +15,8 @@ class FindingSeverity(StrEnum):
 
 
 class ValidationFinding(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     rule: str  # business rule id, e.g. "RN-02"
     check: str  # validator name, e.g. "numbers_in_source"
     severity: FindingSeverity
@@ -24,6 +26,8 @@ class ValidationFinding(BaseModel):
 
 
 class ValidationReport(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     sku: Sku
     channel: Channel
     findings: list[ValidationFinding] = Field(default_factory=list)

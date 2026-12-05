@@ -53,7 +53,7 @@ from erp_product_content_ai.domain.content import (
     BlockedTerms,
     ChannelRules,
     ContentDraft,
-    ReviewRecord,
+    ContentItem,
     ValidationFinding,
 )
 from erp_product_content_ai.domain.publishing import PublishResult
@@ -333,16 +333,16 @@ class _NotConfigured:
     def judge(self, product: Product, draft: ContentDraft) -> list[ValidationFinding]:
         raise self._fail()
 
-    def save(self, record: ReviewRecord) -> None:
+    def save(self, item: ContentItem) -> None:
         raise self._fail()
 
-    def get(self, sku: Sku, channel: Channel) -> ReviewRecord | None:
+    def get(self, sku: Sku, channel: Channel) -> ContentItem | None:
         raise self._fail()
 
-    def pending(self) -> list[ReviewRecord]:
+    def pending(self) -> list[ContentItem]:
         raise self._fail()
 
-    def publish(self, record: ReviewRecord, *, dry_run: bool = True) -> PublishResult:
+    def publish(self, item: ContentItem, *, dry_run: bool = True) -> PublishResult:
         raise self._fail()
 
     def record(self, call: ModelCall) -> None:

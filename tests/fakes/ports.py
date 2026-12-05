@@ -10,8 +10,8 @@ from erp_product_content_ai.application import ModelCall, ProductQuery
 from erp_product_content_ai.domain.catalog import Product, RawProduct
 from erp_product_content_ai.domain.content import (
     ContentDraft,
-    ReviewDecision,
-    ReviewRecord,
+    ContentItem,
+    ContentState,
     ValidationFinding,
 )
 from erp_product_content_ai.domain.publishing import PublishResult
@@ -44,27 +44,27 @@ class FakeJudge:
 
 class InMemoryContentRepository:
     def __init__(self) -> None:
-        self.records: dict[tuple[Sku, Channel], ReviewRecord] = {}
+        self.items: dict[tuple[str, Channel], ContentItem] = {}
 
-    def save(self, record: ReviewRecord) -> None:
-        self.records[(record.sku, record.channel)] = record
+    def save(self, item: ContentItem) -> None:
+        self.items[(item.sku, item.channel)] = item
 
-    def get(self, sku: Sku, channel: Channel) -> ReviewRecord | None:
-        return self.records.get((sku, channel))
+    def get(self, sku: Sku, channel: Channel) -> ContentItem | None:
+        return self.items.get((sku, channel))
 
-    def pending(self) -> list[ReviewRecord]:
-        return [r for r in self.records.values() if r.decision == ReviewDecision.PENDING]
+    def pending(self) -> list[ContentItem]:
+        return [i for i in self.items.values() if i.state == ContentState.PENDING_REVIEW]
 
 
 class RecordingPublisher:
     """``Publisher`` that writes nothing and records what it was asked to publish."""
 
     def __init__(self) -> None:
-        self.published: list[tuple[ReviewRecord, bool]] = []
+        self.published: list[tuple[ContentItem, bool]] = []
 
-    def publish(self, record: ReviewRecord, *, dry_run: bool = True) -> PublishResult:
-        self.published.append((record, dry_run))
-        return PublishResult(sku=record.sku, channel=record.channel, dry_run=dry_run, success=True)
+    def publish(self, item: ContentItem, *, dry_run: bool = True) -> PublishResult:
+        self.published.append((item, dry_run))
+        return PublishResult(sku=item.sku, channel=item.channel, dry_run=dry_run, success=True)
 
 
 class InMemoryRunLog:

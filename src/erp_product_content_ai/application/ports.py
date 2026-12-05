@@ -14,7 +14,7 @@ from typing import Protocol
 
 from erp_product_content_ai.application.queries import ProductQuery
 from erp_product_content_ai.domain.catalog import Product, RawProduct
-from erp_product_content_ai.domain.content import ContentDraft, ReviewRecord, ValidationFinding
+from erp_product_content_ai.domain.content import ContentDraft, ContentItem, ValidationFinding
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel, Sku
 
@@ -50,17 +50,17 @@ class FidelityJudge(Protocol):
 class ContentRepository(Protocol):
     """Stores content for the review queue (T08). Real: ``SqliteContentRepository``."""
 
-    def save(self, record: ReviewRecord) -> None: ...
+    def save(self, item: ContentItem) -> None: ...
 
-    def get(self, sku: Sku, channel: Channel) -> ReviewRecord | None: ...
+    def get(self, sku: Sku, channel: Channel) -> ContentItem | None: ...
 
-    def pending(self) -> list[ReviewRecord]: ...
+    def pending(self) -> list[ContentItem]: ...
 
 
 class Publisher(Protocol):
     """Writes approved content to the ERP (stage 7, RN-07). Dry run unless told otherwise."""
 
-    def publish(self, record: ReviewRecord, *, dry_run: bool = True) -> PublishResult: ...
+    def publish(self, item: ContentItem, *, dry_run: bool = True) -> PublishResult: ...
 
 
 class ModelCallStage(StrEnum):

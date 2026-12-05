@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from erp_product_content_ai.domain.shared import Channel, Sku
 
 
 class ContentDraft(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
     sku: Sku
     channel: Channel
     title: str

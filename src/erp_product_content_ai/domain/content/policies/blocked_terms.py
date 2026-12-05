@@ -8,13 +8,10 @@ from __future__ import annotations
 import re
 
 from erp_product_content_ai.domain.catalog import Product
-from erp_product_content_ai.domain.content import (
-    BlockedTerms,
-    ContentDraft,
-    FindingSeverity,
-    ValidationFinding,
-)
+from erp_product_content_ai.domain.content.draft import ContentDraft
+from erp_product_content_ai.domain.content.findings import FindingSeverity, ValidationFinding
 from erp_product_content_ai.domain.content.policies.base import Policy
+from erp_product_content_ai.domain.content.rules import BlockedTerms
 
 
 def check_blocked_terms(cfg: BlockedTerms) -> Policy:

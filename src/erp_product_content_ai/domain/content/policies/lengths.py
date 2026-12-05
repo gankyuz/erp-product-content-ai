@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 from erp_product_content_ai.domain.catalog import Product
-from erp_product_content_ai.domain.content import (
-    ChannelRules,
-    ContentDraft,
-    FindingSeverity,
-    ValidationFinding,
-)
+from erp_product_content_ai.domain.content.draft import ContentDraft
+from erp_product_content_ai.domain.content.findings import FindingSeverity, ValidationFinding
 from erp_product_content_ai.domain.content.policies.base import Policy
+from erp_product_content_ai.domain.content.rules import ChannelRules
 
 
 def check_lengths(cfg: ChannelRules) -> Policy:

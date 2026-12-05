@@ -1,14 +1,26 @@
-"""Builder for content drafts."""
+"""Builders for content drafts and content items."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from functools import cache
 from typing import Self
 
 from erp_product_content_ai.domain.catalog import Product
-from erp_product_content_ai.domain.content import ContentDraft
+from erp_product_content_ai.domain.content import (
+    BlockedTerms,
+    ChannelRules,
+    ContentDraft,
+    ContentItem,
+    ContentState,
+    RejectionReason,
+    ReviewPolicy,
+)
+from erp_product_content_ai.domain.content.policies import PolicySet
+from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel
+from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_channel_rules
 from tests.builders.products import a_product
 
 FIXED_TIME = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
@@ -81,3 +93,114 @@ class DraftBuilder:
 
 def a_draft() -> DraftBuilder:
     return DraftBuilder()
+
+
+_NEEDS_REVIEW = frozenset(
+    {
+        ContentState.PENDING_REVIEW,
+        ContentState.APPROVED,
+        ContentState.EDITED,
+        ContentState.REJECTED,
+    }
+)
+
+
+@cache
+def _rules() -> tuple[ChannelRules, BlockedTerms]:
+    return load_channel_rules(), load_blocked_terms()
+
+
+def policies_for(channel: Channel) -> PolicySet:
+    """The deterministic policies with the real rules of config/."""
+    channel_rules, blocked_terms = _rules()
+    return (
+        PolicySet.for_channel(channel, channel_rules)
+        .with_lengths()
+        .with_blocked_terms(blocked_terms)
+        .with_number_fidelity()
+    )
+
+
+def review_policy() -> ReviewPolicy:
+    return _rules()[0].review
+
+
+@dataclass(frozen=True)
+class ContentItemBuilder:
+    """A ``ContentItem`` taken to ``state`` through the real transitions and rules.
+
+    Without a product, the default mug is used; for states after the review
+    queue it is priced above the review threshold (RN-05) so that routing sends
+    it to a human. ``build()`` fails, saying why, if the routing of the given
+    product cannot reach the requested state.
+    """
+
+    product: Product | None = None
+    channel: Channel = Channel.SITE
+    extra_text: str = ""
+    state: ContentState = ContentState.GENERATED
+    reason: RejectionReason = RejectionReason.WRONG_TONE
+
+    def for_product(self, product: Product) -> Self:
+        return replace(self, product=product)
+
+    def on_channel(self, channel: Channel) -> Self:
+        return replace(self, channel=channel)
+
+    def with_extra_text(self, text: str) -> Self:
+        return replace(self, extra_text=text)
+
+    def in_state(self, state: ContentState) -> Self:
+        return replace(self, state=state)
+
+    def rejected_for(self, reason: RejectionReason) -> Self:
+        return replace(self, state=ContentState.REJECTED, reason=reason)
+
+    def build(self) -> ContentItem:
+        product = self.product or (
+            a_product().priced_at(999.0).build()
+            if self.state in _NEEDS_REVIEW
+            else a_product().build()
+        )
+        draft = (
+            a_draft()
+            .for_product(product)
+            .on_channel(self.channel)
+            .with_extra_text(self.extra_text)
+            .build()
+        )
+        item = ContentItem.generated(product, draft)
+        if self.state == ContentState.GENERATED:
+            return item
+        item = item.validated(policies_for(self.channel).check(product, draft))
+        if self.state == ContentState.VALIDATED:
+            return item
+        item = item.routed(review_policy())
+        wanted = (
+            ContentState.PENDING_REVIEW
+            if self.state in _NEEDS_REVIEW
+            else ContentState.AUTO_APPROVED
+        )
+        if item.state != wanted:
+            raise ValueError(
+                f"in_state({self.state.value}) needs routing to {wanted.value}, but the "
+                f"product was routed to {item.state.value} ({list(item.routing_reasons)}); "
+                "pass another product with for_product()"
+            )
+        if self.state == ContentState.APPROVED:
+            return item.approved()
+        if self.state == ContentState.EDITED:
+            edit = a_draft().for_product(product).on_channel(self.channel).build()
+            return item.edited(edit, policies_for(self.channel))
+        if self.state == ContentState.REJECTED:
+            return item.rejected(self.reason)
+        if self.state == ContentState.PUBLISHED:
+            result = PublishResult(
+                sku=product.sku, channel=self.channel, dry_run=False, success=True
+            )
+            return item.published(result)
+        return item
+
+
+def a_content_item() -> ContentItemBuilder:
+    return ContentItemBuilder()

@@ -18,16 +18,13 @@ from dataclasses import dataclass, replace
 from typing import Self
 
 from erp_product_content_ai.domain.catalog import Product
-from erp_product_content_ai.domain.content import (
-    BlockedTerms,
-    ChannelRules,
-    ContentDraft,
-    ValidationReport,
-)
+from erp_product_content_ai.domain.content.draft import ContentDraft
+from erp_product_content_ai.domain.content.findings import ValidationReport
 from erp_product_content_ai.domain.content.policies.base import Policy
 from erp_product_content_ai.domain.content.policies.blocked_terms import check_blocked_terms
 from erp_product_content_ai.domain.content.policies.fidelity import check_numbers_in_source
 from erp_product_content_ai.domain.content.policies.lengths import check_lengths
+from erp_product_content_ai.domain.content.rules import BlockedTerms, ChannelRules
 from erp_product_content_ai.domain.shared import Channel, DomainError
 
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from erp_product_content_ai.domain.catalog.attribute import Attribute, AttributeValue
 from erp_product_content_ai.domain.catalog.issues import DataIssue, IssueSeverity
@@ -25,6 +25,8 @@ class RawProduct(BaseModel):
 
 class Product(BaseModel):
     """Normalized product: canonical attributes and the data issues found (RN-01)."""
+
+    model_config = ConfigDict(frozen=True)
 
     source_id: int
     sku: Sku

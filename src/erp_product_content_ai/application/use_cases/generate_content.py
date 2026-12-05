@@ -36,7 +36,7 @@ from erp_product_content_ai.application.ports import (
 )
 from erp_product_content_ai.application.queries import ProductQuery
 from erp_product_content_ai.domain.catalog import CatalogRules
-from erp_product_content_ai.domain.content import BlockedTerms, ChannelRules, ReviewRecord
+from erp_product_content_ai.domain.content import BlockedTerms, ChannelRules, ContentItem
 from erp_product_content_ai.domain.shared import Channel
 
 
@@ -94,7 +94,7 @@ class GenerateContentRun:
             out.append("from_products()")
         return out
 
-    def execute(self) -> list[ReviewRecord]:
+    def execute(self) -> list[ContentItem]:
         missing = self.missing()
         if missing:
             raise ValueError(f"generate_content() is not configured: call {', '.join(missing)}")
