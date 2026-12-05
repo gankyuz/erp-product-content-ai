@@ -80,11 +80,15 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   - categoria desconhecida é só `warning`: uma categoria sensível escrita errado escapa da RN-05.
 - **Para a T03:** peso e medidas vindos de campos numéricos do Odoo precisam vir com a unidade, senão viram `unit_unknown`.
 
-### T05 — Geração com LLM · `em andamento`
+### T05 — Geração com LLM · `revisão humana` (ler as saídas)
 - **Arquivos:** `infrastructure/groq/generator.py` (`GroqContentGenerator`), `infrastructure/groq/prompts/`, `tests/integration/groq/`, `tests/e2e/` (marcador `groq`), `docs/decisions/0002-*.md`
 - **Depende de:** T01, R07, decisão do modelo no ADR 0002
 - **Aceite:** `GroqContentGenerator` (porta `ContentGenerator`; Groq, API compatível com a OpenAI) devolve `ContentDraft` válido para os 3 canais; implementa `generate()` e `repair()` (ADR 0006); prompt versionado; tokens registrados; teste de integração marcado para rodar só com chave presente.
 - **Revisão humana:** ler 20 saídas. Tom da marca? Inventou algo?
+- **Entregue:** `GroqContentGenerator` (`generate` e `repair`) com o SDK `groq` (extra `llm`), prompt versionado em `infrastructure/groq/prompts/v1/`, JSON Schema estrito, parâmetros do ADR 0002 (temperatura 0,4, seed fixo, `max_retries=0`), erros tipados em `infrastructure/groq/errors.py`.
+- **Teste real (`-m groq`, `gpt-oss-120b`):** 3 produtos, 3 de 3 passaram nas políticas determinísticas sem reparo; 5.862 tokens de entrada e 1.280 de saída no total; 1,2 a 1,6 s por chamada. A mamadeira (`infantil_nbcal`) saiu só técnica.
+- **Revisão humana:** mesmo com o prompt proibindo, o modelo ainda atribui qualidades sem base ("material resistente", "conforto ao vestir"). As políticas só conferem números, então isso passa: é o trabalho do juiz de fidelidade (T06).
+- **Não confirmado:** o cache de prompt (a API devolveu `cached_tokens` vazio).
 
 ### T06 — Validações completas · `aberto`
 - **Arquivos:** `domain/content/policies/` (um módulo por regra, compostos no `PolicySet`), `infrastructure/groq/judge.py` (`GroqFidelityJudge`), `tests/unit/domain/content/`, `tests/integration/groq/`
@@ -96,6 +100,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   - R03: meta description duplicada entre produtos (`error` ou `warning`, decidir).
 - **Aceite:** completar RN-02 (materiais, unidades convertidas, `cited_attributes` coerente com o texto), detecção de duplicidade entre SKUs, avaliador de fidelidade por LLM em nível `warning` (atrás de interface, com fake nos testes).
 - **Atenção:** escreva pelo menos 5 casos de "alucinação disfarçada" à mão antes de pedir ao agente.
+- **Da T05:** o juiz precisa pegar qualidades atribuídas sem base no atributo (ex.: "resistente", "confortável"), que as políticas numéricas não detectam. Tokens de raciocínio e `system_fingerprint` do Groq ainda não cabem no `ContentDraft` nem no `ModelCall` (ficaram em `GroqContentGenerator.calls`): levar ao registro de chamadas pede ADR. Falta também a frase obrigatória do Ministério da Saúde em `infantil_nbcal` (R02-A28).
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
@@ -121,6 +126,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Arquivos:** `interfaces/cli/main.py`, `application/use_cases/generate_content.py`, `infrastructure/runlog/jsonl.py`, `bootstrap.py`, `tests/unit/application/test_generate_content.py`
 - **Depende de:** T03–T10, ADR 0006
 - **Aceite:** orquestrador do ADR 0006 (gerar, validar, julgar, no máximo 1 reparo, rotear) com paralelismo limitado, novas tentativas só para falhas temporárias, cache e registro por chamada em `data/runs/`; testes `test_rn09_*`; `erp-content run --limit 50 --fake` e `--channel` funcionam; `eval` gera relatório.
+- **Da T05:** os erros tipados do Groq (limite com `retry_after`, modelo descontinuado, saída inválida, falha temporária) moram na infraestrutura, que a aplicação não pode importar. O orquestrador precisa de erros equivalentes nas portas (ADR antes de implementar).
 
 ### T14 — Mesmo fluxo em LangGraph, para comparar · `aberto`
 - **Arquivos:** branch `experimento/langgraph`, `docs/decisions/0008-*.md`

@@ -127,3 +127,11 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Resultado: leitura por variante, só leitura garantida por invólucro, 752 SKUs em cerca de 1 s. E2E contra o Odoo real: extração + normalização encontraram as 130 sujeiras do manifesto e nenhum falso positivo — a mesma garantia do teste de integração da T02/T04, agora com dados do ERP.
 - Revisão do orquestrador: gates e os 10 testes `-m odoo` refeitos antes do merge.
 - Para o humano: a escolha de `description_ecommerce` como descrição existente deixa de fora o texto de fornecedor em `description_sale`.
+
+### 2026-12-05 — T05 (gerador no Groq)
+- Agente / modo: subagente em worktree, em paralelo com a T03, sem conflito no merge.
+- Resultado: gerador com prompt versionado (3 iterações do v1), JSON estrito e erros tipados; 3 gerações reais no `gpt-oss-120b` passaram nas políticas, com cerca de 2.400 tokens por produto.
+- Achado sobre IA: mesmo instruído a não fazê-lo, o modelo atribui qualidades sem base ("resistente", "confortável"). Prompt sozinho não garante fidelidade; isso justifica o juiz (T06) e a métrica de alucinação medida contra referência humana (T10).
+- Erro do orquestrador: o `config/brand_style.yaml` escrito na T13 não era YAML válido (`": "` fora de aspas). Nenhum teste pegou porque nenhum código o lia como YAML. O agente detectou e, sem permissão para mexer em `config/`, contornou lendo como texto e avisou. Corrigido com um teste que valida todos os arquivos de `config/` (provado: falha com o arquivo antigo).
+- Tropeço de ambiente: depois do merge, os testes falharam porque a dependência opcional nova (`groq`) não estava instalada no ambiente principal. Regra acrescentada ao `CLAUDE.md`: `uv sync --all-extras` depois de `git pull` ou merge.
+- Lição: arquivo de configuração que nenhum teste lê pode estar quebrado sem ninguém saber.

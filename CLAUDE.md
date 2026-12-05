@@ -39,6 +39,7 @@ Usada só onde há configuração em várias partes ou sequência de passos de n
 Cada objeto fluente tem testes de imutabilidade (a chamada não altera o original) e de falha cedo.
 
 ## Gates (obrigatórios antes de dizer que terminou)
+Depois de `git pull` ou merge, rode `uv sync --all-extras` antes dos gates: dependências opcionais novas (ex.: `groq`) não são instaladas pelo `uv run`.
 ```bash
 ruff check . && ruff format --check .
 mypy src
