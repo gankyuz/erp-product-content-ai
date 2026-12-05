@@ -7,15 +7,16 @@ from dataclasses import dataclass, replace
 from functools import cache
 from typing import Self
 
-from erp_product_content_ai.domain import (
+from erp_product_content_ai.domain.catalog import (
+    Attribute,
+    AttributeKind,
     AttributeValue,
+    CatalogRules,
     DataIssue,
     IssueSeverity,
-    NormalizedAttribute,
-    NormalizedProduct,
+    Product,
     RawProduct,
 )
-from erp_product_content_ai.domain.catalog import AttributeKind, CatalogRules
 from erp_product_content_ai.infrastructure.config import load_catalog_rules
 
 # Synthetic sample values for the text attributes of config/catalog.yaml.
@@ -162,9 +163,9 @@ def a_raw_product() -> RawProductBuilder:
 
 
 _MUG_ATTRIBUTES = (
-    NormalizedAttribute(key="material", value="cerâmica"),
-    NormalizedAttribute(key="capacidade", value=350, unit="ml"),
-    NormalizedAttribute(key="cor", value="azul"),
+    Attribute(key="material", value="cerâmica"),
+    Attribute(key="capacidade", value=350, unit="ml"),
+    Attribute(key="cor", value="azul"),
 )
 
 
@@ -177,7 +178,7 @@ class ProductBuilder:
     name: str = "Caneca de cerâmica Aurora"
     category: str = "cozinha"
     price: float = 49.9
-    attributes: tuple[NormalizedAttribute, ...] = _MUG_ATTRIBUTES
+    attributes: tuple[Attribute, ...] = _MUG_ATTRIBUTES
     issues: tuple[DataIssue, ...] = ()
 
     def in_category(self, category: str) -> Self:
@@ -195,9 +196,7 @@ class ProductBuilder:
     def with_attribute(self, key: str, value: AttributeValue, unit: str | None = None) -> Self:
         """Add or replace a normalized attribute (catalog key, canonical unit)."""
         kept = tuple(a for a in self.attributes if a.key != key)
-        return replace(
-            self, attributes=(*kept, NormalizedAttribute(key=key, value=value, unit=unit))
-        )
+        return replace(self, attributes=(*kept, Attribute(key=key, value=value, unit=unit)))
 
     def without(self, key: str) -> Self:
         if all(a.key != key for a in self.attributes):
@@ -224,12 +223,12 @@ class ProductBuilder:
     def with_blocking_issue(self, code: str, *, field: str | None = None) -> Self:
         return self.with_issue(code, field=field, severity=IssueSeverity.BLOCKING)
 
-    def build(self) -> NormalizedProduct:
+    def build(self) -> Product:
         if not self.sku.strip():
             raise ValueError("a product needs a SKU: call with_sku()")
         if not self.name.strip():
             raise ValueError("a product needs a name: call named()")
-        return NormalizedProduct(
+        return Product(
             source_id=self.source_id,
             sku=self.sku,
             name=self.name,

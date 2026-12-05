@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from erp_product_content_ai.domain import Channel, GeneratedContent, NormalizedProduct
+from erp_product_content_ai.domain.catalog import Product
+from erp_product_content_ai.domain.content import ContentDraft
+from erp_product_content_ai.domain.shared import Channel
 
 
 class LLMGenerator:
@@ -10,7 +12,7 @@ class LLMGenerator:
 
     Requirements:
     - only validated attributes + brand style + approved examples in the prompt;
-    - structured output parsed into GeneratedContent (no free text);
+    - structured output parsed into ContentDraft (no free text);
     - low temperature; record model, prompt_version and token usage;
     - `repair()` receives the validation errors (ADR 0006, RN-09).
     """
@@ -18,5 +20,5 @@ class LLMGenerator:
     def __init__(self, model: str) -> None:
         self.model = model
 
-    def generate(self, product: NormalizedProduct, channel: Channel) -> GeneratedContent:
+    def generate(self, product: Product, channel: Channel) -> ContentDraft:
         raise NotImplementedError("T05")

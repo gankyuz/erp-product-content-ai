@@ -8,6 +8,7 @@ from __future__ import annotations
 from pydantic import BaseModel, Field, model_validator
 
 from erp_product_content_ai.domain.catalog.attribute import AttributeKind
+from erp_product_content_ai.domain.catalog.category import CategoryKey
 
 
 class AttributeDef(BaseModel):
@@ -63,7 +64,7 @@ class CatalogRules(BaseModel):
                 return key
         return None
 
-    def category_key(self, name: str) -> str | None:
+    def category_key(self, name: str) -> CategoryKey | None:
         """Category key for a key ("cozinha") or ERP label ("Casa e cozinha").
 
         Ignores case and extra spaces. Returns None for unknown categories.
@@ -71,7 +72,7 @@ class CatalogRules(BaseModel):
         wanted = _fold(name)
         for key, cat in self.categories.items():
             if wanted in (_fold(key), _fold(cat.label)):
-                return key
+                return CategoryKey(key)
         return None
 
 

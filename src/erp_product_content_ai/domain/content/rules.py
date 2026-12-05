@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from erp_product_content_ai.domain.content.draft import Channel
+from erp_product_content_ai.domain.shared import Channel
 
 
 class MetaPolicy(BaseModel):

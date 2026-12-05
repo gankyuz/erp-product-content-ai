@@ -6,7 +6,8 @@ Writes only the e-commerce fields of ADR 0004.
 
 from __future__ import annotations
 
-from erp_product_content_ai.domain import PublishResult, ReviewRecord
+from erp_product_content_ai.domain.content import ReviewRecord
+from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.erp.connection import OdooConnection
 
 

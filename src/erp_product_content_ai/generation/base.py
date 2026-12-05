@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from erp_product_content_ai.domain import Channel, GeneratedContent, NormalizedProduct
+from erp_product_content_ai.domain.catalog import Product
+from erp_product_content_ai.domain.content import ContentDraft
+from erp_product_content_ai.domain.shared import Channel
 
 PROMPT_VERSION = "v0"
 
 
 class ContentGenerator(Protocol):
-    def generate(self, product: NormalizedProduct, channel: Channel) -> GeneratedContent: ...
+    def generate(self, product: Product, channel: Channel) -> ContentDraft: ...

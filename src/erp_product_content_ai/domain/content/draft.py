@@ -1,21 +1,16 @@
-"""Generated channel content (stage 3)."""
+"""Draft: content generated for one channel, before any decision (stage 3)."""
 
 from __future__ import annotations
 
 from datetime import datetime
-from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-
-class Channel(StrEnum):
-    SITE = "site"
-    MARKETPLACE = "marketplace"
-    EMAIL = "email"
+from erp_product_content_ai.domain.shared import Channel, Sku
 
 
-class GeneratedContent(BaseModel):
-    sku: str
+class ContentDraft(BaseModel):
+    sku: Sku
     channel: Channel
     title: str
     short_description: str

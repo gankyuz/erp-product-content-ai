@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from erp_product_content_ai.domain import RawProduct
+from erp_product_content_ai.domain.catalog import RawProduct
 from erp_product_content_ai.erp.connection import OdooConnection
 
 

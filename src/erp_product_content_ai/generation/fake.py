@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from erp_product_content_ai.domain import Channel, GeneratedContent, NormalizedProduct
+from erp_product_content_ai.domain.catalog import Product
+from erp_product_content_ai.domain.content import ContentDraft
+from erp_product_content_ai.domain.shared import Channel
 from erp_product_content_ai.generation.base import PROMPT_VERSION
 
 
@@ -15,10 +17,10 @@ class FakeGenerator:
         # extra_text lets tests inject content (e.g. an invented fact).
         self.extra_text = extra_text
 
-    def generate(self, product: NormalizedProduct, channel: Channel) -> GeneratedContent:
+    def generate(self, product: Product, channel: Channel) -> ContentDraft:
         facts = ", ".join(f"{a.key}: {a.as_text()}" for a in product.attributes)
         long = f"{product.name}. {facts}. {self.extra_text}".strip()
-        return GeneratedContent(
+        return ContentDraft(
             sku=product.sku,
             channel=channel,
             title=product.name,

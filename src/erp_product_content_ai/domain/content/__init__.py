@@ -1,6 +1,20 @@
-"""Content context: generated drafts and the rules they are checked against."""
+"""Content context: drafts, validation findings, review and content rules.
 
-from erp_product_content_ai.domain.content.draft import Channel, GeneratedContent
+Policies (RN-02, RN-03, RN-04) and routing (RN-05, RN-06) are the domain
+services in ``content.policies``. Depends on ``catalog`` and ``shared``.
+"""
+
+from erp_product_content_ai.domain.content.draft import ContentDraft
+from erp_product_content_ai.domain.content.findings import (
+    FindingSeverity,
+    ValidationFinding,
+    ValidationReport,
+)
+from erp_product_content_ai.domain.content.review import (
+    RejectionReason,
+    ReviewDecision,
+    ReviewRecord,
+)
 from erp_product_content_ai.domain.content.rules import (
     BlockedTerm,
     BlockedTerms,
@@ -15,8 +29,13 @@ __all__ = [
     "BlockedTerms",
     "ChannelLimits",
     "ChannelRules",
-    "Channel",
-    "GeneratedContent",
+    "ContentDraft",
+    "FindingSeverity",
     "MetaPolicy",
+    "RejectionReason",
+    "ReviewDecision",
     "ReviewPolicy",
+    "ReviewRecord",
+    "ValidationFinding",
+    "ValidationReport",
 ]

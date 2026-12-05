@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from erp_product_content_ai.domain import Channel
 from erp_product_content_ai.domain.content import BlockedTerms, ChannelRules
+from erp_product_content_ai.domain.shared import Channel
 from erp_product_content_ai.infrastructure.config import load_catalog_rules
 
 _SOURCE = re.compile(r"^R0\d-A\d+")
