@@ -100,7 +100,8 @@ Geração de imagens, tradução, integração direta com marketplaces reais e q
 | IA | Groq com modelos de pesos abertos (`gpt-oss-120b` e `gpt-oss-20b` em comparação) | [ADR 0002](decisions/0002-provedor-e-modelo.md), [R07](research/R07-groq-modelos.md) |
 | Orquestração do pipeline | Python puro, sem framework de agentes; comparação com LangGraph planejada | [ADR 0006](decisions/0006-orquestracao-do-pipeline.md) |
 | Fila de revisão | FastAPI + HTMX | [ADR 0005](decisions/0005-interface-de-revisao.md) |
-| Organização do código | Pacotes por responsabilidade, com dependências verificadas por teste | [ADR 0007](decisions/0007-organizacao-em-pacotes.md) |
+| Organização do código | Quatro camadas (domínio, aplicação, infraestrutura, interfaces), DDD tático com o agregado `ContentItem`, injeção de dependência pelo `AppBuilder` e fluent interface onde ela deixa o código mais seguro; regras verificadas por teste | [ADR 0009](decisions/0009-camadas-injecao-ddd.md) |
+| Linguagem do projeto | Os mesmos termos no código, na SPEC e nas tarefas | [Glossário](glossario.md) |
 
 Lista completa em [`architecture/stack.md`](architecture/stack.md). Diagramas de casos de uso e de classes em [`architecture/diagrams/`](architecture/diagrams/README.md).
 

@@ -2,6 +2,7 @@
 
 - **Status:** aceito; caminhos atualizados pelo ADR 0007 (`contracts.py` → pacote `domain/`)
 - **Data:** 2026-11-24
+- **Substituído em parte pelo ADR 0009 (2026-12-05):** a regra "contratos num pacote só" deu lugar aos contextos do domínio (`shared`, `catalog`, `content`, `publishing`) e às portas de `application/ports.py`. Contratos antes da implementação continuam valendo. O texto abaixo é o registro original.
 
 ## Contexto
 O projeto será desenvolvido com vários agentes de IA trabalhando em paralelo, cada um numa worktree. Sem interfaces fixas, cada agente inventa seu próprio formato de dados e o custo vai para a integração.

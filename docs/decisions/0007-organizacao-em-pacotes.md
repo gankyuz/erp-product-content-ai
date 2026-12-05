@@ -3,6 +3,7 @@
 - **Status:** aceito
 - **Data:** 2026-11-25
 - **Atualiza:** ADR 0001 (os contratos saem de `contracts.py` e vão para o pacote `domain/`)
+- **Substituído em parte pelo ADR 0009 (2026-12-05):** a tabela de pacotes, as regras de importação e a estrutura de testes deram lugar às camadas (`domain`, `application`, `infrastructure`, `interfaces`, `bootstrap.py`) e aos contextos do ADR 0009. A organização de `docs/` e o mapa de caminhos antigos continuam valendo. O texto abaixo é o registro original.
 
 ## Contexto
 O código estava em módulos soltos dentro de `src/erp_product_content_ai/`, e a pasta `docs/` misturava arquivos de processo, de arquitetura e de pesquisa. Com o projeto crescendo (fila web, orquestrador, integração com o Groq), módulos soltos não deixam claro quem pode depender de quem nem onde cada coisa nova deve entrar.
