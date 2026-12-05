@@ -1,7 +1,7 @@
 """Integration with the Odoo 18 ERP: the only package that talks to Odoo.
 
-`extract` only reads; `publish` is the only writer of generated content (RN-07,
-ADR 0004). `catalog_writer` only seeds a development Odoo with the synthetic
+`OdooProductSource` only reads; `OdooPublisher` is the only writer of generated
+content (RN-07, ADR 0004). `catalog_writer` only seeds a development Odoo with the synthetic
 catalog (T02, ADR 0007) and refuses non-local hosts unless explicitly allowed.
 """
 
@@ -22,8 +22,9 @@ from erp_product_content_ai.infrastructure.odoo.catalog_writer import (
     write_catalog,
 )
 from erp_product_content_ai.infrastructure.odoo.connection import OdooConnection
-from erp_product_content_ai.infrastructure.odoo.extract import fetch_products
-from erp_product_content_ai.infrastructure.odoo.publish import publish
+from erp_product_content_ai.infrastructure.odoo.domain_filter import OdooDomain
+from erp_product_content_ai.infrastructure.odoo.product_source import OdooProductSource
+from erp_product_content_ai.infrastructure.odoo.publisher import OdooPublisher
 
 __all__ = [
     "LOCAL_HOSTS",
@@ -32,13 +33,14 @@ __all__ = [
     "CatalogWriteReport",
     "CatalogWriter",
     "OdooConnection",
+    "OdooDomain",
+    "OdooProductSource",
+    "OdooPublisher",
     "OdooRpc",
     "RemoteOdooRefusedError",
     "TemplateOutcome",
     "TemplateSpec",
     "VariantSpec",
     "ensure_local_odoo",
-    "fetch_products",
-    "publish",
     "write_catalog",
 ]

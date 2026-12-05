@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from erp_product_content_ai.domain.catalog import Product
-from erp_product_content_ai.domain.content import ContentDraft
+from erp_product_content_ai.domain.content import ContentDraft, ValidationFinding
 from erp_product_content_ai.domain.shared import Channel
 
 PROMPT_VERSION = "v0"
@@ -23,4 +25,13 @@ class GroqContentGenerator:
         self.model = model
 
     def generate(self, product: Product, channel: Channel) -> ContentDraft:
+        raise NotImplementedError("T05")
+
+    def repair(
+        self,
+        product: Product,
+        channel: Channel,
+        draft: ContentDraft,
+        errors: Sequence[ValidationFinding],
+    ) -> ContentDraft:
         raise NotImplementedError("T05")

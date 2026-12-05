@@ -13,19 +13,10 @@ PKG = "erp_product_content_ai"
 # Who may import whom. Same-package imports are always allowed.
 ALLOWED: dict[str, set[str]] = {
     "domain": set(),
-    "infrastructure": {"domain"},
-    "generation": {"domain"},
+    "application": {"domain"},
+    "infrastructure": {"domain", "application"},
     "review": {"domain"},
-    "evaluation": {"domain", "generation", "review"},
-    "pipeline": {"domain", "generation", "review", "infrastructure"},
-    "cli": {
-        "domain",
-        "infrastructure",
-        "generation",
-        "review",
-        "pipeline",
-        "evaluation",
-    },
+    "cli": {"domain", "application", "infrastructure"},
 }
 
 # External modules that only one package may use.
