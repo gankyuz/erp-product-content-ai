@@ -1,6 +1,6 @@
 # ADR 0009 — Camadas, injeção de dependência, DDD e fluent interface
 
-- **Status:** proposto, versão 2 (aguarda aprovação final; nada foi alterado no código)
+- **Status:** aceito (2026-12-05), versão 2
 - **Data:** 2026-12-05
 - **Histórico:** versão 1 sem fluent interface; versão 2 incorpora a fluent interface e as decisões humanas sobre as questões 1 a 3
 - **Substitui, se aprovado:** a tabela de pacotes do ADR 0007 e a regra "contratos num pacote só" do ADR 0001
@@ -348,5 +348,5 @@ Os passos 1 a 6 não mudam comportamento: os testes atuais continuam passando, s
 - **Positivas:** regras de negócio testáveis sem falsos; trocar Groq, Odoo ou banco da fila é mudar o `AppBuilder`; as próximas tarefas ganham portas prontas; código de montagem, de consulta e de teste lido como o processo de negócio; o teste de arquitetura prova as camadas.
 - **Negativas:** mais arquivos e algum código de ligação; os objetos fluentes imutáveis exigem cuidado de implementação (cópias a cada chamada, tipagem com `Self`); a refatoração custa uma tarefa inteira antes de voltar às funcionalidades.
 
-## Para aprovação
-Se aprovado, o status passa a "aceito" e a T15 começa pelo passo 1 do plano.
+## Aprovação
+Aprovado em 2026-12-05. A T15 executa o plano de migração a partir do passo 1.
