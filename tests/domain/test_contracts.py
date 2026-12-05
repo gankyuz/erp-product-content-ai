@@ -1,32 +1,22 @@
 from __future__ import annotations
 
-from erp_product_content_ai.domain import (
-    Channel,
-    DataIssue,
-    IssueSeverity,
-    NormalizedProduct,
-    ReviewDecision,
-    ReviewRecord,
-)
+from erp_product_content_ai.domain import Channel, ReviewDecision, ReviewRecord
 from erp_product_content_ai.generation import FakeGenerator
+from tests.builders import a_product
 
 
-def test_rn01_blocking_issue_prevents_generation(mug: NormalizedProduct) -> None:
-    assert mug.ready_for_generation
-    mug.issues.append(
-        DataIssue(
-            code="missing_attribute", field="material", message="x", severity=IssueSeverity.BLOCKING
-        )
-    )
-    assert not mug.ready_for_generation
+def test_rn01_blocking_issue_prevents_generation() -> None:
+    assert a_product().build().ready_for_generation
+    blocked = a_product().with_blocking_issue("missing_attribute", field="material").build()
+    assert not blocked.ready_for_generation
 
 
-def test_rn01_warning_issue_does_not_block(mug: NormalizedProduct) -> None:
-    mug.issues.append(DataIssue(code="unit_guessed", message="x", severity=IssueSeverity.WARNING))
-    assert mug.ready_for_generation
+def test_rn01_warning_issue_does_not_block() -> None:
+    assert a_product().with_issue("unit_guessed").build().ready_for_generation
 
 
-def test_publishable_depends_on_decision(mug: NormalizedProduct) -> None:
+def test_publishable_depends_on_decision() -> None:
+    mug = a_product().build()
     content = FakeGenerator().generate(mug, Channel.SITE)
     edited = content.model_copy(update={"title": "Novo título"})
 

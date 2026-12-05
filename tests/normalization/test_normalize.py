@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import pytest
 
 from erp_product_content_ai.config import CatalogConfig
@@ -11,11 +9,9 @@ from erp_product_content_ai.domain import (
     DataIssue,
     IssueSeverity,
     NormalizedAttribute,
-    RawProduct,
 )
 from erp_product_content_ai.normalization import IssueCode, normalize
-
-MakeRaw = Callable[..., RawProduct]  # fixture make_raw (conftest.py)
+from tests.builders import a_raw_product
 
 
 def _codes(issues: list[DataIssue]) -> set[tuple[str, str | None, IssueSeverity]]:
@@ -26,18 +22,15 @@ def _blocking(issues: list[DataIssue]) -> set[str | None]:
     return {i.field for i in issues if i.severity == IssueSeverity.BLOCKING}
 
 
-def test_complete_kitchen_product_is_ready(catalog: CatalogConfig, make_raw: MakeRaw) -> None:
-    product = make_raw(
-        "Casa e cozinha",
-        {
-            "Marca": "Aurora",
-            "Modelo": "Clássica",
-            "Material": "Cerâmica",
-            "Capacidade": "350ml",
-            "Altura": "0,1 m",
-        },
-        sku=" CAN-001 ",
-        name="Caneca  de cerâmica Aurora",
+def test_complete_kitchen_product_is_ready(catalog: CatalogConfig) -> None:
+    product = (
+        a_raw_product()
+        .in_category("Casa e cozinha")
+        .with_sku(" CAN-001 ")
+        .named("Caneca  de cerâmica Aurora")
+        .with_attribute("Capacidade", "350ml")
+        .with_attribute("Altura", "0,1 m")
+        .build()
     )
     result = normalize(product, catalog)
     assert result.ready_for_generation
@@ -49,15 +42,13 @@ def test_complete_kitchen_product_is_ready(catalog: CatalogConfig, make_raw: Mak
     assert result.attribute("height") == NormalizedAttribute(key="height", value=10, unit="cm")
 
 
-def test_category_given_as_key_is_kept(catalog: CatalogConfig, make_raw: MakeRaw) -> None:
-    result = normalize(make_raw("cozinha", {"Marca": "A", "Modelo": "B"}), catalog)
+def test_category_given_as_key_is_kept(catalog: CatalogConfig) -> None:
+    result = normalize(a_raw_product().in_category("cozinha").build(), catalog)
     assert result.category == "cozinha"
 
 
-def test_normalize_does_not_change_the_raw_product(
-    catalog: CatalogConfig, make_raw: MakeRaw
-) -> None:
-    product = make_raw("Moda", {"Marca": " Aurora "})
+def test_normalize_does_not_change_the_raw_product(catalog: CatalogConfig) -> None:
+    product = a_raw_product().in_category("Moda").with_attribute("Marca", " Aurora ").build()
     before = product.model_copy(deep=True)
     normalize(product, catalog)
     assert product == before
@@ -66,8 +57,10 @@ def test_normalize_does_not_change_the_raw_product(
 # --- RN-01: insufficient data does not generate text
 
 
-def test_rn01_missing_required_attribute_blocks(catalog: CatalogConfig, make_raw: MakeRaw) -> None:
-    result = normalize(make_raw("Casa e cozinha", {"Marca": "Aurora"}), catalog)
+def test_rn01_missing_required_attribute_blocks(catalog: CatalogConfig) -> None:
+    result = normalize(
+        a_raw_product().in_category("Casa e cozinha").without("model").build(), catalog
+    )
     assert not result.ready_for_generation
     assert (IssueCode.MISSING_ATTRIBUTE, "model", IssueSeverity.BLOCKING) in _codes(result.issues)
 
@@ -83,25 +76,25 @@ def test_rn01_missing_required_attribute_blocks(catalog: CatalogConfig, make_raw
     ],
 )
 def test_rn01_required_attributes_come_from_the_catalog(
-    catalog: CatalogConfig, make_raw: MakeRaw, category: str, required: set[str]
+    catalog: CatalogConfig, category: str, required: set[str]
 ) -> None:
-    result = normalize(make_raw(category, {}), catalog)
+    result = normalize(a_raw_product().in_category(category).without_attributes().build(), catalog)
     assert _blocking(result.issues) == required
 
 
 @pytest.mark.parametrize("empty", [None, "", "  ", False])
-def test_rn01_empty_required_value_counts_as_missing(
-    catalog: CatalogConfig, make_raw: MakeRaw, empty: object
-) -> None:
-    result = normalize(make_raw("Perfumaria", {"Marca": empty}), catalog)
+def test_rn01_empty_required_value_counts_as_missing(catalog: CatalogConfig, empty: object) -> None:
+    result = normalize(
+        a_raw_product().in_category("Perfumaria").with_attribute("Marca", empty).build(), catalog
+    )
     assert not result.ready_for_generation
     assert _blocking(result.issues) == {"brand"}
 
 
-def test_rn01_unknown_category_still_requires_default_attributes(
-    catalog: CatalogConfig, make_raw: MakeRaw
-) -> None:
-    result = normalize(make_raw("Eletrônicos", {}), catalog)
+def test_rn01_unknown_category_still_requires_default_attributes(catalog: CatalogConfig) -> None:
+    result = normalize(
+        a_raw_product().in_category("Eletrônicos").without_attributes().build(), catalog
+    )
     assert not result.ready_for_generation
     assert result.category == "Eletrônicos"
     assert _codes(result.issues) == {
@@ -110,12 +103,15 @@ def test_rn01_unknown_category_still_requires_default_attributes(
     }
 
 
-def test_rn01_contradictory_required_attribute_blocks(
-    catalog: CatalogConfig, make_raw: MakeRaw
-) -> None:
-    product = make_raw(
-        "Moda",
-        {"Marca": "Aurora", "Gênero": "Feminino", "Tamanho": "P", "Cor": "Azul", "cor": "Rosa"},
+def test_rn01_contradictory_required_attribute_blocks(catalog: CatalogConfig) -> None:
+    product = (
+        a_raw_product()
+        .in_category("Moda")
+        .without_attributes()
+        .with_attributes(
+            {"Marca": "Aurora", "Gênero": "Feminino", "Tamanho": "P", "Cor": "Azul", "cor": "Rosa"}
+        )
+        .build()
     )
     result = normalize(product, catalog)
     assert not result.ready_for_generation
@@ -137,13 +133,14 @@ def test_rn01_unreadable_required_value_blocks(catalog: CatalogConfig) -> None:
             }
         }
     )
-    product = RawProduct(
-        source_id=1,
-        sku="CAN-002",
-        name="Caneca",
-        category="cozinha",
-        price=10,
-        attributes={"Marca": "Aurora", "Material": "Vidro", "Capacidade": "1.500 ml"},
+    product = (
+        a_raw_product()
+        .in_category("cozinha")
+        .with_sku("CAN-002")
+        .without("model")
+        .with_attribute("Material", "Vidro")
+        .with_attribute("Capacidade", "1.500 ml")
+        .build()
     )
     result = normalize(product, strict)
     assert not result.ready_for_generation
@@ -153,19 +150,15 @@ def test_rn01_unreadable_required_value_blocks(catalog: CatalogConfig) -> None:
     }
 
 
-def test_rn01_only_blocking_issues_stop_generation(
-    catalog: CatalogConfig, make_raw: MakeRaw
-) -> None:
-    product = make_raw(
-        "Moda",
-        {
-            "Marca": "Aurora",
-            "Gênero": "Masculino",
-            "Tamanho": "M",
-            "Cor": "Preto",
-            "Voltagem": "220V",  # unknown_attribute
-            "Largura": "50",  # unit_unknown
-        },
+def test_rn01_only_blocking_issues_stop_generation(catalog: CatalogConfig) -> None:
+    product = (
+        a_raw_product()
+        .in_category("Moda")
+        .without("material")
+        .without("composition")
+        .with_attribute("Voltagem", "220V")  # unknown_attribute
+        .with_attribute("Largura", "50")  # unit_unknown
+        .build()
     )
     result = normalize(product, catalog)
     assert result.ready_for_generation
@@ -180,27 +173,23 @@ def test_rn01_only_blocking_issues_stop_generation(
 # --- warnings that do not block
 
 
-def test_missing_recommended_attribute_is_a_warning(
-    catalog: CatalogConfig, make_raw: MakeRaw
-) -> None:
-    result = normalize(make_raw("Casa e cozinha", {"Marca": "Aurora", "Modelo": "X"}), catalog)
+def test_missing_recommended_attribute_is_a_warning(catalog: CatalogConfig) -> None:
+    result = normalize(
+        a_raw_product().in_category("Casa e cozinha").without("material").build(), catalog
+    )
     assert result.ready_for_generation
     assert _codes(result.issues) == {
         (IssueCode.MISSING_ATTRIBUTE, "material", IssueSeverity.WARNING)
     }
 
 
-def test_contradictory_measures_are_dropped_without_blocking(
-    catalog: CatalogConfig, make_raw: MakeRaw
-) -> None:
-    product = make_raw(
-        "Alimentos",
-        {
-            "Marca": "Aurora",
-            "Prazo de validade": "12 meses",
-            "Peso líquido": "1,2 kg",
-            "Peso": "1 kg",
-        },
+def test_contradictory_measures_are_dropped_without_blocking(catalog: CatalogConfig) -> None:
+    product = (
+        a_raw_product()
+        .in_category("Alimentos")
+        .with_attribute("Peso líquido", "1,2 kg")
+        .with_attribute("Peso", "1 kg")
+        .build()
     )
     result = normalize(product, catalog)
     assert result.ready_for_generation
