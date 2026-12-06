@@ -11,13 +11,12 @@ from erp_product_content_ai.infrastructure.groq.errors import (
     RateLimitedError,
     TransientProviderError,
 )
-from erp_product_content_ai.infrastructure.groq.generator import CallUsage, GroqContentGenerator
+from erp_product_content_ai.infrastructure.groq.generator import GroqContentGenerator
 from erp_product_content_ai.infrastructure.groq.judge import GroqFidelityJudge
 from erp_product_content_ai.infrastructure.groq.prompt import PROMPT_VERSION
 
 __all__ = [
     "PROMPT_VERSION",
-    "CallUsage",
     "GenerationError",
     "GroqContentGenerator",
     "GroqFidelityJudge",

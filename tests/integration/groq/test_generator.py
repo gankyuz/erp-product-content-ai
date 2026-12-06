@@ -16,6 +16,7 @@ import httpx
 import pytest
 from groq.types.chat import ChatCompletion
 
+from erp_product_content_ai.application import ModelCall, ModelCallStage
 from erp_product_content_ai.bootstrap import MissingSettingError, Settings
 from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.content import (
@@ -329,8 +330,12 @@ def test_answer_becomes_a_draft_with_model_prompt_version_and_usage(
     assert (draft.input_tokens, draft.output_tokens) == (1500, 400)
 
     [call] = gen.calls
-    assert call.stage == "generate"
+    assert isinstance(call, ModelCall)  # the run log record (ADR 0006)
+    assert call.stage == ModelCallStage.GENERATE
+    assert (call.sku, call.channel, call.model) == (draft.sku, Channel.SITE, MODEL)
+    assert (call.input_tokens, call.output_tokens) == (1500, 400)
     assert call.reasoning_tokens == 120
+    assert call.cached_tokens is None  # not in this answer
     assert call.system_fingerprint == "fp_test"
     assert call.prompt_version == "v1"
 

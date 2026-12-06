@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -19,6 +18,7 @@ import groq
 from groq.types.chat import ChatCompletion
 from pydantic import ValidationError
 
+from erp_product_content_ai.application import ModelCall, ModelCallStage
 from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.content import (
     ChannelRules,
@@ -38,6 +38,7 @@ from erp_product_content_ai.infrastructure.groq.errors import (
 )
 from erp_product_content_ai.infrastructure.groq.prompt import PromptTemplates
 from erp_product_content_ai.infrastructure.groq.response import DraftAnswer
+from erp_product_content_ai.infrastructure.groq.usage import model_call
 
 if TYPE_CHECKING:
     from erp_product_content_ai.infrastructure.settings import Settings
@@ -58,24 +59,6 @@ CompletionCall = Callable[..., object]
 """``Groq().chat.completions.create``, or a fake of it in tests."""
 
 
-@dataclass(frozen=True)
-class CallUsage:
-    """Usage of one model call (ADR 0006). ``ContentDraft`` keeps input and output
-    tokens; reasoning tokens, cache hits and the fingerprint only fit here."""
-
-    stage: str  # "generate" or "repair"
-    sku: str
-    channel: Channel
-    model: str
-    prompt_version: str
-    input_tokens: int
-    output_tokens: int  # includes the reasoning tokens
-    reasoning_tokens: int | None
-    cached_tokens: int | None
-    system_fingerprint: str | None
-    latency_seconds: float
-
-
 def reasoning_effort_for(model: str) -> str | None:
     return next((e for prefix, e in REASONING_EFFORT.items() if model.startswith(prefix)), None)
 
@@ -86,7 +69,7 @@ class GroqContentGenerator:
     The model sees only the normalized product data (RN-02), the brand guide and
     the limits of the channels (RN-03); ``repair()`` adds the error findings of
     the previous draft and asks to fix only those (RN-09). Every call is appended
-    to ``calls``.
+    to ``calls`` as a ``ModelCall``, with what the API said about its usage.
     """
 
     def __init__(
@@ -107,7 +90,7 @@ class GroqContentGenerator:
         self._complete = complete
         self._now = now
         self._system = self.templates.system_message(brand_style, channel_rules)
-        self.calls: list[CallUsage] = []
+        self.calls: list[ModelCall] = []
 
     @classmethod
     def from_settings(cls, settings: Settings) -> GroqContentGenerator:
@@ -130,7 +113,9 @@ class GroqContentGenerator:
         return self.templates.version
 
     def generate(self, product: Product, channel: Channel) -> ContentDraft:
-        return self._call("generate", product, channel, self._messages(product, channel))
+        return self._call(
+            ModelCallStage.GENERATE, product, channel, self._messages(product, channel)
+        )
 
     def repair(
         self,
@@ -154,7 +139,7 @@ class GroqContentGenerator:
             {"role": "assistant", "content": DraftAnswer.from_draft(draft).model_dump_json()},
             {"role": "user", "content": self.templates.repair_message(channel, to_fix)},
         ]
-        return self._call("repair", product, channel, messages)
+        return self._call(ModelCallStage.REPAIR, product, channel, messages)
 
     def _messages(self, product: Product, channel: Channel) -> list[dict[str, str]]:
         if channel not in self.channel_rules.channels:
@@ -183,7 +168,7 @@ class GroqContentGenerator:
 
     def _call(
         self,
-        stage: str,
+        stage: ModelCallStage,
         product: Product,
         channel: Channel,
         messages: list[dict[str, str]],
@@ -197,26 +182,16 @@ class GroqContentGenerator:
         if not isinstance(response, ChatCompletion):
             raise TypeError(f"expected a ChatCompletion, got {type(response).__name__}")
 
-        usage = response.usage
-        details = usage.completion_tokens_details if usage else None
-        prompt_details = usage.prompt_tokens_details if usage else None
-        input_tokens = usage.prompt_tokens if usage else 0
-        output_tokens = usage.completion_tokens if usage else 0
-        self.calls.append(
-            CallUsage(
-                stage=stage,
-                sku=product.sku,
-                channel=channel,
-                model=self.model,
-                prompt_version=self.prompt_version,
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
-                reasoning_tokens=details.reasoning_tokens if details else None,
-                cached_tokens=prompt_details.cached_tokens if prompt_details else None,
-                system_fingerprint=response.system_fingerprint,
-                latency_seconds=latency,
-            )
+        call = model_call(
+            response,
+            stage=stage,
+            sku=product.sku,
+            channel=channel,
+            model=self.model,
+            prompt_version=self.prompt_version,
+            latency_seconds=latency,
         )
+        self.calls.append(call)
 
         answer = _parse(response)
         return ContentDraft(
@@ -233,8 +208,8 @@ class GroqContentGenerator:
             model=self.model,
             prompt_version=self.prompt_version,
             generated_at=self._now(),
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
+            input_tokens=call.input_tokens,
+            output_tokens=call.output_tokens,
         )
 
 
