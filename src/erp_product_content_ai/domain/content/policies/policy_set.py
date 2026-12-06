@@ -26,6 +26,7 @@ from erp_product_content_ai.domain.content.policies.cited_attributes import chec
 from erp_product_content_ai.domain.content.policies.fidelity import check_numbers_in_source
 from erp_product_content_ai.domain.content.policies.lengths import check_lengths
 from erp_product_content_ai.domain.content.policies.materials import check_materials_in_source
+from erp_product_content_ai.domain.content.policies.nbcal import check_nbcal
 from erp_product_content_ai.domain.content.rules import BlockedTerms, ChannelRules
 from erp_product_content_ai.domain.shared import Channel, DomainError
 
@@ -70,6 +71,11 @@ class PolicySet:
     def with_cited_attributes(self) -> Self:
         """RN-02: every cited attribute exists and is used in the text (warning)."""
         return self._with("cited_attributes", check_cited_attributes)
+
+    def with_nbcal(self) -> Self:
+        """R02-S2: infantil_nbcal without promotion nor similarity with breastfeeding,
+        and a reminder to check the Ministry of Health notice (warnings)."""
+        return self._with("nbcal", check_nbcal)
 
     def check(self, product: Product, draft: ContentDraft) -> ValidationReport:
         """Run every policy and build the report."""

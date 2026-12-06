@@ -12,17 +12,20 @@ from erp_product_content_ai.domain.content.policies.materials import (
     KNOWN_MATERIALS,
     check_materials_in_source,
 )
+from erp_product_content_ai.domain.content.policies.nbcal import NBCAL_CATEGORIES, check_nbcal
 from erp_product_content_ai.domain.content.policies.policy_set import PolicySet
 from erp_product_content_ai.domain.content.policies.routing import route
 
 __all__ = [
     "KNOWN_MATERIALS",
+    "NBCAL_CATEGORIES",
     "Policy",
     "PolicySet",
     "check_blocked_terms",
     "check_cited_attributes",
     "check_lengths",
     "check_materials_in_source",
+    "check_nbcal",
     "check_numbers_in_source",
     "route",
 ]
