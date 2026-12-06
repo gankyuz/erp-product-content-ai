@@ -135,3 +135,10 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Erro do orquestrador: o `config/brand_style.yaml` escrito na T13 não era YAML válido (`": "` fora de aspas). Nenhum teste pegou porque nenhum código o lia como YAML. O agente detectou e, sem permissão para mexer em `config/`, contornou lendo como texto e avisou. Corrigido com um teste que valida todos os arquivos de `config/` (provado: falha com o arquivo antigo).
 - Tropeço de ambiente: depois do merge, os testes falharam porque a dependência opcional nova (`groq`) não estava instalada no ambiente principal. Regra acrescentada ao `CLAUDE.md`: `uv sync --all-extras` depois de `git pull` ou merge.
 - Lição: arquivo de configuração que nenhum teste lê pode estar quebrado sem ninguém saber.
+
+### 2026-12-06 — T06 (validações completas e juiz de fidelidade)
+- Preparação do orquestrador: 10 casos de "alucinação disfarçada" escritos à mão antes da implementação (`tests/fixtures/fidelity/hidden_hallucinations.yaml`), a partir das saídas reais da T05 — 7 alucinações e 3 guardas contra falso positivo — com a regra de não alterar caso para fazer o código passar.
+- Agente / modo: um subagente em worktree; 10 commits.
+- Resultado: os 10 casos bateram na camada esperada; o juiz real (`gpt-oss-120b`, esforço medium) acertou os 6 casos que roda, em duas execuções, sem precisar de nova versão do prompt. A fixture não foi alterada (conferido no diff).
+- Revisão do orquestrador: gates e os 6 testes reais do juiz refeitos; checagem de falso positivo no catálogo inteiro (2.181 rascunhos fiéis): nenhum achado indevido das políticas novas. Dois "achados" pareciam falso positivo e eram limitações do gerador falso (sem limite de tópicos; meta description cortada no meio de "20 cm", virando "2") — a política estava certa.
+- Lição: casos escritos antes, por quem não implementa, mais os guardas contra falso positivo, dão confiança de que o juiz acusa o que deve e só isso.

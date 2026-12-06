@@ -90,7 +90,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Revisão humana:** mesmo com o prompt proibindo, o modelo ainda atribui qualidades sem base ("material resistente", "conforto ao vestir"). As políticas só conferem números, então isso passa: é o trabalho do juiz de fidelidade (T06).
 - **Não confirmado:** o cache de prompt (a API devolveu `cached_tokens` vazio).
 
-### T06 — Validações completas · `em andamento`
+### T06 — Validações completas · `pronto` (2026-12-06)
 - **Arquivos:** `domain/content/policies/` (um módulo por regra, compostos no `PolicySet`), `infrastructure/groq/judge.py` (`GroqFidelityJudge`), `tests/unit/domain/content/`, `tests/integration/groq/`
 - **Depende de:** T01, T13
 - **Da pesquisa (aprovada, não aplicada na T13):**
@@ -101,6 +101,12 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Aceite:** completar RN-02 (materiais, unidades convertidas, `cited_attributes` coerente com o texto), detecção de duplicidade entre SKUs, avaliador de fidelidade por LLM em nível `warning` (atrás de interface, com fake nos testes).
 - **Casos escritos à mão (antes da implementação):** `tests/fixtures/fidelity/hidden_hallucinations.yaml`, 10 casos (7 alucinações, 3 guardas contra falso positivo). O código precisa cumprir os casos; não muda um caso para passar.
 - **Da T05:** o juiz precisa pegar qualidades atribuídas sem base no atributo (ex.: "resistente", "confortável"), que as políticas numéricas não detectam. Tokens de raciocínio e `system_fingerprint` do Groq ainda não cabem no `ContentDraft` nem no `ModelCall` (ficaram em `GroqContentGenerator.calls`): levar ao registro de chamadas pede ADR. Falta também a frase obrigatória do Ministério da Saúde em `infantil_nbcal` (R02-A28).
+- **Entregue:** RN-02 completa (números em qualquer unidade equivalente, materiais, atributos citados), termos bloqueados sem acento com `severity` e `allowed_if_attribute`, política `infantil_nbcal`, formato do título e `bullets_total_max` no marketplace, `check_duplicate_meta_descriptions`, `GroqFidelityJudge` (prompt `judge-v1`), `ModelCall` com tokens de raciocínio, de cache e `system_fingerprint`. 523 testes, mais 9 reais no Groq.
+- **Casos escritos à mão:** os 10 bateram (alucinações pegas pela camada esperada; nenhum guarda acusado), sem alteração da fixture. Juiz real: 6 de 6, duas execuções seguidas; cerca de 1.050 tokens de entrada por chamada.
+- **Falso positivo no catálogo inteiro (orquestrador):** 2.181 rascunhos fiéis aos atributos passados por `standard_for`; nenhum achado indevido das políticas novas (os achados restantes vieram de limitações do gerador falso, de nomes em maiúsculas plantados pelo seed e do aviso esperado de `infantil_nbcal`).
+- **Pendências:**
+  - os atributos que liberam termos com prova (ex.: `dermatologically_tested`) não existem em `config/catalog.yaml`; até existirem, esses termos são sempre acusados;
+  - a frase do Ministério da Saúde vira aviso para todo `infantil_nbcal`; exigir a frase como erro pede um atributo de tipo no catálogo (ex.: `nbcal_type`).
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
@@ -127,6 +133,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Depende de:** T03–T10, ADR 0006
 - **Aceite:** orquestrador do ADR 0006 (gerar, validar, julgar, no máximo 1 reparo, rotear) com paralelismo limitado, novas tentativas só para falhas temporárias, cache e registro por chamada em `data/runs/`; testes `test_rn09_*`; `erp-content run --limit 50 --fake` e `--channel` funcionam; `eval` gera relatório.
 - **Da T05:** os erros tipados do Groq (limite com `retry_after`, modelo descontinuado, saída inválida, falha temporária) moram na infraestrutura, que a aplicação não pode importar. O orquestrador precisa de erros equivalentes nas portas (ADR antes de implementar).
+- **Da T06:** usar `PolicySet.standard_for(canal)` na validação e chamar `check_duplicate_meta_descriptions` sobre o lote; registrar o `ModelCall` do gerador e do juiz no `RunLog`.
 
 ### T14 — Mesmo fluxo em LangGraph, para comparar · `aberto`
 - **Arquivos:** branch `experimento/langgraph`, `docs/decisions/0008-*.md`
