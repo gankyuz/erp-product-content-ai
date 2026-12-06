@@ -6,6 +6,7 @@ import re
 from collections import Counter
 
 from erp_product_content_ai.domain.content import BlockedTerms, ChannelRules
+from erp_product_content_ai.domain.content.policies.text import fold
 from erp_product_content_ai.domain.shared import Channel
 from erp_product_content_ai.infrastructure.config import load_catalog_rules
 
@@ -18,8 +19,23 @@ def test_every_blocked_term_cites_a_research_finding(blocked: BlockedTerms) -> N
 
 
 def test_blocked_terms_are_unique(blocked: BlockedTerms) -> None:
-    dupes = [term for term, n in Counter(t.term.lower() for t in blocked.terms).items() if n > 1]
+    # The match ignores accents (T06, R02-P16), so a spelling without accents
+    # is a duplicate too.
+    dupes = [term for term, n in Counter(fold(t.term) for t in blocked.terms).items() if n > 1]
     assert dupes == []
+
+
+def test_proof_attributes_are_attribute_keys(blocked: BlockedTerms) -> None:
+    keys = {t.allowed_if_attribute for t in blocked.terms if t.allowed_if_attribute}
+    assert keys and all(re.fullmatch(r"[a-z][a-z_]*", k) for k in keys), keys
+
+
+def test_only_the_research_warnings_are_warnings(blocked: BlockedTerms) -> None:
+    # R02 recommends warning for P12, P14 and P17; every other term stays error.
+    proposals = {
+        t.source.split("(")[-1].rstrip(")") for t in blocked.terms if t.severity == "warning"
+    }
+    assert proposals == {"P12", "P14", "P17"}
 
 
 def test_category_scoped_terms_only_target_sensitive_categories(

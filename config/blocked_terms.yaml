@@ -5,11 +5,17 @@
 #
 # Um termo encontrado manda o texto para revisão humana (RN-05); não descarta.
 #
-# Limitações conhecidas, para a T06 (R02-P15, P16):
-# - a busca é literal: não ignora acentos nem flexões, por isso as variantes
-#   aparecem explícitas;
-# - não há "permitido se o atributo estiver cadastrado" (ex.: produto com
-#   certificado de teste dermatológico) nem severidade warning.
+# Campos (T06, R02-P15 e P16):
+# - `term`: busca por palavra inteira, sem diferenciar acentos nem maiúsculas
+#   ("hipoalergenico" casa com "hipoalergênico"). Flexões NÃO são derivadas por
+#   regra de sufixo (que faria "cura" casar com "curativo"): cada flexão que a
+#   pesquisa cita é um termo próprio abaixo.
+# - `severity`: `error` (padrão) ou `warning`, onde a R02 recomenda (P12, P14, P17).
+# - `allowed_if_attribute`: o termo é aceito quando o produto tem esse atributo
+#   preenchido (a prova: certificado, laudo, garantia cadastrada) (R02-P15).
+#   ASSUMPTION: as chaves desses atributos ainda não existem em
+#   config/catalog.yaml (o ERP de demonstração não tem esses campos); até
+#   existirem, o termo continua sempre acusado, como antes da T06.
 
 # Grupos reutilizados abaixo. Em `prova`, a R02-P7 propõe cosméticos e infantil;
 # higiene pessoal e perfumaria entram porque a RDC 907/2024 as trata como o
@@ -81,23 +87,25 @@ terms:
   - {term: "menopausa", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
 
   # --- Exigem prova (R02-P7, P11) ---------------------------------------------
-  - {term: "dermatologicamente testado", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica"}
-  - {term: "clinicamente testado", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica"}
-  - {term: "oftalmologicamente testado", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica"}
-  - {term: "não comedogênico", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica"}
-  - {term: "pele sensível", categories: *prova, source: "R02-A11 (P7)", reason: "atributo de segurança exige comprovação"}
-  - {term: "hipoalergênico", categories: *prova, source: "R02-A11 (P7, P11)", reason: "exige comprovação; usar só se for atributo cadastrado"}
-  - {term: "hipoalergênica", categories: *prova, source: "R02-A11 (P7)", reason: "exige comprovação"}
-  - {term: "hipoalergenico", categories: *prova, source: "R02-A11 (P7)", reason: "exige comprovação (grafia sem acento)"}
-  - {term: "clinicamente comprovado", source: "R02-A3, A32 (P7)", reason: "exige informação científica defensável (CONAR art. 27 §8º)"}
-  - {term: "cientificamente comprovado", source: "R02-A3, A32 (P7)", reason: "exige informação científica defensável"}
-  - {term: "comprovado cientificamente", source: "R02-A3, A32 (P7)", reason: "exige informação científica defensável"}
-  - {term: "anti-idade", categories: [cosmeticos], source: "R02-A11, A12 (P11)", reason: "eficácia exige comprovação; usar só se for atributo cadastrado"}
-  - {term: "antienvelhecimento", categories: [cosmeticos], source: "R02-A11, A12 (P11)", reason: "eficácia exige comprovação"}
+  # Aceitos se o produto tiver o atributo com a prova (R02-P7, P11, P15).
+  - {term: "dermatologicamente testado", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica", allowed_if_attribute: dermatologically_tested}
+  - {term: "clinicamente testado", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica", allowed_if_attribute: clinically_tested}
+  - {term: "oftalmologicamente testado", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica", allowed_if_attribute: ophthalmologically_tested}
+  - {term: "não comedogênico", categories: *prova, source: "R02-A11, A32 (P7)", reason: "exige comprovação específica", allowed_if_attribute: non_comedogenic}
+  - {term: "pele sensível", categories: *prova, source: "R02-A11 (P7)", reason: "atributo de segurança exige comprovação", allowed_if_attribute: sensitive_skin_tested}
+  - {term: "hipoalergênico", categories: *prova, source: "R02-A11 (P7, P11)", reason: "exige comprovação; usar só se for atributo cadastrado", allowed_if_attribute: hypoallergenic}
+  - {term: "hipoalergênica", categories: *prova, source: "R02-A11 (P7)", reason: "exige comprovação", allowed_if_attribute: hypoallergenic}
+  - {term: "clinicamente comprovado", source: "R02-A3, A32 (P7)", reason: "exige informação científica defensável (CONAR art. 27 §8º)", allowed_if_attribute: scientific_evidence}
+  - {term: "cientificamente comprovado", source: "R02-A3, A32 (P7)", reason: "exige informação científica defensável", allowed_if_attribute: scientific_evidence}
+  - {term: "comprovado cientificamente", source: "R02-A3, A32 (P7)", reason: "exige informação científica defensável", allowed_if_attribute: scientific_evidence}
+  - {term: "anti-idade", categories: [cosmeticos], source: "R02-A11, A12 (P11)", reason: "eficácia exige comprovação; usar só se for atributo cadastrado", allowed_if_attribute: anti_aging_evidence}
+  - {term: "antienvelhecimento", categories: [cosmeticos], source: "R02-A11, A12 (P11)", reason: "eficácia exige comprovação", allowed_if_attribute: anti_aging_evidence}
 
   # --- Orgânico em cosmético (R02-P8) -----------------------------------------
-  - {term: "orgânico", categories: [cosmeticos], source: "R02-A13 (P8)", reason: "cosmético não pode se dizer orgânico; só o ingrediente com certificado MAPA"}
-  - {term: "orgânica", categories: [cosmeticos], source: "R02-A13 (P8)", reason: "cosmético não pode se dizer orgânico"}
+  # O cosmético como um todo não pode se dizer orgânico; só o ingrediente com
+  # certificado MAPA, que é o atributo exigido (R02-P8, P15).
+  - {term: "orgânico", categories: [cosmeticos], source: "R02-A13 (P8)", reason: "cosmético não pode se dizer orgânico; só o ingrediente com certificado MAPA", allowed_if_attribute: organic_ingredient_certificate}
+  - {term: "orgânica", categories: [cosmeticos], source: "R02-A13 (P8)", reason: "cosmético não pode se dizer orgânico", allowed_if_attribute: organic_ingredient_certificate}
 
   # --- Infantil: NBCAL e apelo à criança (R02-P9, P10) ------------------------
   - {term: "substitui o leite materno", categories: [infantil, infantil_nbcal], source: "R02-A27, A37 (P9)", reason: "Lei 11.265/2006 veda sugerir semelhança com leite materno"}
@@ -117,25 +125,29 @@ terms:
   - {term: "peça à mamãe", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
 
   # --- Superlativo e garantia (R02-P12, P13) ----------------------------------
-  - {term: "o melhor do mercado", source: "R02-A3, A32, A33 (P12)", reason: "superlativo: ônus da prova do anunciante (CDC art. 38; CONAR arts. 27 §1º e 32)"}
-  - {term: "garantia vitalícia", source: "R02-A5, A32 (P13)", reason: "oferta precisa vincula o fornecedor (CDC art. 30); só usar se a garantia estiver cadastrada"}
+  # Superlativo pode ser "puffing" tolerado (R02-A33): warning (P12). A garantia
+  # só pode aparecer se estiver cadastrada (P13, P15).
+  - {term: "o melhor do mercado", source: "R02-A3, A32, A33 (P12)", reason: "superlativo: ônus da prova do anunciante (CDC art. 38; CONAR arts. 27 §1º e 32)", severity: warning}
+  - {term: "garantia vitalícia", source: "R02-A5, A32 (P13)", reason: "oferta precisa vincula o fornecedor (CDC art. 30) e o anúncio deve ser claro quanto às condições e limitações da garantia (CONAR art. 27 §3º); só usar se a garantia estiver cadastrada", allowed_if_attribute: lifetime_warranty}
 
   # --- Apelos ambientais genéricos (R02-P14): CONAR Anexo U -------------------
-  # A R02 recomenda warning; até a T06 criar severidade, vão para revisão humana.
-  - {term: "eco-friendly", source: "R02-A34, A39 (P14)", reason: "apelo ambiental exige qualificação concreta (CONAR Anexo U)"}
-  - {term: "ecologicamente correto", source: "R02-A34, A39 (P14)", reason: "apelo ambiental genérico"}
-  - {term: "amigo do meio ambiente", source: "R02-A34, A39 (P14)", reason: "apelo ambiental genérico"}
-  - {term: "sustentável", source: "R02-A34, A39 (P14)", reason: "apelo ambiental genérico"}
-  - {term: "biodegradável", source: "R02-A39 (P14)", reason: "exige qualificação (CONAR Anexo U, 9.2.1)"}
-  - {term: "carbono neutro", source: "R02-A34 (P14)", reason: "apelo ambiental genérico"}
-  - {term: "reciclável", source: "R02-A39 (P14)", reason: "exige qualificação (CONAR Anexo U, 9.2.1)"}
-  - {term: "compostável", source: "R02-A39 (P14)", reason: "exige qualificação"}
-  - {term: "reutilizável", source: "R02-A39 (P14)", reason: "exige qualificação"}
-  - {term: "degradável", source: "R02-A39 (P14)", reason: "exige qualificação"}
+  # Warning, como a R02 recomenda (P14): como error, bloquearia texto legítimo,
+  # como embalagem de fato reciclável.
+  - {term: "eco-friendly", source: "R02-A34, A39 (P14)", reason: "apelo ambiental exige qualificação concreta (CONAR Anexo U)", severity: warning}
+  - {term: "ecologicamente correto", source: "R02-A34, A39 (P14)", reason: "apelo ambiental genérico", severity: warning}
+  - {term: "amigo do meio ambiente", source: "R02-A34, A39 (P14)", reason: "apelo ambiental genérico", severity: warning}
+  - {term: "sustentável", source: "R02-A34, A39 (P14)", reason: "apelo ambiental genérico", severity: warning}
+  - {term: "biodegradável", source: "R02-A39 (P14)", reason: "exige qualificação (CONAR Anexo U, 9.2.1)", severity: warning}
+  - {term: "carbono neutro", source: "R02-A34 (P14)", reason: "apelo ambiental genérico", severity: warning}
+  - {term: "reciclável", source: "R02-A39 (P14)", reason: "exige qualificação (CONAR Anexo U, 9.2.1)", severity: warning}
+  - {term: "compostável", source: "R02-A39 (P14)", reason: "exige qualificação", severity: warning}
+  - {term: "reutilizável", source: "R02-A39 (P14)", reason: "exige qualificação", severity: warning}
+  - {term: "degradável", source: "R02-A39 (P14)", reason: "exige qualificação", severity: warning}
 
   # --- Endosso de especialista (R02-P17): CONAR Anexo Q -----------------------
-  - {term: "recomendado por dermatologistas", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista exige nome e qualificação; texto gerado não sustenta"}
-  - {term: "recomendado por médicos", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista"}
-  - {term: "indicado por especialistas", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista"}
-  - {term: "aprovado por especialistas", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista"}
-  - {term: "recomendado por nutricionistas", categories: *saude, source: "R02-A41 (P17)", reason: "testemunhal de especialista"}
+  # Warning em todas as categorias, como a P17 propõe quando há severidade (P16).
+  - {term: "recomendado por dermatologistas", source: "R02-A41 (P17)", reason: "testemunhal de especialista exige nome e qualificação; texto gerado não sustenta", severity: warning}
+  - {term: "recomendado por médicos", source: "R02-A41 (P17)", reason: "testemunhal de especialista", severity: warning}
+  - {term: "indicado por especialistas", source: "R02-A41 (P17)", reason: "testemunhal de especialista", severity: warning}
+  - {term: "aprovado por especialistas", source: "R02-A41 (P17)", reason: "testemunhal de especialista", severity: warning}
+  - {term: "recomendado por nutricionistas", source: "R02-A41 (P17)", reason: "testemunhal de especialista", severity: warning}

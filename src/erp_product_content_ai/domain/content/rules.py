@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from erp_product_content_ai.domain.content.findings import FindingSeverity
 from erp_product_content_ai.domain.shared import Channel
 
 
@@ -50,10 +51,17 @@ class ChannelRules(BaseModel):
 
 
 class BlockedTerm(BaseModel):
+    """A term the text must not use (RN-04). Matched as whole words, ignoring
+    accents and case (R02-P16); inflections are listed as their own terms."""
+
     term: str
     reason: str
     source: str  # research finding ids, e.g. "R02-A20 (P6)"
     categories: list[str] | None = None  # None = all categories
+    severity: FindingSeverity = FindingSeverity.ERROR  # R02-P16
+    # R02-P15: the term is allowed when the product has this attribute (the proof,
+    # e.g. a dermatological test certificate). None = never allowed.
+    allowed_if_attribute: str | None = None
 
 
 class BlockedTerms(BaseModel):

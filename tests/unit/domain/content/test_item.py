@@ -237,7 +237,7 @@ def test_rn07_publishable_text_per_state() -> None:
 
 def test_edit_with_policy_errors_is_refused_and_nothing_changes() -> None:
     pending = a_content_item().in_state(S.PENDING_REVIEW).build()
-    bad = a_draft().for_product(pending.product).with_extra_text("O melhor do mercado.").build()
+    bad = a_draft().for_product(pending.product).with_extra_text("Garantia vitalícia.").build()
     with pytest.raises(InvalidEditError) as info:
         pending.edited(bad, policies_for(Channel.SITE))
     assert isinstance(info.value, DomainError)
