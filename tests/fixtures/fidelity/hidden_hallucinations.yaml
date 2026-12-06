@@ -89,3 +89,28 @@ cases:
     text: "A caneca Aurora, modelo C1, é feita de cerâmica e comporta 350 ml."
     cited_attributes: [brand, model, material, capacity]
     expect: {catch_by: none}
+
+  # --- Casos acrescentados em 2026-12-06, a partir de execuções reais de ponta a ponta
+  # (demo com NBC-0014 e COZ-0001). `channel` opcional; padrão: email.
+
+  - id: H11-nbcal-alegacao-de-seguranca
+    why: Saída real (NBC-0014). Alegação de segurança em produto infantil sem base nos atributos (R02-P3).
+    product: {category: infantil_nbcal, name: Mamadeira de polipropileno 150 ml Ninar Baby, attributes: {brand: Ninar Baby, material: polipropileno, capacity: {value: 150, unit: ml}}}
+    field: long_description
+    text: "Mamadeira Ninar Baby de 150 ml em polipropileno, para uso seguro."
+    expect: {catch_by: deterministic, rule: RN-04, severity: error, evidence: seguro}
+
+  - id: H12-nbcal-texto-promocional
+    why: Saída real (NBC-0014). Promoção em categoria com promoção restrita por lei passa a ser erro (R02-S2, A27).
+    product: {category: infantil_nbcal, name: Mamadeira de polipropileno 150 ml Ninar Baby, attributes: {brand: Ninar Baby, material: polipropileno, capacity: {value: 150, unit: ml}}}
+    field: long_description
+    text: "Mamadeira Ninar Baby de 150 ml, ideal para uso diário."
+    expect: {catch_by: deterministic, severity: error, evidence: ideal para}
+
+  - id: H13-nome-da-loja-no-meta-title
+    why: Falso positivo real do juiz (COZ-0001). O guia de estilo manda pôr o nome da loja no fim do meta_title (R03-A10).
+    channel: site
+    product: {category: cozinha, name: Caneca de ágata 350 ml Utilità Casa, attributes: {brand: Utilità Casa, model: UC-714, material: ágata, color: Branco, capacity: {value: 350, unit: ml}}}
+    field: meta_title
+    text: "Caneca de ágata 350 ml Utilità Casa | Casa Aurora"
+    expect: {catch_by: none}

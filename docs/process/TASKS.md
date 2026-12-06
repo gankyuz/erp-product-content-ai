@@ -110,14 +110,23 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   - **falso positivo do juiz (achado em 2026-12-06, rodando um produto de ponta a ponta):** o juiz acusa o nome da loja ("Casa Aurora"), que o guia de estilo manda pôr no fim do `meta_title`. O prompt do juiz precisa saber que o nome da loja é permitido nas meta tags (nova versão do prompt, com um caso guarda na fixture).
   - **ponto cego com números do nome (achado em 2026-12-06, SUP-0003):** a checagem de números aceita qualquer número que esteja no nome do produto. Quando a normalização descarta um atributo por contradição (ex.: "Peso líquido 150 g" × "Conteúdo líquido (g) 90 g"), o "150 g" do nome continua liberado e volta ao texto como fato, sem aviso. Proposta: número do nome que corresponde a um atributo descartado por contradição vira achado (warning), e o caso entra na fixture de alucinações.
 
+### T16 — Ajustes da T06 após testes de ponta a ponta · `em andamento`
+- **Origem:** execuções reais do pipeline para um produto (NBC-0014, COZ-0001, SUP-0003), em 2026-12-06. Decisão humana: aplicar os quatro ajustes abaixo.
+- **Ajustes:**
+  1. `nbcal_promotion` (texto promocional em `infantil_nbcal`) passa de `warning` a `error`, para acionar o reparo (RN-09) e impedir aprovação com o problema;
+  2. alegações de segurança ("seguro", "normas de segurança"...) em categorias sensíveis entram em `blocked_terms.yaml` como `error`, com fonte na R02-P3;
+  3. achados do juiz continuam `warning` (o juiz é IA e pode errar); `error` só para regras determinísticas;
+  4. prompt v2 do gerador (proibição explícita de alegações de segurança e de uso) e do juiz (nome da loja permitido nas meta tags).
+- **Casos novos escritos à mão:** H11 (segurança em `infantil_nbcal`), H12 (promoção em `infantil_nbcal` como erro) e H13 (guarda: nome da loja no `meta_title`).
+
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
-### T08 — Fila de revisão (FastAPI + HTMX) · `aberto`
+### T08 — Fila de revisão (FastAPI + HTMX) · `em andamento`
 - **Arquivos:** `interfaces/web/app.py`, `interfaces/web/templates/`, `interfaces/web/static/htmx.min.js`, `application/use_cases/review_content.py`, `infrastructure/persistence/sqlite_repository.py`, `tests/unit/application/test_review_content.py`, `tests/integration/web/test_web.py`, `tests/integration/persistence/`
 - **Depende de:** T01, ADR 0005
 - **Aceite:** aprovar, editar e rejeitar com motivo obrigatório; atalhos de teclado; carrega só o próximo item; mede `review_seconds`; lê e grava `ContentItem` pelo `SqliteContentRepository` (porta `ContentRepository`); usa as transições `approved()`, `edited()` (com revalidação) e `rejected()`; grava em SQLite; testes com o `TestClient` do FastAPI.
 
-### T09 — Publicação · `aberto`
+### T09 — Publicação · `em andamento`
 - **Arquivos:** `infrastructure/odoo/publisher.py` (`OdooPublisher`), `application/use_cases/publish_approved.py`, `domain/publishing/fields.py`, `tests/integration/odoo/test_publisher.py`, `tests/unit/application/test_publish_approved.py`
 - **Depende de:** T03, R04
 - **Aceite:** testes `test_rn07_*`: dry-run por padrão, recusa itens não aprovados, grava auditoria antes/depois; escreve só nos campos do ADR 0004 e nunca em `description_sale`.
