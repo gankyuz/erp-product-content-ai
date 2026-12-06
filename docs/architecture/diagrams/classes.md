@@ -155,9 +155,14 @@ classDiagram
         class PolicySet {
             <<fluent · frozen>>
             +for_channel(channel, channel_rules)$ PolicySet
+            +standard_for(channel, channel_rules, blocked_terms)$ PolicySet
             +with_lengths() PolicySet
+            +with_title_format() PolicySet
             +with_blocked_terms(blocked_terms) PolicySet
             +with_number_fidelity() PolicySet
+            +with_material_fidelity() PolicySet
+            +with_cited_attributes() PolicySet
+            +with_nbcal() PolicySet
             +check(product, draft) ValidationReport
         }
     }
@@ -222,6 +227,7 @@ Estados do `ContentItem` (cada transição devolve um novo item; fora desta tabe
 - **Contextos sem ciclo:** `catalog` não conhece `content` nem `publishing`; `content` não conhece `publishing`. Por isso `published()` recebe qualquer resultado com `sku`, `channel`, `dry_run` e `success` (protocolo `PublicationOutcome`), e o `PublishResult` atende o protocolo.
 - **RN-01:** `ready_for_generation()` é falso com algum `DataIssue` `BLOCKING`; `ContentItem.generated()` recusa esse produto.
 - **RN-09:** `repaired()` só de `VALIDATED` com erros e no máximo uma vez; volta para `GENERATED` e exige nova validação.
+- **`PolicySet.standard_for(canal)`** (T06) junta todas as políticas determinísticas do canal: tamanhos, formato do título (só no marketplace), termos bloqueados (sem acento, com severidade e prova), números e materiais (RN-02), atributos citados e `infantil_nbcal`. A meta description repetida entre produtos é verificada à parte, por `check_duplicate_meta_descriptions`, chamada pelo orquestrador.
 - **Decisão 3 do ADR 0009:** `edited()` revalida o texto com o `PolicySet` (tamanhos, termos bloqueados, números). Com erro, `InvalidEditError` traz os achados e o item não muda. O juiz de IA não roda na edição.
 - **RN-07:** `published()` só de `AUTO_APPROVED`, `APPROVED` ou `EDITED`, e só com escrita real (dry run não publica). `publishable()` devolve o texto que pode ir para o ERP: o rascunho, ou o texto editado.
 - **RN-08:** `rejected()` exige `RejectionReason`; `edited()` mantém o rascunho gerado em `draft` e o texto do revisor em `edited_draft` (exemplo de estilo).
@@ -459,6 +465,8 @@ classDiagram
             +str reason
             +str source
             +Optional~list~ categories
+            +FindingSeverity severity
+            +Optional~str~ allowed_if_attribute
         }
     }
 
