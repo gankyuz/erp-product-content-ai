@@ -46,6 +46,7 @@ from erp_product_content_ai.application.use_cases import (
     GenerateContentRun,
     NormalizeCatalog,
     PublishApproved,
+    PublishApprovedRun,
     ReviewContent,
 )
 from erp_product_content_ai.domain.catalog import CatalogRules, Product, RawProduct
@@ -66,10 +67,12 @@ from erp_product_content_ai.infrastructure.config import (
 )
 from erp_product_content_ai.infrastructure.odoo import (
     OdooConnection,
+    OdooProductSource,
     OdooPublisher,
     RemoteOdooRefusedError,
     ensure_local_odoo,
 )
+from erp_product_content_ai.infrastructure.persistence import SqliteContentRepository
 from erp_product_content_ai.infrastructure.runlog import JsonlRunLog
 from erp_product_content_ai.infrastructure.settings import MissingSettingError, Settings
 
@@ -91,6 +94,7 @@ Provider: TypeAlias = T | Callable[[Settings], T]
 """A port instance, or a factory that builds it from the settings."""
 
 DEFAULT_RUN_LOG_DIR = Path("data/runs")
+DEFAULT_REVIEW_DB = Path("data/review.db")
 
 
 @dataclass(frozen=True)
@@ -148,8 +152,10 @@ class App:
             blocked_terms=self.rules.blocked_terms,
         )
 
-    def publish_approved(self) -> PublishApproved:
-        return PublishApproved(repository=self.repository, publisher=self.publisher)
+    def publish_approved(self) -> PublishApprovedRun:
+        return PublishApproved(
+            repository=self.repository, publisher=self.publisher, products=self.product_source
+        ).run()
 
     def evaluate(self) -> EvaluateContent:
         return EvaluateContent()
@@ -285,6 +291,21 @@ class AppBuilder:
             run_log=_resolve(self.run_log, s),
             clock=_resolve(self.clock, s),
         )
+
+    def build_publishing(self) -> PublishApprovedRun:
+        """Only the ports publishing needs (``erp-content publish``): no generator or judge.
+
+        Defaults for what was not given: the Odoo product source (the SKUs to
+        look up) and the review queue in data/review.db.
+        """
+        s = self.settings
+        return PublishApproved(
+            repository=_resolve(
+                self.repository or SqliteContentRepository.at(DEFAULT_REVIEW_DB), s
+            ),
+            publisher=_resolve(self.publisher, s),
+            products=_resolve(self.product_source or OdooProductSource.from_settings, s),
+        ).run()
 
     def build_devtools(self) -> DevTools:
         return DevTools(settings=self.settings, rules=self.rules)

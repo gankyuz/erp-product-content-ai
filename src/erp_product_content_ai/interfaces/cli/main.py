@@ -27,7 +27,12 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--fake", action="store_true", help="use FakeGenerator (no LLM calls)")
 
     pub = sub.add_parser("publish", help="publish approved records to Odoo")
-    pub.add_argument("--no-dry-run", action="store_true", help="really write to Odoo (RN-07)")
+    pub.add_argument(
+        "--no-dry-run",
+        action="store_true",
+        help="really write to Odoo (RN-07); without it, only show what would change",
+    )
+    pub.add_argument("--sku", default=None, help="publish only this SKU")
 
     sub.add_parser("eval", help="run evaluation against evals/reference/")
 
@@ -49,7 +54,38 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "seed":
         return _seed(parser, args)
+    if args.command == "publish":
+        return _publish(parser, args)
     parser.exit(1, f"'{args.command}' not implemented yet — see docs/process/TASKS.md\n")
+
+
+def _publish(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    """RN-07: dry run unless --no-dry-run; the dry run prints the diff per field."""
+    try:
+        run = AppBuilder.from_env().build_publishing()
+    except MissingSettingError as exc:
+        parser.exit(2, f"erp-content publish: {exc}\n")
+    if args.sku:
+        run = run.only_sku(args.sku)
+    if args.no_dry_run:
+        run = run.for_real()
+    report = run.execute()
+    for result in report.results:
+        if not result.success:
+            print(f"FAILED {result.sku}/{result.channel.value}: {result.error}")
+            continue
+        label = "would write" if result.dry_run else "written"
+        changed = [f for f in result.after if result.before.get(f) != result.after[f]]
+        print(f"{label} {result.sku}/{result.channel.value}: {len(changed)} field(s) changed")
+        if result.dry_run:
+            for name in changed:
+                print(f"  {name}:")
+                print(f"    - {result.before.get(name)!r}")
+                print(f"    + {result.after[name]!r}")
+    for warning in report.warnings:
+        print(f"warning: {warning}")
+    print(report.summary())
+    return 1 if report.failed else 0
 
 
 def _seed(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
