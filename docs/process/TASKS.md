@@ -108,6 +108,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   - os atributos que liberam termos com prova (ex.: `dermatologically_tested`) não existem em `config/catalog.yaml`; até existirem, esses termos são sempre acusados;
   - a frase do Ministério da Saúde vira aviso para todo `infantil_nbcal`; exigir a frase como erro pede um atributo de tipo no catálogo (ex.: `nbcal_type`).
   - **falso positivo do juiz (achado em 2026-12-06, rodando um produto de ponta a ponta):** o juiz acusa o nome da loja ("Casa Aurora"), que o guia de estilo manda pôr no fim do `meta_title`. O prompt do juiz precisa saber que o nome da loja é permitido nas meta tags (nova versão do prompt, com um caso guarda na fixture).
+  - **ponto cego com números do nome (achado em 2026-12-06, SUP-0003):** a checagem de números aceita qualquer número que esteja no nome do produto. Quando a normalização descarta um atributo por contradição (ex.: "Peso líquido 150 g" × "Conteúdo líquido (g) 90 g"), o "150 g" do nome continua liberado e volta ao texto como fato, sem aviso. Proposta: número do nome que corresponde a um atributo descartado por contradição vira achado (warning), e o caso entra na fixture de alucinações.
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
