@@ -48,7 +48,7 @@ pytest
 Se algum falhar, a tarefa não está pronta. Relate a falha com a saída, não esconda.
 
 ## Docker na nuvem
-O daemon não inicia sozinho nas sessões na nuvem. Ligue com `sudo dockerd > /tmp/dockerd.log 2>&1 &` e espere `docker info` responder; depois `docker compose up -d`. O Odoo leva cerca de 1 minuto para instalar os módulos na primeira subida (procure "Modules loaded" em `docker compose logs odoo`).
+O daemon não inicia sozinho nas sessões na nuvem. Ligue com `sudo setsid nohup dockerd > /tmp/dockerd.log 2>&1 < /dev/null &` (o `setsid` desliga o serviço do terminal; sem ele, o Docker morre quando o comando que o iniciou termina ou é interrompido) e espere `docker info` responder; depois `docker compose up -d`. O Odoo leva cerca de 1 minuto para instalar os módulos na primeira subida (procure "Modules loaded" em `docker compose logs odoo`).
 
 ## Testes
 - Toda regra de negócio (`RN-xx` da SPEC) tem pelo menos um teste com o id no nome: `test_rn02_...`.
