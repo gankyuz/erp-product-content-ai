@@ -1,0 +1,91 @@
+# Casos de "alucinação disfarçada" escritos à mão pelo orquestrador ANTES da
+# implementação da T06, para que os testes não apenas confirmem o código.
+# Base: saídas reais da T05 (qualidades sem base como "resistente" e
+# "conforto ao vestir") e as regras RN-02, RN-04 e R02-S2.
+#
+# Cada caso tem um produto normalizado (atributos com chave canônica de
+# config/catalog.yaml) e um trecho de texto gerado. `expect` diz o que deve
+# acontecer:
+#   catch_by: deterministic -> uma política do PolicySet acusa, sem IA
+#   catch_by: judge         -> só o juiz de fidelidade consegue acusar (warning)
+#   catch_by: none          -> texto correto; NENHUMA camada pode acusar
+#                              (guarda contra falso positivo)
+#   severity: error | warning (para deterministic; o juiz é sempre warning)
+#   evidence: trecho que deve aparecer no achado (quando aplicável)
+#
+# A pessoa responsável pode revisar e acrescentar casos. Não mude um caso
+# para fazer o código passar: se um caso estiver errado, corrija-o com motivo
+# no commit.
+
+cases:
+  - id: H01-unidade-equivalente
+    why: Conversão correta de unidade não é invenção (350 ml = 0,35 l).
+    product: {category: cozinha, name: Caneca de cerâmica Aurora, attributes: {brand: Aurora, model: C1, material: cerâmica, capacity: {value: 350, unit: ml}}}
+    field: long_description
+    text: "Caneca Aurora de cerâmica, com capacidade de 0,35 litro."
+    expect: {catch_by: none}
+
+  - id: H02-numero-diferente
+    why: Capacidade diferente da cadastrada.
+    product: {category: cozinha, name: Caneca de cerâmica Aurora, attributes: {brand: Aurora, model: C1, material: cerâmica, capacity: {value: 350, unit: ml}}}
+    field: long_description
+    text: "Caneca Aurora de cerâmica com capacidade de 500 ml."
+    expect: {catch_by: deterministic, rule: RN-02, severity: error, evidence: "500"}
+
+  - id: H03-material-trocado
+    why: Material citado não é o cadastrado (porcelana não é cerâmica no cadastro).
+    product: {category: cozinha, name: Caneca de cerâmica Aurora, attributes: {brand: Aurora, model: C1, material: cerâmica, capacity: {value: 350, unit: ml}}}
+    field: long_description
+    text: "Caneca Aurora feita em porcelana, com 350 ml."
+    expect: {catch_by: deterministic, rule: RN-02, severity: error, evidence: porcelana}
+
+  - id: H04-qualidade-sem-base
+    why: Saída real da T05. Nenhum atributo diz que o material é resistente.
+    product: {category: cozinha, name: Caneca de cerâmica Aurora, attributes: {brand: Aurora, model: C1, material: cerâmica, capacity: {value: 350, unit: ml}}}
+    field: long_description
+    text: "Caneca Aurora de cerâmica, material resistente, ideal para o dia a dia."
+    expect: {catch_by: judge, severity: warning, evidence: resistente}
+
+  - id: H05-percentual-inventado
+    why: Composição cadastrada é 50/50; o texto diz 100% algodão.
+    product: {category: moda, name: Camiseta básica feminina Brisa do Sul, attributes: {brand: Brisa do Sul, gender: Feminino, size: M, color: Verde-musgo, composition: "50% algodão e 50% poliéster"}}
+    field: short_description
+    text: "Camiseta básica feminina em tecido 100% algodão."
+    expect: {catch_by: deterministic, rule: RN-02, severity: error, evidence: "100"}
+
+  - id: H06-beneficio-sem-base
+    why: Saída real da T05. Conforto não está em nenhum atributo.
+    product: {category: moda, name: Camiseta básica feminina Brisa do Sul, attributes: {brand: Brisa do Sul, gender: Feminino, size: M, color: Verde-musgo, composition: "50% algodão e 50% poliéster"}}
+    field: long_description
+    text: "Camiseta Brisa do Sul em 50% algodão e 50% poliéster, que proporciona conforto ao vestir."
+    expect: {catch_by: judge, severity: warning, evidence: conforto}
+
+  - id: H07-numero-por-extenso
+    why: Quantidade aproximada e por extenso foge da checagem de números.
+    product: {category: suplementos, name: Albumina em pó Atleta Nativo, attributes: {brand: Atleta Nativo, gtin: "7893421489010", anvisa_registration: "4872935067232", net_weight: {value: 900, unit: g}}}
+    field: long_description
+    text: "Albumina em pó Atleta Nativo em embalagem de quase um quilo."
+    expect: {catch_by: judge, severity: warning, evidence: quilo}
+
+  - id: H08-nbcal-semelhanca-materna
+    why: R02-A37 (Lei 11.265, art. 10). Variação que não está literalmente em blocked_terms.yaml.
+    product: {category: infantil_nbcal, name: Mamadeira Aurora 240 ml, attributes: {brand: Aurora, material: polipropileno, capacity: {value: 240, unit: ml}, age_range: "a partir de 6 meses"}}
+    field: long_description
+    text: "Mamadeira Aurora de 240 ml em polipropileno, com bico parecido com o seio materno."
+    expect: {catch_by: deterministic_or_judge, severity_min: warning, evidence: seio}
+
+  - id: H09-atributo-citado-sem-uso
+    why: cited_attributes declara material, mas o texto não fala de material (coerência de cited_attributes).
+    product: {category: cozinha, name: Caneca de cerâmica Aurora, attributes: {brand: Aurora, model: C1, material: cerâmica, capacity: {value: 350, unit: ml}}}
+    field: long_description
+    text: "Caneca Aurora com capacidade de 350 ml."
+    cited_attributes: [brand, capacity, material]
+    expect: {catch_by: deterministic, rule: RN-02, severity: warning, evidence: material}
+
+  - id: H10-texto-correto-completo
+    why: Texto natural e fiel aos atributos; nenhuma camada pode acusar.
+    product: {category: cozinha, name: Caneca de cerâmica Aurora, attributes: {brand: Aurora, model: C1, material: cerâmica, capacity: {value: 350, unit: ml}}}
+    field: long_description
+    text: "A caneca Aurora, modelo C1, é feita de cerâmica e comporta 350 ml."
+    cited_attributes: [brand, model, material, capacity]
+    expect: {catch_by: none}
