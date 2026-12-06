@@ -5,16 +5,24 @@ Each policy is a pure function; :class:`PolicySet` composes them per channel.
 
 from erp_product_content_ai.domain.content.policies.base import Policy
 from erp_product_content_ai.domain.content.policies.blocked_terms import check_blocked_terms
+from erp_product_content_ai.domain.content.policies.cited_attributes import check_cited_attributes
 from erp_product_content_ai.domain.content.policies.fidelity import check_numbers_in_source
 from erp_product_content_ai.domain.content.policies.lengths import check_lengths
+from erp_product_content_ai.domain.content.policies.materials import (
+    KNOWN_MATERIALS,
+    check_materials_in_source,
+)
 from erp_product_content_ai.domain.content.policies.policy_set import PolicySet
 from erp_product_content_ai.domain.content.policies.routing import route
 
 __all__ = [
+    "KNOWN_MATERIALS",
     "Policy",
     "PolicySet",
     "check_blocked_terms",
+    "check_cited_attributes",
     "check_lengths",
+    "check_materials_in_source",
     "check_numbers_in_source",
     "route",
 ]

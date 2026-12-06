@@ -22,8 +22,10 @@ from erp_product_content_ai.domain.content.draft import ContentDraft
 from erp_product_content_ai.domain.content.findings import ValidationReport
 from erp_product_content_ai.domain.content.policies.base import Policy
 from erp_product_content_ai.domain.content.policies.blocked_terms import check_blocked_terms
+from erp_product_content_ai.domain.content.policies.cited_attributes import check_cited_attributes
 from erp_product_content_ai.domain.content.policies.fidelity import check_numbers_in_source
 from erp_product_content_ai.domain.content.policies.lengths import check_lengths
+from erp_product_content_ai.domain.content.policies.materials import check_materials_in_source
 from erp_product_content_ai.domain.content.rules import BlockedTerms, ChannelRules
 from erp_product_content_ai.domain.shared import Channel, DomainError
 
@@ -58,8 +60,16 @@ class PolicySet:
         return self._with("blocked_terms", check_blocked_terms(blocked_terms))
 
     def with_number_fidelity(self) -> Self:
-        """RN-02 baseline: every number in the text exists in the source."""
+        """RN-02: every number and measure in the text exists in the source, in any unit."""
         return self._with("numbers_in_source", check_numbers_in_source)
+
+    def with_material_fidelity(self) -> Self:
+        """RN-02: every known material named in the text is in the product data."""
+        return self._with("materials_in_source", check_materials_in_source)
+
+    def with_cited_attributes(self) -> Self:
+        """RN-02: every cited attribute exists and is used in the text (warning)."""
+        return self._with("cited_attributes", check_cited_attributes)
 
     def check(self, product: Product, draft: ContentDraft) -> ValidationReport:
         """Run every policy and build the report."""
