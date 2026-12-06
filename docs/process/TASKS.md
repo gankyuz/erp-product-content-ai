@@ -107,6 +107,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Pendências:**
   - os atributos que liberam termos com prova (ex.: `dermatologically_tested`) não existem em `config/catalog.yaml`; até existirem, esses termos são sempre acusados;
   - a frase do Ministério da Saúde vira aviso para todo `infantil_nbcal`; exigir a frase como erro pede um atributo de tipo no catálogo (ex.: `nbcal_type`).
+  - **falso positivo do juiz (achado em 2026-12-06, rodando um produto de ponta a ponta):** o juiz acusa o nome da loja ("Casa Aurora"), que o guia de estilo manda pôr no fim do `meta_title`. O prompt do juiz precisa saber que o nome da loja é permitido nas meta tags (nova versão do prompt, com um caso guarda na fixture).
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
