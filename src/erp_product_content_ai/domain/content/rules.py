@@ -28,11 +28,21 @@ class MetaPolicy(BaseModel):
     description_min_words: int  # ASSUMPTION: catches degenerate text (R03-A27)
 
 
+class TitleFormat(BaseModel):
+    """Title format rules of a channel (R01, marketplace)."""
+
+    forbidden_chars: str  # each character is forbidden (R01-A11, A12): error
+    max_word_repeats: int  # articles, prepositions, conjunctions aside (R01-A11): error
+    no_all_caps: bool = False  # whole title in capitals (R01-A14, not verified): warning
+
+
 class ChannelLimits(BaseModel):
     title_max: int
     short_description_max: int
     long_description_max: int
     bullets_max: int
+    bullets_total_max: int | None = None  # characters of all bullets together (R01-A13)
+    title_format: TitleFormat | None = None  # None = no format rules for the title
     meta: MetaPolicy | None = None  # None = channel has no meta tags
 
 

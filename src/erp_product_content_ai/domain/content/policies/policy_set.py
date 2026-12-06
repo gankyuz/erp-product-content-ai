@@ -3,10 +3,17 @@
     policies = (
         PolicySet.for_channel(Channel.MARKETPLACE, channel_rules)
         .with_lengths()
+        .with_title_format()
         .with_blocked_terms(blocked_terms)
         .with_number_fidelity()
+        .with_material_fidelity()
+        .with_cited_attributes()
+        .with_nbcal()
     )
     report = policies.check(product, draft)
+
+``PolicySet.standard_for(channel, channel_rules, blocked_terms)`` is that full
+set: every policy, plus the title format where the channel has one.
 
 Immutable: every ``with_*`` returns a new set. ``check`` is the final operation
 and fails early when the set is empty or the draft is for another channel.
@@ -27,6 +34,7 @@ from erp_product_content_ai.domain.content.policies.fidelity import check_number
 from erp_product_content_ai.domain.content.policies.lengths import check_lengths
 from erp_product_content_ai.domain.content.policies.materials import check_materials_in_source
 from erp_product_content_ai.domain.content.policies.nbcal import check_nbcal
+from erp_product_content_ai.domain.content.policies.title_format import check_title_format
 from erp_product_content_ai.domain.content.rules import BlockedTerms, ChannelRules
 from erp_product_content_ai.domain.shared import Channel, DomainError
 
@@ -43,6 +51,23 @@ class PolicySet:
             raise DomainError(f"no channel rules for {channel.value!r}")
         return cls(channel=channel, channel_rules=channel_rules)
 
+    @classmethod
+    def standard_for(
+        cls, channel: Channel, channel_rules: ChannelRules, blocked_terms: BlockedTerms
+    ) -> Self:
+        """Every deterministic policy for ``channel`` (stage 4): RN-02, RN-03, RN-04
+        and R02-S2, with the title format only where the channel has one (R01)."""
+        policies = cls.for_channel(channel, channel_rules).with_lengths()
+        if channel_rules.channels[channel].title_format is not None:
+            policies = policies.with_title_format()
+        return (
+            policies.with_blocked_terms(blocked_terms)
+            .with_number_fidelity()
+            .with_material_fidelity()
+            .with_cited_attributes()
+            .with_nbcal()
+        )
+
     @property
     def names(self) -> tuple[str, ...]:
         return tuple(name for name, _ in self.policies)
@@ -55,6 +80,15 @@ class PolicySet:
     def with_lengths(self) -> Self:
         """RN-03: channel limits and meta tags."""
         return self._with("lengths", check_lengths(self.channel_rules))
+
+    def with_title_format(self) -> Self:
+        """RN-03: title format of the channel (R01); fails if the channel has none."""
+        fmt = self.channel_rules.channels[self.channel].title_format
+        if fmt is None:
+            raise DomainError(
+                f"channel {self.channel.value!r} has no title_format in the channel rules"
+            )
+        return self._with("title_format", check_title_format(fmt))
 
     def with_blocked_terms(self, blocked_terms: BlockedTerms) -> Self:
         """RN-04: blocked terms, by category."""
@@ -81,8 +115,9 @@ class PolicySet:
         """Run every policy and build the report."""
         if not self.policies:
             raise DomainError(
-                "empty PolicySet: add policies with with_lengths(), with_blocked_terms() "
-                "or with_number_fidelity() before check()"
+                "empty PolicySet: start from PolicySet.standard_for() or add policies "
+                "with with_lengths(), with_blocked_terms() or with_number_fidelity() "
+                "before check()"
             )
         if draft.channel != self.channel:
             raise DomainError(

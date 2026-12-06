@@ -27,6 +27,7 @@ from erp_product_content_ai.domain.content.rules import (
     ChannelRules,
     MetaPolicy,
     ReviewPolicy,
+    TitleFormat,
 )
 
 __all__ = [
@@ -45,6 +46,7 @@ __all__ = [
     "RejectionReason",
     "ReviewDecision",
     "ReviewPolicy",
+    "TitleFormat",
     "ValidationFinding",
     "ValidationReport",
 ]

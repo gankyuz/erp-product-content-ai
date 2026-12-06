@@ -32,6 +32,15 @@ def check_lengths(cfg: ChannelRules) -> Policy:
         ]:
             if size > hi:
                 out.append(_finding(field, f"{field} has {size}, max {hi} for {c.channel}"))
+        total = sum(len(b) for b in c.bullets)
+        if lim.bullets_total_max is not None and total > lim.bullets_total_max:
+            out.append(
+                _finding(
+                    "bullets",
+                    f"bullets have {total} characters together, max {lim.bullets_total_max} "
+                    f"for {c.channel}",
+                )
+            )
 
         meta = lim.meta
         if meta is None:
