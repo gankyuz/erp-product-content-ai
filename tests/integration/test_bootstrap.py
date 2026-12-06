@@ -10,7 +10,7 @@ from erp_product_content_ai.application import ProductQuery
 from erp_product_content_ai.bootstrap import AppBuilder, MissingSettingError, Settings
 from erp_product_content_ai.domain.shared import Channel
 from erp_product_content_ai.infrastructure.clock import SystemClock
-from erp_product_content_ai.infrastructure.groq import GroqContentGenerator
+from erp_product_content_ai.infrastructure.groq import GroqContentGenerator, GroqFidelityJudge
 from erp_product_content_ai.infrastructure.odoo import OdooProductSource, OdooPublisher
 from erp_product_content_ai.infrastructure.persistence import SqliteContentRepository
 from erp_product_content_ai.infrastructure.runlog import JsonlRunLog
@@ -91,6 +91,27 @@ def test_from_env_builds_the_real_adapters_from_factories(tmp_path: Path) -> Non
     assert isinstance(app.publisher, OdooPublisher)
     assert isinstance(app.run_log, JsonlRunLog)
     assert isinstance(app.clock, SystemClock)
+
+
+def test_with_judge_builds_the_groq_judge_from_llm_judge_model(tmp_path: Path) -> None:
+    builder = (
+        _from_env(tmp_path, {**ODOO_ENV, "LLM_JUDGE_MODEL": "juiz-do-ambiente"})
+        .with_product_source(InMemoryProductSource())
+        .with_generator(FakeGenerator())
+        .with_judge(GroqFidelityJudge.from_settings)
+        .with_repository(SqliteContentRepository.at(tmp_path / "review.db"))
+    )
+    app = builder.build()
+    assert isinstance(app.judge, GroqFidelityJudge)
+    assert app.judge.model == "juiz-do-ambiente"
+
+    without_model = _from_env(tmp_path, ODOO_ENV).with_judge(GroqFidelityJudge.from_settings)
+    without_model = without_model.with_product_source(InMemoryProductSource())
+    without_model = without_model.with_generator(FakeGenerator()).with_repository(
+        SqliteContentRepository.at(tmp_path / "review.db")
+    )
+    with pytest.raises(MissingSettingError, match="LLM_JUDGE_MODEL"):
+        without_model.build()
 
 
 def test_factory_without_its_settings_fails_on_build(tmp_path: Path) -> None:
