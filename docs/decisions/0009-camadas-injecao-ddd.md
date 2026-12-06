@@ -153,6 +153,7 @@ Regras que passam a morar no agregado:
 - `rejected()` exige motivo (RN-08);
 - `published()` só a partir de `AUTO_APPROVED`, `APPROVED` ou `EDITED` (RN-07);
 - qualquer transição inválida levanta `DomainError`.
+- `approved()`, `edited()` e `rejected()` aceitam um `ReviewStamp` opcional (revisor, data da decisão e `review_seconds`, ADR 0005), guardado no campo `review`; item ainda sem decisão humana não tem `review`. Acrescentado na T08 (2026-12-06).
 
 ### 5. Portas (em `application/ports.py`)
 

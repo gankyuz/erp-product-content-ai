@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -12,6 +13,7 @@ from erp_product_content_ai.domain.content import (
     ContentState,
     InvalidEditError,
     RejectionReason,
+    ReviewStamp,
 )
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel, DomainError
@@ -294,3 +296,54 @@ def test_item_is_frozen() -> None:
     item = a_content_item().build()
     with pytest.raises(ValidationError):
         item.state = S.PUBLISHED  # type: ignore[misc]
+
+
+# --- review metadata (ADR 0005; added in T08) ---------------------------------
+
+STAMP = ReviewStamp(
+    reviewer="ana", decided_at=datetime(2026, 12, 6, 10, 0, tzinfo=UTC), review_seconds=42.5
+)
+
+REVIEW_TRANSITIONS: dict[str, Callable[[ContentItem], ContentItem]] = {
+    "approved": lambda i: i.approved(stamp=STAMP),
+    "edited": lambda i: i.edited(
+        a_draft().for_product(i.product).build(), policies_for(i.channel), stamp=STAMP
+    ),
+    "rejected": lambda i: i.rejected(RejectionReason.WRONG_TONE, stamp=STAMP),
+}
+
+
+@pytest.mark.parametrize("name", list(REVIEW_TRANSITIONS))
+def test_review_decision_records_reviewer_time_and_seconds(name: str) -> None:
+    item = REVIEW_TRANSITIONS[name](a_content_item().in_state(S.PENDING_REVIEW).build())
+    assert item.review == STAMP
+
+
+def test_review_stamp_is_kept_after_publication() -> None:
+    approved = a_content_item().in_state(S.PENDING_REVIEW).build().approved(stamp=STAMP)
+    assert approved.published(_published_result(approved)).review == STAMP
+
+
+def test_review_stamp_is_optional() -> None:
+    assert a_content_item().in_state(S.APPROVED).build().review is None
+
+
+@pytest.mark.parametrize("state", [S.GENERATED, S.VALIDATED, S.AUTO_APPROVED, S.PENDING_REVIEW])
+def test_item_without_a_decision_cannot_carry_a_review_stamp(state: ContentState) -> None:
+    item = _item_in(state)
+    with pytest.raises(ValidationError, match="has no review decision yet"):
+        ContentItem.model_validate({**item.model_dump(), "review": STAMP.model_dump()})
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"reviewer": "  "},
+        {"review_seconds": -1.0},
+        {"decided_at": datetime(2026, 12, 6, 10, 0)},
+    ],
+    ids=["blank-reviewer", "negative-seconds", "naive-time"],
+)
+def test_review_stamp_refuses_incoherent_values(change: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        ReviewStamp.model_validate({**STAMP.model_dump(), **change})
