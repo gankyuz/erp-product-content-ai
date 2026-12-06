@@ -1,4 +1,4 @@
-"""Schema of the model's answer, sent as ``response_format`` (R07-A6, A7).
+"""Schemas of the models' answers, sent as ``response_format`` (R07-A6, A7).
 
 Only what the model writes: no metadata, no defaults, no extra keys, so the JSON
 Schema in strict mode requires every field. Lengths are not in the schema; they
@@ -7,7 +7,7 @@ are checked by the deterministic policies (RN-03, R07-A7).
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -52,3 +52,57 @@ class DraftAnswer(BaseModel):
             keywords=list(draft.keywords),
             cited_attributes=list(draft.cited_attributes),
         )
+
+
+# --- fidelity judge (T06) ------------------------------------------------------------
+
+JUDGE_SCHEMA_NAME = "unsupported_claims"
+
+DraftField = Literal[
+    "title", "short_description", "long_description", "bullets", "meta_title", "meta_description"
+]
+
+
+class UnsupportedClaim(BaseModel):
+    """One claim of the text that has no basis in the product data."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    field: DraftField
+    excerpt: str  # copied from the text: the evidence of the finding
+    reason: str
+
+
+class JudgeAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    claims: list[UnsupportedClaim]
+
+    @classmethod
+    def response_format(cls) -> dict[str, Any]:
+        return {
+            "type": "json_schema",
+            "json_schema": {
+                "name": JUDGE_SCHEMA_NAME,
+                "strict": True,
+                "schema": inline_refs(cls.model_json_schema()),
+            },
+        }
+
+
+def inline_refs(schema: dict[str, Any]) -> dict[str, Any]:
+    """The schema with every ``$ref`` to ``$defs`` replaced by the definition, so a
+    nested model is sent as one self-contained object."""
+    defs = schema.get("$defs", {})
+
+    def resolve(node: Any) -> Any:
+        if isinstance(node, dict):
+            if "$ref" in node:
+                return resolve(defs[node["$ref"].rsplit("/", 1)[-1]])
+            return {k: resolve(v) for k, v in node.items() if k != "$defs"}
+        if isinstance(node, list):
+            return [resolve(v) for v in node]
+        return node
+
+    resolved: dict[str, Any] = resolve(schema)
+    return resolved

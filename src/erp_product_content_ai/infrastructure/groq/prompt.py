@@ -18,13 +18,14 @@ from string import Template
 
 from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.content import ChannelLimits, ChannelRules, ValidationFinding
+from erp_product_content_ai.domain.content.policies import NBCAL_CATEGORIES
 from erp_product_content_ai.domain.shared import Channel
 
 PROMPT_VERSION = "v1"
 
 # R02-S2 (A27 to A29, A37): no promotional text, technical description only.
-# The Ministry of Health sentence of art. 5 (A28) is a validation rule (T06).
-NO_PROMOTION_CATEGORIES = frozenset({"infantil_nbcal"})
+# The Ministry of Health sentence of art. 5 (A28) is checked by the nbcal policy.
+NO_PROMOTION_CATEGORIES = NBCAL_CATEGORIES
 
 
 @dataclass(frozen=True)

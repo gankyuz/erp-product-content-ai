@@ -79,8 +79,12 @@ class ModelCall:
     model: str
     prompt_version: str
     input_tokens: int
-    output_tokens: int
+    output_tokens: int  # includes the reasoning tokens
     latency_seconds: float
+    # What the provider returned, None when it did not say (ADR 0002, R07-A13, A32).
+    reasoning_tokens: int | None = None
+    cached_tokens: int | None = None
+    system_fingerprint: str | None = None
     errors: int = 0  # validation result after the call
     warnings: int = 0
     estimated_cost: float | None = None  # None until prices are known

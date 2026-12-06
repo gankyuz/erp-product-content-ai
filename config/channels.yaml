@@ -37,6 +37,20 @@ channels:
     # Magalu 5000 (R01-A21), Mercado Livre 50000 (R01-A4, alta).
     long_description_max: 1500
     bullets_max: 5                # Amazon: 3 a 5 tópicos (R01-A13)
+    # Amazon: ~1.000 caracteres somando todos os tópicos (R01-A13, não conferido;
+    # o mesmo número dito por funcionário da Amazon para Handmade, R01-A15).
+    bullets_total_max: 1000
+    # Formato do título (R01, proposta de validação de formato; T06).
+    title_format:
+      # Amazon: ! $ ? _ { } ^ ¬ ¦ vedados no título (R01-A11, A12, conferido na
+      # fonte). Exceção da marca não aplicada: o título gerado não precisa deles.
+      forbidden_chars: "!$?_{}^¬¦"
+      # Amazon: a mesma palavra no máximo 2 vezes, exceto preposições, artigos e
+      # conjunções (R01-A11, conferido na fonte).
+      max_word_repeats: 2
+      # Título todo em maiúsculas: só guias antigos da Amazon (R01-A14, não
+      # conferido), por isso warning.
+      no_all_caps: true
     # Sem meta tags: o vendedor não controla o HTML do marketplace (R01, R03).
 
   email:

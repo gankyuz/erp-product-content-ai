@@ -111,14 +111,9 @@ def _rules() -> tuple[ChannelRules, BlockedTerms]:
 
 
 def policies_for(channel: Channel) -> PolicySet:
-    """The deterministic policies with the real rules of config/."""
+    """The standard deterministic policies of ``channel`` with the real rules of config/."""
     channel_rules, blocked_terms = _rules()
-    return (
-        PolicySet.for_channel(channel, channel_rules)
-        .with_lengths()
-        .with_blocked_terms(blocked_terms)
-        .with_number_fidelity()
-    )
+    return PolicySet.standard_for(channel, channel_rules, blocked_terms)
 
 
 def review_policy() -> ReviewPolicy:

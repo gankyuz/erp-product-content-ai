@@ -1,48 +1,37 @@
-"""RN-02 — fidelity to source attributes.
+"""RN-02 — every number and measure in the text exists in the source attributes.
 
-Implemented: numbers in the text must exist in the source (baseline).
-To do in T06: materials/units, cited_attributes consistency, LLM fidelity judge
-(warning level, ADR 0006).
+A measure written in another unit is the same measure (``0,35 litro`` for a
+capacity of 350 ml, R01/RN-02); a measure that matches no source measure of
+its kind, or a number that is in no attribute nor in the product name, is an
+error. Numbers written as words ("quase um quilo") are left to the fidelity
+judge (``FidelityJudge``, warning level, ADR 0006).
+
+Materials are checked in ``materials.py`` and the ``cited_attributes`` in
+``cited_attributes.py``.
 """
 
 from __future__ import annotations
 
-import re
-
 from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.content.draft import ContentDraft
 from erp_product_content_ai.domain.content.findings import FindingSeverity, ValidationFinding
-
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
-
-
-def _to_float(token: str) -> float:
-    return float(token.replace(",", "."))
+from erp_product_content_ai.domain.content.policies.quantities import SourceQuantities, quantities
 
 
 def check_numbers_in_source(p: Product, c: ContentDraft) -> list[ValidationFinding]:
-    """RN-02 baseline: every number in the text must exist in the source data.
+    """RN-02: numbers and measures of the text, in any unit, exist in the source.
 
-    Known gaps (T06): unit conversions written by the model ("1,2 m" vs 120 cm),
-    numbers written as words, prices/installments.
+    Known gaps: numbers written as words, prices and installments (the judge's).
     """
-    allowed: set[float] = set()
-    for a in p.attributes:
-        for tok in _NUMBER.findall(str(a.value)):
-            allowed.add(_to_float(tok))
-    for tok in _NUMBER.findall(p.name):
-        allowed.add(_to_float(tok))
-
-    out: list[ValidationFinding] = []
-    for tok in sorted(set(_NUMBER.findall(c.all_text()))):
-        if _to_float(tok) not in allowed:
-            out.append(
-                ValidationFinding(
-                    rule="RN-02",
-                    check="numbers_in_source",
-                    severity=FindingSeverity.ERROR,
-                    message="number not present in source attributes",
-                    evidence=tok,
-                )
-            )
-    return out
+    source = SourceQuantities.of(p)
+    invented = {q.text for q in quantities(c.all_text()) if not source.allows(q)}
+    return [
+        ValidationFinding(
+            rule="RN-02",
+            check="numbers_in_source",
+            severity=FindingSeverity.ERROR,
+            message="number or measure not present in source attributes, in any unit",
+            evidence=text,
+        )
+        for text in sorted(invented)
+    ]
