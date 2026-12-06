@@ -54,6 +54,11 @@ WRITABLE: dict[str, set[str]] = {
         "description_sale",
         "attribute_line_ids",
         "default_code",
+        # website_sale (R04-A18, A22): the fields the publisher writes (T09)
+        "description_ecommerce",
+        "website_description",
+        "website_meta_title",
+        "website_meta_description",
     },
     "product.product": {"default_code"},
     "res.config.settings": {"group_product_variant"},
@@ -65,6 +70,7 @@ MANY2ONE = {
     "product_tmpl_id": "product.template",
     "product_attribute_value_id": "product.attribute.value",
     "attribute_line_id": "product.template.attribute.line",
+    "default_lang_id": "res.lang",
 }
 DEFAULTS: dict[str, Any] = {"active": True, "price_extra": 0.0}
 ACTIVE_MODELS = {"product.product", "product.template"}
@@ -81,8 +87,12 @@ class FakeOdoo:
         self.tables: dict[str, dict[int, Row]] = {model: {} for model in WRITABLE}
         self.tables["product.template.attribute.line"] = {}
         self.tables["product.template.attribute.value"] = {}
+        # Read-only here: the website and its default language (T09, R04-A24).
+        self.tables["res.lang"] = {1: {"code": "en_US", "name": "English (US)"}}
+        self.tables["website"] = {1: {"name": "My Website", "default_lang_id": 1}}
         self._ids = count(1)
         self.calls: list[tuple[str, str]] = []
+        self.requests: list[tuple[str, str, list[Any], dict[str, Any]]] = []
         self.urls: list[str] = []
         self.crash_when: Callable[[str, str], bool] | None = None
         self.variants_enabled = False
@@ -133,6 +143,7 @@ class FakeOdoo:
 
     def execute(self, model: str, method: str, args: list[Any], kwargs: dict[str, Any]) -> Any:
         self.calls.append((model, method))
+        self.requests.append((model, method, args, kwargs))
         if self.crash_when and self.crash_when(model, method):
             raise SimulatedCrash(f"simulated crash on {model}.{method}")
         active_test = (kwargs.get("context") or {}).get("active_test", True)
