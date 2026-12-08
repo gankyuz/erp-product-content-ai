@@ -363,6 +363,9 @@ class _NotConfigured:
     def pending(self) -> list[ContentItem]:
         raise self._fail()
 
+    def publishable(self, channel: Channel) -> list[ContentItem]:
+        raise self._fail()
+
     def publish(self, item: ContentItem, *, dry_run: bool = True) -> PublishResult:
         raise self._fail()
 

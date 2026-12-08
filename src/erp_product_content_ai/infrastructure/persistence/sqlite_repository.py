@@ -6,8 +6,8 @@ JSON of the aggregate, and read back through its validation, so a row that
 breaks a rule of the aggregate fails on read instead of entering the queue.
 ``state`` is also a column, to find the queue without reading every item.
 
-Order: ``pending()`` returns the items in the order they first arrived
-(``id``); saving an item again keeps its place.
+Order: ``pending()`` and ``publishable(channel)`` return the items in the
+order they first arrived (``id``); saving an item again keeps its place.
 
 Schema migrations: ``PRAGMA user_version`` holds the schema version; each
 entry of ``MIGRATIONS`` takes the database one version up, in a transaction.
@@ -24,7 +24,7 @@ from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
-from erp_product_content_ai.domain.content import ContentItem, ContentState
+from erp_product_content_ai.domain.content import PUBLISHABLE, ContentItem, ContentState
 from erp_product_content_ai.domain.shared import Channel, Sku
 
 MIGRATIONS: tuple[str, ...] = (
@@ -41,6 +41,7 @@ MIGRATIONS: tuple[str, ...] = (
         UNIQUE (sku, channel)
     );
     CREATE INDEX content_items_by_state ON content_items (state, id);
+    CREATE INDEX content_items_by_channel ON content_items (channel, state, id);
     """,
 )
 SCHEMA_VERSION = len(MIGRATIONS)
@@ -89,6 +90,17 @@ class SqliteContentRepository:
             rows = db.execute(
                 "SELECT item FROM content_items WHERE state = ? ORDER BY id",
                 (ContentState.PENDING_REVIEW.value,),
+            ).fetchall()
+        return [ContentItem.model_validate_json(row[0]) for row in rows]
+
+    def publishable(self, channel: Channel) -> list[ContentItem]:
+        states = sorted(s.value for s in PUBLISHABLE)
+        marks = ", ".join("?" for _ in states)
+        with self._connect() as db:
+            rows = db.execute(
+                f"SELECT item FROM content_items WHERE channel = ? AND state IN ({marks}) "
+                "ORDER BY id",
+                (channel.value, *states),
             ).fetchall()
         return [ContentItem.model_validate_json(row[0]) for row in rows]
 

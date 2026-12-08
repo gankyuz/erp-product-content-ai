@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from erp_product_content_ai.application import ContentRepository
 from erp_product_content_ai.domain.content import (
     ContentItem,
     ContentState,
@@ -22,6 +23,7 @@ from erp_product_content_ai.infrastructure.persistence.sqlite_repository import 
     NewerSchemaError,
 )
 from tests.builders import a_content_item, a_draft, a_product, policies_for
+from tests.fakes import InMemoryContentRepository
 
 S = ContentState
 STAMP = ReviewStamp(
@@ -77,7 +79,8 @@ def test_same_sku_on_two_channels_are_two_items(repo: SqliteContentRepository) -
     assert repo.get("A-1", Channel.EMAIL) == email
 
 
-def test_pending_lists_only_the_queue_in_arrival_order(repo: SqliteContentRepository) -> None:
+def test_pending_lists_only_the_queue_in_arrival_order(any_repo: ContentRepository) -> None:
+    repo = any_repo
     first, second, third = _pending("C-3"), _pending("A-1"), _pending("B-2")
     for item in (first, a_content_item().in_state(S.AUTO_APPROVED).build(), second, third):
         repo.save(item)
@@ -162,3 +165,35 @@ def test_failed_operation_leaves_nothing_behind(repo: SqliteContentRepository) -
 def closing_db(path: Path) -> closing[sqlite3.Connection]:
     """An autocommit connection, closed at the end of the ``with`` block."""
     return closing(sqlite3.connect(path, isolation_level=None))
+
+
+# --- publishable (RN-07) --------------------------------------------------------
+
+
+@pytest.fixture(params=["sqlite", "in-memory"])
+def any_repo(request: pytest.FixtureRequest, tmp_path: Path) -> ContentRepository:
+    """The real adapter and the fake of tests/fakes honour the same port."""
+    if request.param == "sqlite":
+        return SqliteContentRepository.at(tmp_path / "review.db")
+    return InMemoryContentRepository()
+
+
+def test_rn07_publishable_lists_approved_edited_and_auto_approved_of_the_channel(
+    any_repo: ContentRepository,
+) -> None:
+    repo = any_repo
+    human = {S.PENDING_REVIEW, S.APPROVED, S.EDITED, S.REJECTED}  # priced to need review
+    for state in ContentState:
+        product = a_product().with_sku(f"S-{state.value}")
+        product = product.priced_at(999.0) if state in human else product
+        builder = a_content_item().in_state(state).for_product(product.build())
+        repo.save(builder.build())
+        repo.save(builder.on_channel(Channel.EMAIL).build())
+    site = repo.publishable(Channel.SITE)
+    assert [(i.sku, i.state) for i in site] == [
+        ("S-auto_approved", S.AUTO_APPROVED),
+        ("S-approved", S.APPROVED),
+        ("S-edited", S.EDITED),
+    ]
+    assert {i.channel for i in repo.publishable(Channel.EMAIL)} == {Channel.EMAIL}
+    assert repo.publishable(Channel.MARKETPLACE) == []
