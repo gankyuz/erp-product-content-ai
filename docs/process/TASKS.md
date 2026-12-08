@@ -126,11 +126,15 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Depende de:** T01, ADR 0005
 - **Aceite:** aprovar, editar e rejeitar com motivo obrigatório; atalhos de teclado; carrega só o próximo item; mede `review_seconds`; lê e grava `ContentItem` pelo `SqliteContentRepository` (porta `ContentRepository`); usa as transições `approved()`, `edited()` (com revalidação) e `rejected()`; grava em SQLite; testes com o `TestClient` do FastAPI.
 
-### T09 — Publicação · `em andamento`
+### T09 — Publicação · `revisão humana` (obrigatória antes do primeiro `--no-dry-run`)
 - **Arquivos:** `infrastructure/odoo/publisher.py` (`OdooPublisher`), `application/use_cases/publish_approved.py`, `domain/publishing/fields.py`, `tests/integration/odoo/test_publisher.py`, `tests/unit/application/test_publish_approved.py`
 - **Depende de:** T03, R04
 - **Aceite:** testes `test_rn07_*`: dry-run por padrão, recusa itens não aprovados, grava auditoria antes/depois; escreve só nos campos do ADR 0004 e nunca em `description_sale`.
 - **Revisão humana:** obrigatória antes do primeiro `--no-dry-run`.
+- **Entregue:** `OdooPublisher` (só os 4 campos do ADR 0004; recusa `description_sale` e qualquer outro campo; HTML escapado; lê antes e devolve o diff; dry-run por padrão; auditoria em `data/runs/audit.jsonl`), caso de uso `PublishApproved` e comando `erp-content publish` (`--no-dry-run`, `--sku`). E2E real em 2 produtos (um de moda), com leitura de volta e restauração dos valores originais.
+- **Decisões:** um texto por modelo de produto (moda): publica pela variante de menor SKU e recusa texto que cite cor ou tamanho da variante, porque a página é compartilhada; marketplace e e-mail não têm campo no ERP e são ignorados com aviso.
+- **Para decidir (humano):** o publisher grava no idioma padrão do site; no banco de desenvolvimento é `en_US` (o `pt_BR` não está instalado), o que diverge do ADR 0004. Proposta: instalar o `pt_BR` no Odoo de desenvolvimento e torná-lo o idioma do site.
+- **Pendente:** o comando real depende do `SqliteContentRepository` (T08); o método `publishable(channel)` na porta `ContentRepository` vem com a T08, e o caso de uso será ajustado para usá-lo.
 
 ### T10 — Dataset de referência e avaliação · `aberto`
 - **Arquivos:** `evals/reference/*.jsonl`, `application/use_cases/evaluate.py`, `tests/unit/application/test_evaluate.py`

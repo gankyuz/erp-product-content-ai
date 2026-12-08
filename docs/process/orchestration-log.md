@@ -142,3 +142,10 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Resultado: os 10 casos bateram na camada esperada; o juiz real (`gpt-oss-120b`, esforço medium) acertou os 6 casos que roda, em duas execuções, sem precisar de nova versão do prompt. A fixture não foi alterada (conferido no diff).
 - Revisão do orquestrador: gates e os 6 testes reais do juiz refeitos; checagem de falso positivo no catálogo inteiro (2.181 rascunhos fiéis): nenhum achado indevido das políticas novas. Dois "achados" pareciam falso positivo e eram limitações do gerador falso (sem limite de tópicos; meta description cortada no meio de "20 cm", virando "2") — a política estava certa.
 - Lição: casos escritos antes, por quem não implementa, mais os guardas contra falso positivo, dão confiança de que o juiz acusa o que deve e só isso.
+
+### 2026-12-06 a 12-08 — T09 (publicação), e T08 e T16 interrompidas por limite de uso
+- T09: subagente em worktree, 3 commits. Revisão do orquestrador: gates e os 11 testes `-m odoo` refeitos (o e2e publica de verdade em 2 produtos, lê de volta e restaura); teste explícito de que `description_sale` nunca é escrita. Merge em `main`.
+- `main` ficou com 3 testes falhando de propósito: os casos H11 e H12, escritos à mão pelo orquestrador antes da implementação da T16 (e a contagem de casos). Passam quando a T16 entrar.
+- T08 e T16: os dois subagentes pararam no meio pelo limite de 5 horas de uso da API. O trabalho ficou salvo nas worktrees; os agentes foram retomados de onde pararam quando o limite renovou, sem recomeçar.
+- Coordenação: a T09 precisou de um método para listar itens publicáveis que a porta não tinha; o orquestrador repassou o pedido à T08 (dona do repositório) em vez de deixar a T09 mudar a porta.
+- Bloqueio de ambiente: o proxy da sessão não permite alterar configurações do repositório no GitHub (descrição e tópicos do "About"); a pessoa responsável aplica pela interface.
