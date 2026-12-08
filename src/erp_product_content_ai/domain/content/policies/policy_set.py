@@ -107,8 +107,9 @@ class PolicySet:
         return self._with("cited_attributes", check_cited_attributes)
 
     def with_nbcal(self) -> Self:
-        """R02-S2: infantil_nbcal without promotion nor similarity with breastfeeding,
-        and a reminder to check the Ministry of Health notice (warnings)."""
+        """R02-S2: infantil_nbcal without promotion (error) nor similarity with
+        breastfeeding (warning), and a reminder to check the Ministry of Health
+        notice (warning)."""
         return self._with("nbcal", check_nbcal)
 
     def check(self, product: Product, draft: ContentDraft) -> ValidationReport:

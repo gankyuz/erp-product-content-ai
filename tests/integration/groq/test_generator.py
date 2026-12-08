@@ -36,6 +36,7 @@ from erp_product_content_ai.infrastructure.groq import (
     RateLimitedError,
     TransientProviderError,
 )
+from erp_product_content_ai.infrastructure.groq.prompt import PromptTemplates
 from tests.builders import a_draft, a_product
 
 MODEL = "openai/gpt-oss-120b"
@@ -258,6 +259,27 @@ def test_infantil_nbcal_asks_for_technical_description_without_promotion(
     assert "infantil_nbcal" not in messages(fake)[-1]["content"]
 
 
+def test_v2_forbids_safety_compliance_and_use_claims_without_an_attribute(
+    channels: ChannelRules,
+) -> None:
+    """T16: the claims the policies refuse in sensitive categories (R02-P3) are
+    forbidden in the instructions, with the categories read from the config."""
+    fake = FakeCompletions()
+    generator(fake, channels).generate(a_product().build(), Channel.SITE)
+    system = messages(fake)[0]["content"]
+    for claim in ('"uso seguro"', '"atende às normas"', '"ideal para"', '"indicado para"'):
+        assert claim in system, claim
+    for category in channels.review.sensitive_categories:
+        assert f"`{category}`" in system
+    assert "$" not in system  # every placeholder filled
+
+
+def test_v1_stays_in_the_repository_as_history(channels: ChannelRules) -> None:
+    v1 = PromptTemplates.load("v1")
+    assert v1.version == "v1"
+    assert '"atende às normas"' not in v1.system_message("brand: X", channels)
+
+
 # --- parameters --------------------------------------------------------------------
 
 
@@ -325,7 +347,7 @@ def test_answer_becomes_a_draft_with_model_prompt_version_and_usage(
     assert draft.meta_title == ANSWER["meta_title"]
     assert draft.cited_attributes == ANSWER["cited_attributes"]
     assert draft.model == MODEL
-    assert draft.prompt_version == PROMPT_VERSION == "v1"
+    assert draft.prompt_version == PROMPT_VERSION == "v2"
     assert draft.generated_at == NOW
     assert (draft.input_tokens, draft.output_tokens) == (1500, 400)
 
@@ -337,7 +359,7 @@ def test_answer_becomes_a_draft_with_model_prompt_version_and_usage(
     assert call.reasoning_tokens == 120
     assert call.cached_tokens is None  # not in this answer
     assert call.system_fingerprint == "fp_test"
-    assert call.prompt_version == "v1"
+    assert call.prompt_version == "v2"
 
 
 def test_null_meta_tags_become_empty_on_channels_without_them(channels: ChannelRules) -> None:

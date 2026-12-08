@@ -21,7 +21,9 @@ from erp_product_content_ai.domain.content import ChannelLimits, ChannelRules, V
 from erp_product_content_ai.domain.content.policies import NBCAL_CATEGORIES
 from erp_product_content_ai.domain.shared import Channel
 
-PROMPT_VERSION = "v1"
+# v2 (T16): explicit ban on safety, compliance, indicated-use and recommendation
+# claims without an attribute. v1 stays in prompts/ as history.
+PROMPT_VERSION = "v2"
 
 # R02-S2 (A27 to A29, A37): no promotional text, technical description only.
 # The Ministry of Health sentence of art. 5 (A28) is checked by the nbcal policy.
@@ -51,7 +53,11 @@ class PromptTemplates:
 
     def system_message(self, brand_style: str, channel_rules: ChannelRules) -> str:
         return self.system.substitute(
-            brand_style=brand_style, channel_rules=render_channel_rules(channel_rules)
+            brand_style=brand_style,
+            channel_rules=render_channel_rules(channel_rules),
+            sensitive_categories=", ".join(
+                f"`{c}`" for c in channel_rules.review.sensitive_categories
+            ),
         )
 
     def user_message(self, product: Product, channel: Channel) -> str:

@@ -4,6 +4,10 @@ At most 3 products (Free plan: 8,000 tokens per minute per model, ADR 0002), eac
 generated once and, if the deterministic policies find errors, repaired once
 (RN-09). Uses ``openai/gpt-oss-120b`` whatever ``LLM_MODEL`` says. The drafts,
 token counts and policy results are printed for the human review of T05.
+
+T16 adds one more call: a single ``infantil_nbcal`` draft with prompt v2, checked
+by the standard ``PolicySet`` of the channel, without repair. Run it alone with
+``-k nbcal_v2``.
 """
 
 from __future__ import annotations
@@ -18,7 +22,9 @@ import pytest
 from erp_product_content_ai.bootstrap import AppBuilder
 from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.content import ContentDraft, ValidationReport
+from erp_product_content_ai.domain.content.policies import PolicySet
 from erp_product_content_ai.domain.shared import Channel
+from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_channel_rules
 from erp_product_content_ai.infrastructure.groq import GroqContentGenerator, RateLimitedError
 from tests.builders import a_product, policies_for
 
@@ -114,3 +120,49 @@ def test_real_draft_passes_the_channel_policies(
     assert draft.model == MODEL
     assert draft.input_tokens > 0 and draft.output_tokens > 0
     assert report.passed, report.errors
+
+
+# NBC-0014 of the end-to-end runs of 2026-12-06 (cases H11 and H12).
+NBCAL_BOTTLE = (
+    a_product()
+    .with_sku("NBC-0014")
+    .named("Mamadeira de polipropileno 150 ml Ninar Baby")
+    .in_category("infantil_nbcal")
+    .without_attributes()
+    .with_attribute("brand", "Ninar Baby")
+    .with_attribute("material", "polipropileno")
+    .with_attribute("capacity", 150, "ml")
+    .build()
+)
+
+
+def test_nbcal_v2_draft_has_no_safety_claim_nor_promotion(
+    generator: GroqContentGenerator,
+) -> None:
+    """T16: prompt v2 forbids safety, compliance and use claims (R02-P3) and keeps
+    the no-promotion rule of infantil_nbcal (R02-S2). One call, no repair."""
+    assert generator.prompt_version == "v2"
+    if generator.calls:
+        time.sleep(PAUSE_SECONDS)
+    channel = Channel.SITE
+    policies = PolicySet.standard_for(channel, load_channel_rules(), load_blocked_terms())
+    draft = _with_rate_limit(lambda: generator.generate(NBCAL_BOTTLE, channel))
+    report = policies.check(NBCAL_BOTTLE, draft)
+    print(  # noqa: T201 - the T16 report reads this output
+        json.dumps(
+            {
+                "sku": NBCAL_BOTTLE.sku,
+                "prompt_version": draft.prompt_version,
+                "draft": draft.model_dump(mode="json", exclude={"generated_at"}),
+                "findings": [
+                    {"check": f.check, "severity": f.severity.value, "evidence": f.evidence}
+                    for f in report.findings
+                ],
+                "tokens": {"input": draft.input_tokens, "output": draft.output_tokens},
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    claims = [f for f in report.findings if f.check in {"blocked_terms", "nbcal_promotion"}]
+    assert claims == []

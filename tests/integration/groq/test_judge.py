@@ -2,7 +2,9 @@
 
 What the judge receives, the fixed parameters of ADR 0002 with the judge's
 reasoning effort, the findings it returns (always warnings, evidence = excerpt),
-the record of the call and the typed errors shared with the generator.
+the record of the call and the typed errors shared with the generator. Since
+T16: the judge never returns an error, whatever it says, and ``judge-v2`` tells
+the model the store name of the brand guide, read from the configuration.
 """
 
 from __future__ import annotations
@@ -18,16 +20,19 @@ from groq.types.chat import ChatCompletion
 from erp_product_content_ai.application import ModelCall, ModelCallStage
 from erp_product_content_ai.domain.content import FindingSeverity
 from erp_product_content_ai.domain.shared import Channel
+from erp_product_content_ai.infrastructure.config import read_store_name
 from erp_product_content_ai.infrastructure.groq import (
     JUDGE_PROMPT_VERSION,
     GroqFidelityJudge,
     InvalidStructuredOutputError,
+    JudgePrompt,
     RateLimitedError,
 )
 from erp_product_content_ai.infrastructure.groq.response import JudgeAnswer
 from tests.builders import a_draft, a_product
 
 MODEL = "openai/gpt-oss-120b"
+PROMPT = JudgePrompt.load(store_name="Loja Exemplo")
 URL = "https://api.groq.com/openai/v1/chat/completions"
 CLAIMS = {
     "claims": [
@@ -82,7 +87,7 @@ def _judge(
     answer: ChatCompletion | Exception, model: str = MODEL
 ) -> tuple[GroqFidelityJudge, FakeCompletions]:
     fake = FakeCompletions(answer)
-    return GroqFidelityJudge(model, complete=fake), fake
+    return GroqFidelityJudge(model, complete=fake, prompt=PROMPT), fake
 
 
 def _mug_and_draft() -> tuple[Any, Any]:
@@ -160,7 +165,7 @@ def test_each_call_is_recorded_with_what_the_api_returned() -> None:
     assert isinstance(call, ModelCall)
     assert call.stage == ModelCallStage.JUDGE
     assert (call.sku, call.channel, call.model) == (mug.sku, Channel.SITE, MODEL)
-    assert call.prompt_version == JUDGE_PROMPT_VERSION == "judge-v1"
+    assert call.prompt_version == JUDGE_PROMPT_VERSION == "judge-v2"
     assert (call.input_tokens, call.output_tokens) == (900, 700)
     assert (call.reasoning_tokens, call.cached_tokens) == (600, 512)
     assert call.system_fingerprint == "fp_judge"
@@ -191,8 +196,49 @@ def test_provider_failure_becomes_the_typed_error() -> None:
 
 def test_model_is_required_and_drafts_must_match_the_product() -> None:
     with pytest.raises(ValueError, match="LLM_JUDGE_MODEL"):
-        GroqFidelityJudge(" ", complete=FakeCompletions(completion("{}")))
+        GroqFidelityJudge(" ", complete=FakeCompletions(completion("{}")), prompt=PROMPT)
     judge, _ = _judge(completion('{"claims": []}'))
     other = a_draft().for_product(a_product().with_sku("OUTRO").build()).build()
     with pytest.raises(ValueError, match="draft of OUTRO"):
         judge.judge(a_product().build(), other)
+
+
+def test_judge_findings_are_never_errors() -> None:
+    # T16: error is only for deterministic rules; the judge is a model and can be
+    # wrong, so even a claim the model calls serious is a warning (RN-05 queue).
+    many = {
+        "claims": [
+            {"field": f, "excerpt": e, "reason": "grave: alegação de segurança sem base"}
+            for f, e in [
+                ("long_description", "uso seguro"),
+                ("title", "o melhor"),
+                ("meta_title", "Casa Aurora"),
+            ]
+        ]
+    }
+    judge, _ = _judge(completion(json.dumps(many)))
+    found = judge.judge(*_mug_and_draft())
+    assert len(found) == 3
+    assert {f.severity for f in found} == {FindingSeverity.WARNING}
+
+
+def test_v2_allows_the_store_name_of_the_brand_guide_in_the_meta_tags() -> None:
+    judge, fake = _judge(completion('{"claims": []}'))
+    judge.judge(*_mug_and_draft())
+    system = fake.requests[0]["messages"][0]["content"]
+    assert "`Loja Exemplo`, no `meta_title` e na `meta_description`" in system
+    assert "$" not in system  # every placeholder filled
+
+
+def test_from_settings_takes_the_store_name_from_the_brand_guide() -> None:
+    assert read_store_name() == "Casa Aurora"
+    prompt = JudgePrompt.load(store_name=read_store_name())
+    assert "Casa Aurora" in prompt.system
+    assert prompt.version == "judge-v2"
+
+
+def test_store_name_is_required_and_v1_stays_as_history() -> None:
+    with pytest.raises(ValueError, match="store name"):
+        JudgePrompt.load(store_name=" ")
+    v1 = JudgePrompt.load(store_name="Loja Exemplo", version="judge-v1")
+    assert "Loja Exemplo" not in v1.system

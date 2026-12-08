@@ -1,7 +1,8 @@
 # Termos bloqueados (RN-04). `categories` ausente = vale para todas.
 #
 # Fonte: docs/research/R02-alegacoes-restritas.md (propostas P1–P14, P17),
-# aplicada na tarefa T13 em 2026-11-25. Não é parecer jurídico.
+# aplicada na tarefa T13 em 2026-11-25; alegações de segurança nas categorias
+# sensíveis acrescentadas na T16 (2026-12-06). Não é parecer jurídico.
 #
 # Um termo encontrado manda o texto para revisão humana (RN-05); não descarta.
 #
@@ -22,6 +23,9 @@
 # mesmo grupo dos cosméticos (R02-S3, A7).
 categorias_saude: &saude [cosmeticos, suplementos, alimentos, infantil, infantil_nbcal]
 categorias_prova: &prova [cosmeticos, higiene_pessoal, perfumaria, infantil]
+# As categorias sensíveis de config/channels.yaml (review.sensitive_categories),
+# usadas pelas alegações de segurança (T16).
+categorias_sensiveis: &sensiveis [cosmeticos, alimentos, suplementos, infantil, infantil_nbcal, brinquedos, higiene_pessoal, perfumaria]
 
 terms:
   # --- Alegação terapêutica (R02-P1) ------------------------------------------
@@ -60,8 +64,45 @@ terms:
   - {term: "sem contraindicações", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco; sem vedação nominal, mas sem prova possível no texto gerado"}
   - {term: "sem contraindicação", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco"}
   - {term: "sem efeitos colaterais", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco"}
-  - {term: "totalmente seguro", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco"}
   - {term: "sem riscos", categories: *saude, source: "R02-A1, A3, A32 (P3)", reason: "sugere ausência de risco; fora das categorias sensíveis daria falso positivo"}
+
+  # --- Alegação de segurança em categoria sensível (R02-P3; T16) --------------
+  # Decisão humana de 2026-12-06 (T16), depois de uma saída real em
+  # infantil_nbcal ("para uso seguro"): nas categorias sensíveis, dizer que o
+  # produto é seguro ou que atende a normas é alegação que o texto gerado não
+  # tem como provar (ônus do anunciante, R02-A3; CONAR art. 27 §1º, A32; CDC
+  # art. 37 §1º, A1). Política de cautela, não vedação nominal (P3).
+  # - "seguro" e flexões, sozinhos: no catálogo do seed não aparecem em texto
+  #   fiel, e como adjetivo do produto são sempre alegação ("uso seguro",
+  #   "seguro para o bebê"). Cobrem "totalmente seguro", que saiu da lista
+  #   acima para não acusar a mesma frase duas vezes.
+  # - "segurança" sozinha NÃO entra: daria falso positivo em descrição de peça
+  #   real ("cinto de segurança", "trava de segurança", "lacre de segurança").
+  #   Entram só as expressões em que ela é alegação.
+  # - "normas" só nas expressões de conformidade ("atende às normas").
+  - {term: "seguro", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança sem atributo que a prove (T16)"}
+  - {term: "segura", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança sem atributo que a prove (T16)"}
+  - {term: "seguros", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança sem atributo que a prove (T16)"}
+  - {term: "seguras", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança sem atributo que a prove (T16)"}
+  - {term: "com segurança", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança (T16)"}
+  - {term: "mais segurança", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança (T16)"}
+  - {term: "total segurança", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança (T16)"}
+  - {term: "segurança total", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança (T16)"}
+  - {term: "segurança garantida", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança (T16)"}
+  - {term: "garante segurança", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança (T16)"}
+  - {term: "garante a segurança", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de segurança (T16)"}
+  - {term: "segurança do bebê", categories: *sensiveis, source: "R02-A1, A2, A3, A32 (P3)", reason: "alegação de segurança dirigida à criança (T16)"}
+  - {term: "segurança do seu bebê", categories: *sensiveis, source: "R02-A1, A2, A3, A32 (P3)", reason: "alegação de segurança dirigida à criança (T16)"}
+  - {term: "segurança da criança", categories: *sensiveis, source: "R02-A1, A2, A3, A32 (P3)", reason: "alegação de segurança dirigida à criança (T16)"}
+  - {term: "segurança do seu filho", categories: *sensiveis, source: "R02-A1, A2, A3, A32 (P3)", reason: "alegação de segurança dirigida à criança (T16)"}
+  - {term: "normas de segurança", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de conformidade sem atributo que a prove (T16)"}
+  - {term: "padrões de segurança", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de conformidade sem atributo que a prove (T16)"}
+  - {term: "requisitos de segurança", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de conformidade sem atributo que a prove (T16)"}
+  - {term: "atende às normas", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de conformidade sem atributo que a prove (T16)"}
+  - {term: "atende à norma", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de conformidade (T16)"}
+  - {term: "conforme as normas", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de conformidade (T16)"}
+  - {term: "dentro das normas", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de conformidade (T16)"}
+  - {term: "de acordo com as normas", categories: *sensiveis, source: "R02-A1, A3, A32 (P3)", reason: "alegação de conformidade (T16)"}
 
   # --- Natural e aprovação oficial (R02-P4, P5) -------------------------------
   - {term: "100% natural", categories: *saude, source: "R02-A19, A32 (P4)", reason: "apelo 'natural' tem interpretação restritiva (CONAR Anexo H; art. 27 §2º)"}

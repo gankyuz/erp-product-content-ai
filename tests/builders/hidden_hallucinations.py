@@ -3,8 +3,11 @@
 Each case becomes a normalized ``Product`` and a ``ContentDraft`` whose
 ``field`` holds the case text and whose other fields are empty, so the draft says
 exactly the case text and nothing else (H09 depends on it: the product name says
-"cerâmica"). The channel is ``email``, which has no meta tags, so empty fields
-break no channel rule; the case texts fit its limits.
+"cerâmica"). The channel is the case's optional ``channel`` key, ``email`` by
+default: email has no meta tags, so empty fields break no channel rule there, and
+the case texts fit its limits. On ``site`` (H13), the empty meta tags the case
+leaves out are mandatory, so the length findings on *those other* fields say
+nothing about the case (see ``HiddenCase.about_the_case``).
 """
 
 from __future__ import annotations
@@ -17,11 +20,12 @@ from typing import Any
 import yaml
 
 from erp_product_content_ai.domain.catalog import Attribute, Product
-from erp_product_content_ai.domain.content import ContentDraft
+from erp_product_content_ai.domain.content import ContentDraft, ValidationFinding
 from erp_product_content_ai.domain.shared import Channel, Sku
 from tests.builders.content import FIXED_TIME
 
-CHANNEL = Channel.EMAIL
+_TEXT_FIELDS = ("title", "short_description", "long_description", "meta_title", "meta_description")
+CHANNEL = Channel.EMAIL  # default when the case has no ``channel`` key
 FIXTURE = (
     Path(__file__).resolve().parents[1] / "fixtures" / "fidelity" / "hidden_hallucinations.yaml"
 )
@@ -33,11 +37,22 @@ class HiddenCase:
     why: str
     product: Product
     draft: ContentDraft
+    field: str
     expect: dict[str, Any]
 
     @property
     def catch_by(self) -> str:
         return str(self.expect["catch_by"])
+
+    @property
+    def channel(self) -> Channel:
+        return self.draft.channel
+
+    def about_the_case(self, finding: ValidationFinding) -> bool:
+        """False only for a length finding on a text field the case left empty
+        (the mandatory meta tags of ``site``)."""
+        left_empty = finding.field in _TEXT_FIELDS and finding.field != self.field
+        return not (finding.check == "lengths" and left_empty)
 
 
 def _attributes(raw: dict[str, Any]) -> list[Attribute]:
@@ -61,13 +76,11 @@ def _case(raw: dict[str, Any]) -> HiddenCase:
         price=100.0,
         attributes=_attributes(data["attributes"]),
     )
-    fields = dict.fromkeys(
-        ("title", "short_description", "long_description", "meta_title", "meta_description"), ""
-    )
+    fields = dict.fromkeys(_TEXT_FIELDS, "")
     fields[raw["field"]] = raw["text"]
     draft = ContentDraft(
         sku=sku,
-        channel=CHANNEL,
+        channel=Channel(raw.get("channel", CHANNEL.value)),
         bullets=[],
         cited_attributes=list(raw.get("cited_attributes", [])),
         model="hand-written",
@@ -76,7 +89,12 @@ def _case(raw: dict[str, Any]) -> HiddenCase:
         **fields,
     )
     return HiddenCase(
-        id=raw["id"], why=raw["why"], product=product, draft=draft, expect=raw["expect"]
+        id=raw["id"],
+        why=raw["why"],
+        product=product,
+        draft=draft,
+        field=raw["field"],
+        expect=raw["expect"],
     )
 
 
