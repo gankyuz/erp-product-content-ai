@@ -38,9 +38,8 @@ from erp_product_content_ai.domain.content import (
 from erp_product_content_ai.domain.content.policies import PolicySet
 from erp_product_content_ai.domain.shared import Channel
 from erp_product_content_ai.infrastructure.config import load_catalog_rules
-from erp_product_content_ai.infrastructure.devtools.seed import generate_catalog
+from erp_product_content_ai.infrastructure.devtools.seed import generate_catalog, raw_variants
 from tests.fakes import FakeGenerator
-from tests.integration.test_seed_normalization import _to_raw
 
 FAKE_LIMITS = frozenset({"lengths"})
 EXPECTED = {
@@ -53,7 +52,7 @@ EXPECTED = {
 def products() -> list[Product]:
     catalog = load_catalog_rules()
     seed = generate_catalog(catalog, products=300)
-    return [normalize(raw, catalog) for p in seed.products for raw in _to_raw(p)]
+    return [normalize(raw, catalog) for p in seed.products for raw in raw_variants(p)]
 
 
 def _faithful(generator: FakeGenerator, product: Product, channel: Channel) -> ContentDraft:
