@@ -5,13 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from erp_product_content_ai.domain.catalog import CatalogRules
+from erp_product_content_ai.domain.catalog import CatalogRules, RawProduct
 from erp_product_content_ai.infrastructure.devtools.seed.generator import (
     DEFAULT_SEED,
     generate_catalog,
 )
 from erp_product_content_ai.infrastructure.devtools.seed.manifest import write_manifest
 from erp_product_content_ai.infrastructure.devtools.seed.models import SeedCatalog
+from erp_product_content_ai.infrastructure.devtools.seed.raw import raw_products
 from erp_product_content_ai.infrastructure.odoo import (
     CatalogWriteReport,
     OdooConnection,
@@ -30,6 +31,10 @@ class CatalogSeeder:
             products=products,
             seed=DEFAULT_SEED if seed is None else seed,
         )
+
+    def raw_products(self, catalog: SeedCatalog) -> list[RawProduct]:
+        """The catalog as extraction would read it from Odoo (one per variant)."""
+        return raw_products(catalog)
 
     def write_manifest(self, catalog: SeedCatalog, path: Path) -> None:
         write_manifest(catalog, self.catalog_rules, path)

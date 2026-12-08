@@ -26,6 +26,7 @@ from erp_product_content_ai.infrastructure.devtools.seed.models import (
     SeedCatalog,
     SeedProduct,
 )
+from erp_product_content_ai.infrastructure.devtools.seed.raw import raw_products, raw_variants
 from erp_product_content_ai.infrastructure.devtools.seed.seeder import CatalogSeeder
 
 __all__ = [
@@ -43,5 +44,7 @@ __all__ = [
     "build_manifest",
     "check_kinds",
     "generate_catalog",
+    "raw_products",
+    "raw_variants",
     "write_manifest",
 ]

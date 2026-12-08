@@ -1,20 +1,18 @@
 """Seed (T02) x normalization (T04): every planted dirt is caught, clean data is not flagged.
 
 Both tasks were built in parallel against config/catalog.yaml. This test checks
-the contract end to end. `_to_raw` is a minimal stand-in for extraction (T03):
+the contract end to end. `raw_variants` is a minimal stand-in for extraction (T03):
 one RawProduct per Odoo variant, attributes by their ERP names.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-
 import pytest
 
-from erp_product_content_ai.domain.catalog import CatalogRules, IssueSeverity, Product, RawProduct
+from erp_product_content_ai.domain.catalog import CatalogRules, IssueSeverity, Product
 from erp_product_content_ai.domain.catalog.normalization import normalize
 from erp_product_content_ai.infrastructure.config import load_catalog_rules
-from erp_product_content_ai.infrastructure.devtools.seed import generate_catalog
+from erp_product_content_ai.infrastructure.devtools.seed import generate_catalog, raw_variants
 from erp_product_content_ai.infrastructure.devtools.seed.models import DirtKind, SeedProduct
 
 ATTRIBUTE_DIRT = {
@@ -32,28 +30,11 @@ FLAGS = {
 }
 
 
-def _to_raw(product: SeedProduct) -> Iterator[RawProduct]:
-    t = product.template
-    base = {
-        line.attribute: line.values[0] for line in t.attribute_lines if not line.creates_variants
-    }
-    for i, variant in enumerate(t.variants):
-        yield RawProduct(
-            source_id=i,
-            sku=variant.sku,
-            name=t.name,
-            category=t.category,
-            price=t.list_price,
-            attributes={**base, **variant.combination},
-            existing_description=t.description_sale or None,
-        )
-
-
 @pytest.fixture(scope="module")
 def normalized() -> list[tuple[SeedProduct, Product]]:
     catalog: CatalogRules = load_catalog_rules()
     seed = generate_catalog(catalog, products=300)
-    return [(p, normalize(raw, catalog)) for p in seed.products for raw in _to_raw(p)]
+    return [(p, normalize(raw, catalog)) for p in seed.products for raw in raw_variants(p)]
 
 
 def _codes(n: Product) -> set[tuple[str, str | None]]:
