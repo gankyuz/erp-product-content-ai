@@ -54,7 +54,14 @@ class ContentRepository(Protocol):
 
     def get(self, sku: Sku, channel: Channel) -> ContentItem | None: ...
 
-    def pending(self) -> list[ContentItem]: ...
+    def pending(self) -> list[ContentItem]:
+        """Content waiting for a human (PENDING_REVIEW), in arrival order."""
+        ...
+
+    def publishable(self, channel: Channel) -> list[ContentItem]:
+        """Content of ``channel`` that may go to the ERP (RN-07): AUTO_APPROVED,
+        APPROVED or EDITED, in arrival order."""
+        ...
 
 
 class Publisher(Protocol):

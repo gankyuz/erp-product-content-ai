@@ -48,6 +48,7 @@ EXCLUSIVE: dict[str, str] = {
     "sqlite3": "infrastructure/persistence/",
     "faker": "infrastructure/devtools/seed/",  # optional extra, synthetic data only
     "fastapi": "interfaces/web/",
+    "uvicorn": "interfaces/web/",  # T08: the review queue server
     "dotenv": "bootstrap.py",
 }
 

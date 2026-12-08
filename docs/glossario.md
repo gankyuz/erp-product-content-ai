@@ -35,6 +35,7 @@ Os mesmos termos valem no código, na SPEC, nas tarefas e nos ADRs (ADR 0009, se
 | Decisão de roteamento | `ReviewDecision`, `Routing` | `content` | Resultado do roteamento: `AUTO_APPROVED` ou `PENDING`, com os motivos. |
 | Edição | `ContentItem.edited` | `content` | Texto do revisor; passa de novo pelas políticas determinísticas, sem o juiz de IA. |
 | Motivo de rejeição | `RejectionReason` | `content` | Obrigatório em toda rejeição (RN-08). |
+| Registro da revisão | `ReviewStamp`, `ContentItem.review` | `content` | Quem decidiu na fila, quando, e em quantos segundos desde que o item apareceu (`review_seconds`, ADR 0005). |
 | Publicável | `ContentItem.publishable` | `content` | O texto que pode ir para o ERP: só de conteúdo aprovado automaticamente, aprovado ou editado (RN-07). |
 | Resultado da publicação | `PublishResult` | `publishing` | O que foi (ou seria, em dry run) escrito no ERP, com antes e depois. |
 | Campos de e-commerce | `ECOMMERCE_FIELDS` | `publishing` | Campos do Odoo que recebem o texto (ADR 0004); `description_sale` nunca. |

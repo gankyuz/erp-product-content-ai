@@ -10,6 +10,9 @@ build/
 *.egg-info/
 data/runs/
 data/seed_manifest.json
+# Fila de revisão (T08)
+data/review.db
+data/review.db-*
 evals/results/*
 !evals/results/.gitkeep
 

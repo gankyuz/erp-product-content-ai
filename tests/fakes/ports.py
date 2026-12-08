@@ -9,6 +9,7 @@ from itertools import islice
 from erp_product_content_ai.application import ModelCall, ProductQuery
 from erp_product_content_ai.domain.catalog import Product, RawProduct
 from erp_product_content_ai.domain.content import (
+    PUBLISHABLE,
     ContentDraft,
     ContentItem,
     ContentState,
@@ -54,6 +55,9 @@ class InMemoryContentRepository:
 
     def pending(self) -> list[ContentItem]:
         return [i for i in self.items.values() if i.state == ContentState.PENDING_REVIEW]
+
+    def publishable(self, channel: Channel) -> list[ContentItem]:
+        return [i for i in self.items.values() if i.channel == channel and i.state in PUBLISHABLE]
 
 
 class RecordingPublisher:

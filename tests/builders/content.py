@@ -21,6 +21,7 @@ from erp_product_content_ai.domain.content.policies import PolicySet
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel
 from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_channel_rules
+from erp_product_content_ai.infrastructure.devtools.offline_generator import draft_from_attributes
 from tests.builders.products import a_product
 
 FIXED_TIME = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)
@@ -33,6 +34,9 @@ _TEXT_FIELDS = frozenset(
 @dataclass(frozen=True)
 class DraftBuilder:
     """A ``ContentDraft`` that uses only the product's own attributes.
+
+    The text is ``draft_from_attributes`` (infrastructure/devtools), the same
+    recipe the offline generator of the demo queue uses.
 
     Defaults: the default product (``a_product()``) on the ``site`` channel; the
     text is clean, so every deterministic policy passes. ``with_extra_text``
@@ -71,19 +75,10 @@ class DraftBuilder:
         return replace(self, generated_at=when)
 
     def build(self) -> ContentDraft:
-        product = self.product or a_product().build()
-        facts = ", ".join(f"{a.key}: {a.as_text()}" for a in product.attributes)
-        long = f"{product.name}. {facts}. {self.extra_text}".strip()
-        draft = ContentDraft(
-            sku=product.sku,
-            channel=self.channel,
-            title=product.name,
-            short_description=product.name,
-            long_description=long,
-            bullets=[f"{a.key}: {a.as_text()}" for a in product.attributes],
-            meta_title=product.name[:60],
-            meta_description=(long * 3)[:150],
-            cited_attributes=[a.key for a in product.attributes],
+        draft = draft_from_attributes(
+            self.product or a_product().build(),
+            self.channel,
+            extra_text=self.extra_text,
             model=self.model,
             prompt_version=self.prompt_version,
             generated_at=self.generated_at,

@@ -18,6 +18,7 @@ States::
     PENDING_REVIEW --approved--> APPROVED
     PENDING_REVIEW --edited--> EDITED                             (revalidated)
     PENDING_REVIEW --rejected--> REJECTED                         (reason, RN-08)
+    (the three review transitions take an optional ``ReviewStamp``: who, when, how fast)
     AUTO_APPROVED | APPROVED | EDITED --published--> PUBLISHED    (RN-07)
 """
 
@@ -34,7 +35,11 @@ from erp_product_content_ai.domain.content.draft import ContentDraft
 from erp_product_content_ai.domain.content.findings import ValidationFinding, ValidationReport
 from erp_product_content_ai.domain.content.policies.policy_set import PolicySet
 from erp_product_content_ai.domain.content.policies.routing import route
-from erp_product_content_ai.domain.content.review import RejectionReason, ReviewDecision
+from erp_product_content_ai.domain.content.review import (
+    RejectionReason,
+    ReviewDecision,
+    ReviewStamp,
+)
 from erp_product_content_ai.domain.content.rules import ReviewPolicy
 from erp_product_content_ai.domain.shared import Channel, DomainError
 
@@ -54,6 +59,14 @@ class ContentState(StrEnum):
 
 PUBLISHABLE = frozenset({ContentState.AUTO_APPROVED, ContentState.APPROVED, ContentState.EDITED})
 _VALIDATED_OR_LATER = frozenset(ContentState) - {ContentState.GENERATED}
+_BEFORE_DECISION = frozenset(
+    {
+        ContentState.GENERATED,
+        ContentState.VALIDATED,
+        ContentState.AUTO_APPROVED,
+        ContentState.PENDING_REVIEW,
+    }
+)
 
 
 class InvalidEditError(DomainError):
@@ -96,6 +109,7 @@ class ContentItem(BaseModel):
     routing_reasons: tuple[str, ...] = ()
     edited_draft: ContentDraft | None = None  # the reviewer's text (RN-08: style example)
     rejection_reason: RejectionReason | None = None
+    review: ReviewStamp | None = None  # who decided in the queue, when, how fast (T08)
 
     @model_validator(mode="after")
     def _consistent(self) -> ContentItem:
@@ -105,6 +119,8 @@ class ContentItem(BaseModel):
             raise ValueError(f"a {self.state.value} item needs its validation report")
         if (self.state == ContentState.REJECTED) != (self.rejection_reason is not None):
             raise ValueError("RN-08: a rejection reason goes with, and only with, REJECTED")
+        if self.state in _BEFORE_DECISION and self.review is not None:
+            raise ValueError(f"a {self.state.value} item has no review decision yet")
         _same_target(self.product, self.draft)
         if self.edited_draft is not None:
             _same_target(self.product, self.edited_draft, self.draft.channel)
@@ -169,11 +185,13 @@ class ContentItem(BaseModel):
         )
         return self._to(state, routing_reasons=routing.reasons)
 
-    def approved(self) -> ContentItem:
+    def approved(self, *, stamp: ReviewStamp | None = None) -> ContentItem:
         self._require(ContentState.PENDING_REVIEW, action="approved")
-        return self._to(ContentState.APPROVED)
+        return self._to(ContentState.APPROVED, review=stamp)
 
-    def edited(self, draft: ContentDraft, policies: PolicySet) -> ContentItem:
+    def edited(
+        self, draft: ContentDraft, policies: PolicySet, *, stamp: ReviewStamp | None = None
+    ) -> ContentItem:
         """The reviewer's text goes through the deterministic policies again.
 
         With any error, ``InvalidEditError`` (a ``DomainError``) carries the
@@ -185,9 +203,9 @@ class ContentItem(BaseModel):
         errors = policies.check(self.product, draft).errors
         if errors:
             raise InvalidEditError(errors)
-        return self._to(ContentState.EDITED, edited_draft=draft)
+        return self._to(ContentState.EDITED, edited_draft=draft, review=stamp)
 
-    def rejected(self, reason: RejectionReason) -> ContentItem:
+    def rejected(self, reason: RejectionReason, *, stamp: ReviewStamp | None = None) -> ContentItem:
         """RN-08: every rejection has a reason."""
         self._require(ContentState.PENDING_REVIEW, action="rejected")
         if not isinstance(reason, RejectionReason):
@@ -195,7 +213,7 @@ class ContentItem(BaseModel):
                 f"RN-08: a rejection needs a RejectionReason "
                 f"({', '.join(r.value for r in RejectionReason)}), got {reason!r}"
             )
-        return self._to(ContentState.REJECTED, rejection_reason=reason)
+        return self._to(ContentState.REJECTED, rejection_reason=reason, review=stamp)
 
     def published(self, result: PublicationOutcome) -> ContentItem:
         """RN-07: only approved, edited or auto-approved content, and only a real write."""

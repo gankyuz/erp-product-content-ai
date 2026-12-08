@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fila de revisão</title>
+  <link rel="stylesheet" href="/static/review.css?v={{ HTMX_VERSION }}">
+  <script src="/static/htmx.min.js?v={{ HTMX_VERSION }}"></script>
+  <script src="/static/review.js?v={{ HTMX_VERSION }}" defer></script>
+</head>
+<body>
+  <header class="top">
+    <strong>Fila de revisão</strong>
+    <span class="muted">revisor: {{ reviewer }}</span>
+    <span class="keys muted">
+      <kbd>A</kbd> aprovar · <kbd>E</kbd> editar · <kbd>R</kbd> rejeitar ·
+      <kbd>J</kbd> próximo · <kbd>K</kbd> anterior · <kbd>Esc</kbd> cancelar
+    </span>
+  </header>
+  {% include "_item.html" %}
+</body>
+</html>

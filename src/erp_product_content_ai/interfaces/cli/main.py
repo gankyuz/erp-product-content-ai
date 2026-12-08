@@ -15,6 +15,7 @@ from erp_product_content_ai.bootstrap import (
 )
 
 DEFAULT_MANIFEST = Path("data/seed_manifest.json")
+DEFAULT_REVIEW_DB = Path("data/review.db")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -51,12 +52,58 @@ def main(argv: list[str] | None = None) -> int:
         help="allow an ODOO_URL other than localhost/127.0.0.1 (disposable instances only)",
     )
 
+    review = sub.add_parser("review", help="human review queue (T08)")
+    review_sub = review.add_subparsers(dest="review_command", required=True)
+    serve = review_sub.add_parser("serve", help="serve the review queue in the browser")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--db", type=Path, default=DEFAULT_REVIEW_DB, help="queue SQLite file")
+    serve.add_argument("--reviewer", default="revisor", help="name recorded on each decision")
+    demo = review_sub.add_parser(
+        "demo-queue",
+        help="development: fill the queue from the seed catalog, without calling a model",
+    )
+    demo.add_argument("--db", type=Path, default=DEFAULT_REVIEW_DB, help="queue SQLite file")
+    demo.add_argument("--items", type=int, default=24, help="items to create (default 24)")
+    demo.add_argument("--seed", type=int, default=None, help="random seed (default: fixed)")
+
     args = parser.parse_args(argv)
+    if args.command == "review":
+        return _review(parser, args)
     if args.command == "seed":
         return _seed(parser, args)
     if args.command == "publish":
         return _publish(parser, args)
     parser.exit(1, f"'{args.command}' not implemented yet — see docs/process/TASKS.md\n")
+
+
+def _review(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    queue = AppBuilder.from_env().with_review_database(args.db).build_review_queue()
+    if args.review_command == "demo-queue":
+        try:
+            report = queue.fill_demo_queue(items=args.items, seed=args.seed)
+        except ModuleNotFoundError as exc:
+            if exc.name != "faker":
+                raise
+            parser.exit(
+                2, "erp-content review demo-queue needs Faker: run `uv sync --extra seed`\n"
+            )
+        except ValueError as exc:
+            parser.exit(2, f"erp-content review demo-queue: {exc}\n")
+        states = ", ".join(f"{n} {s.value}" for s, n in sorted(report.by_state.items()))
+        print(
+            f"demo queue in {args.db}: {report.items} items ({states}); in the queue, "
+            f"{report.with_errors} with errors and {report.with_warnings} with warnings only. "
+            "No model was called."
+        )
+        return 0
+    try:  # FastAPI and uvicorn are the optional "review" extra
+        from erp_product_content_ai.interfaces.web.server import serve
+    except ModuleNotFoundError as exc:
+        parser.exit(2, f"erp-content review serve needs {exc.name}: run `uv sync --extra review`\n")
+    print(f"review queue: http://{args.host}:{args.port}/ ({args.db}, reviewer {args.reviewer})")
+    serve(queue.review_content(), reviewer=args.reviewer, host=args.host, port=args.port)
+    return 0
 
 
 def _publish(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:

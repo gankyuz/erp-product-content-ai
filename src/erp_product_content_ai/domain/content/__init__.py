@@ -19,7 +19,11 @@ from erp_product_content_ai.domain.content.item import (
     InvalidEditError,
     PublicationOutcome,
 )
-from erp_product_content_ai.domain.content.review import RejectionReason, ReviewDecision
+from erp_product_content_ai.domain.content.review import (
+    RejectionReason,
+    ReviewDecision,
+    ReviewStamp,
+)
 from erp_product_content_ai.domain.content.rules import (
     BlockedTerm,
     BlockedTerms,
@@ -46,6 +50,7 @@ __all__ = [
     "RejectionReason",
     "ReviewDecision",
     "ReviewPolicy",
+    "ReviewStamp",
     "TitleFormat",
     "ValidationFinding",
     "ValidationReport",
