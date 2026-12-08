@@ -149,3 +149,8 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - T08 e T16: os dois subagentes pararam no meio pelo limite de 5 horas de uso da API. O trabalho ficou salvo nas worktrees; os agentes foram retomados de onde pararam quando o limite renovou, sem recomeçar.
 - Coordenação: a T09 precisou de um método para listar itens publicáveis que a porta não tinha; o orquestrador repassou o pedido à T08 (dona do repositório) em vez de deixar a T09 mudar a porta.
 - Bloqueio de ambiente: o proxy da sessão não permite alterar configurações do repositório no GitHub (descrição e tópicos do "About"); a pessoa responsável aplica pela interface.
+
+### 2026-12-08 — T08 (fila de revisão)
+- Agente / modo: subagente em worktree, retomado depois do limite de uso; rebase sobre `main` com a T09 já presente; 9 commits.
+- Resultado: fila web funcionando com o servidor real (screenshots da página, da edição com erro de revalidação e da troca parcial após aprovar), SQLite, metadados de revisão e o método `publishable(channel)` pedido pelo orquestrador para a T09, com teste de contrato nos dois repositórios.
+- Revisão do orquestrador: gates refeitos; leitura dos screenshots.

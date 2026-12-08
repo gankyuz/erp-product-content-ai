@@ -121,10 +121,13 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
-### T08 — Fila de revisão (FastAPI + HTMX) · `em andamento`
+### T08 — Fila de revisão (FastAPI + HTMX) · `revisão humana` (testar no navegador)
 - **Arquivos:** `interfaces/web/app.py`, `interfaces/web/templates/`, `interfaces/web/static/htmx.min.js`, `application/use_cases/review_content.py`, `infrastructure/persistence/sqlite_repository.py`, `tests/unit/application/test_review_content.py`, `tests/integration/web/test_web.py`, `tests/integration/persistence/`
 - **Depende de:** T01, ADR 0005
 - **Aceite:** aprovar, editar e rejeitar com motivo obrigatório; atalhos de teclado; carrega só o próximo item; mede `review_seconds`; lê e grava `ContentItem` pelo `SqliteContentRepository` (porta `ContentRepository`); usa as transições `approved()`, `edited()` (com revalidação) e `rejected()`; grava em SQLite; testes com o `TestClient` do FastAPI.
+- **Entregue:** `SqliteContentRepository` (item inteiro em JSON, versão de esquema no `PRAGMA user_version`, `data/review.db` no `.gitignore`), caso de uso `ReviewContent` (aprovar, editar com revalidação, rejeitar com motivo), metadados `ReviewStamp` (revisor, data, `review_seconds`) no `ContentItem`, método `publishable(channel)` na porta `ContentRepository`, interface FastAPI + HTMX 2.0.11 (arquivo no repositório) com atalhos A/E/R/J/K, e fila de demonstração offline.
+- **Como testar:** `uv run erp-content review demo-queue` e `uv run erp-content review serve --port 8000 --reviewer <nome>`; abrir http://127.0.0.1:8000/.
+- **Pendente:** o caso de uso da T09 ainda busca SKUs pelo `ProductSource`; trocar para `ContentRepository.publishable(channel)`.
 
 ### T09 — Publicação · `revisão humana` (obrigatória antes do primeiro `--no-dry-run`)
 - **Arquivos:** `infrastructure/odoo/publisher.py` (`OdooPublisher`), `application/use_cases/publish_approved.py`, `domain/publishing/fields.py`, `tests/integration/odoo/test_publisher.py`, `tests/unit/application/test_publish_approved.py`
