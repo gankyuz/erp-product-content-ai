@@ -141,3 +141,26 @@ def test_app_hands_out_use_cases_wired_to_its_ports() -> None:
     assert run.use_case.products is source
     with pytest.raises(NotImplementedError, match="T11"):
         run.execute()
+
+
+# --- review queue (T08) -------------------------------------------------------
+
+
+def test_review_queue_needs_no_odoo_nor_model(tmp_path: Path) -> None:
+    queue = _from_env(tmp_path, {}).with_review_database(tmp_path / "q.db").build_review_queue()
+    assert isinstance(queue.repository, SqliteContentRepository)
+    assert queue.repository.path == tmp_path / "q.db"
+    assert isinstance(queue.clock, SystemClock)
+    assert queue.review_content().queue() == []
+
+
+def test_from_env_keeps_the_review_queue_in_data(tmp_path: Path) -> None:
+    repository = _from_env(tmp_path, {}).repository
+    assert isinstance(repository, SqliteContentRepository)
+    assert repository.path == Path("data/review.db")
+
+
+def test_review_queue_fails_early_naming_the_missing_ports() -> None:
+    bare = AppBuilder(settings=Settings(), rules=AppBuilder.for_tests().rules)
+    with pytest.raises(ValueError, match=r"call with_repository\(\), with_clock\(\)"):
+        bare.build_review_queue()

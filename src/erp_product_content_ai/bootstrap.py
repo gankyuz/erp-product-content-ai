@@ -15,7 +15,9 @@ A port is given either as an instance or as a factory that receives the
 The builder is immutable: every ``with_*`` returns a new builder.
 
 Interfaces (CLI, web) ask the ``App`` for use cases; development commands ask
-``build_devtools()``, which needs no port.
+``build_devtools()``, which needs no port. The review queue (``erp-content
+review``) asks ``build_review_queue()``, which needs only the repository and the
+clock, so it runs without Odoo or a model.
 """
 
 from __future__ import annotations
@@ -65,6 +67,8 @@ from erp_product_content_ai.infrastructure.config import (
     load_catalog_rules,
     load_channel_rules,
 )
+from erp_product_content_ai.infrastructure.devtools.demo_queue import DemoQueue, DemoQueueReport
+from erp_product_content_ai.infrastructure.devtools.offline_generator import OfflineGenerator
 from erp_product_content_ai.infrastructure.odoo import (
     OdooConnection,
     OdooProductSource,
@@ -82,9 +86,11 @@ if TYPE_CHECKING:  # Faker stays an optional import
 __all__ = [
     "App",
     "AppBuilder",
+    "DemoQueueReport",
     "DevTools",
     "MissingSettingError",
     "RemoteOdooRefusedError",
+    "ReviewQueue",
     "Rules",
     "Settings",
 ]
@@ -183,6 +189,43 @@ class DevTools:
         return CatalogSeeder(self.rules.catalog)
 
 
+@dataclass(frozen=True)
+class ReviewQueue:
+    """The human review queue (``erp-content review``): rules, repository and clock."""
+
+    settings: Settings
+    rules: Rules
+    repository: ContentRepository
+    clock: Clock
+
+    def review_content(self) -> ReviewContent:
+        return ReviewContent(
+            repository=self.repository,
+            clock=self.clock,
+            channel_rules=self.rules.channels,
+            blocked_terms=self.rules.blocked_terms,
+        )
+
+    def fill_demo_queue(
+        self, *, items: int, products: int = 300, seed: int | None = None
+    ) -> DemoQueueReport:
+        """Development: fills the queue from the seed catalog with the offline generator
+        (no model call). Raises ModuleNotFoundError (name ``faker``) without the
+        ``seed`` extra."""
+        from erp_product_content_ai.infrastructure.devtools.seed import CatalogSeeder
+
+        seeder = CatalogSeeder(self.rules.catalog)
+        raw = seeder.raw_products(seeder.generate(products=products, seed=seed))
+        demo = DemoQueue(
+            catalog_rules=self.rules.catalog,
+            channel_rules=self.rules.channels,
+            blocked_terms=self.rules.blocked_terms,
+            generator=OfflineGenerator(self.rules.channels),
+            repository=self.repository,
+        )
+        return demo.fill(raw, items=items)
+
+
 _PORTS = ("product_source", "generator", "judge", "repository", "publisher", "run_log", "clock")
 
 
@@ -207,7 +250,8 @@ class AppBuilder:
     ) -> Self:
         """Settings from ``.env`` and the process environment (which wins), real rules,
         and the defaults that need no choice: Odoo publisher (dry run unless told
-        otherwise, RN-07), JSON-lines run log in data/runs/ and the system clock.
+        otherwise, RN-07), review queue in data/review.db, JSON-lines run log in
+        data/runs/ and the system clock.
 
         ``.env`` is read without changing ``os.environ``; by default it is searched
         from this package's folder upwards, like ``load_dotenv()`` does.
@@ -220,6 +264,7 @@ class AppBuilder:
             settings=settings,
             rules=Rules.load(settings.config_dir),
             publisher=OdooPublisher.from_settings,
+            repository=SqliteContentRepository.at(DEFAULT_REVIEW_DB),
             run_log=JsonlRunLog.at(DEFAULT_RUN_LOG_DIR),
             clock=SystemClock(),
         )
@@ -260,6 +305,10 @@ class AppBuilder:
 
     def with_repository(self, repository: Provider[ContentRepository]) -> Self:
         return replace(self, repository=repository)
+
+    def with_review_database(self, path: str | Path) -> Self:
+        """The review queue in the SQLite file at ``path`` (default data/review.db)."""
+        return replace(self, repository=SqliteContentRepository.at(path))
 
     def with_publisher(self, publisher: Provider[Publisher]) -> Self:
         return replace(self, publisher=publisher)
@@ -309,6 +358,23 @@ class AppBuilder:
 
     def build_devtools(self) -> DevTools:
         return DevTools(settings=self.settings, rules=self.rules)
+
+    def build_review_queue(self) -> ReviewQueue:
+        """Only the repository and the clock are needed; fails early naming what is missing."""
+        missing = [
+            f"with_{port}()" for port in ("repository", "clock") if getattr(self, port) is None
+        ]
+        if missing:
+            raise ValueError(
+                f"AppBuilder.build_review_queue(): ports not configured, call {', '.join(missing)}"
+            )
+        s = self.settings
+        return ReviewQueue(
+            settings=s,
+            rules=self.rules,
+            repository=_resolve(self.repository, s),
+            clock=_resolve(self.clock, s),
+        )
 
 
 def _resolve(provider: Provider[T] | None, settings: Settings) -> T:
