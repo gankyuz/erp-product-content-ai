@@ -6,7 +6,11 @@ from erp_product_content_ai.application.use_cases.generate_content import (
     GenerateContentRun,
 )
 from erp_product_content_ai.application.use_cases.normalize_catalog import NormalizeCatalog
-from erp_product_content_ai.application.use_cases.publish_approved import PublishApproved
+from erp_product_content_ai.application.use_cases.publish_approved import (
+    PublishApproved,
+    PublishApprovedRun,
+    PublishReport,
+)
 from erp_product_content_ai.application.use_cases.review_content import ReviewContent
 
 __all__ = [
@@ -15,5 +19,7 @@ __all__ = [
     "GenerateContentRun",
     "NormalizeCatalog",
     "PublishApproved",
+    "PublishApprovedRun",
+    "PublishReport",
     "ReviewContent",
 ]
