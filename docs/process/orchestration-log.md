@@ -154,3 +154,10 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Agente / modo: subagente em worktree, retomado depois do limite de uso; rebase sobre `main` com a T09 já presente; 9 commits.
 - Resultado: fila web funcionando com o servidor real (screenshots da página, da edição com erro de revalidação e da troca parcial após aprovar), SQLite, metadados de revisão e o método `publishable(channel)` pedido pelo orquestrador para a T09, com teste de contrato nos dois repositórios.
 - Revisão do orquestrador: gates refeitos; leitura dos screenshots.
+
+### 2026-12-08 — T16 (ajustes da T06) e integração das três tarefas paralelas
+- Agente / modo: subagente em worktree, retomado depois do limite de uso; 4 commits. Os 13 casos à mão bateram sem alteração da fixture.
+- Integração: T08, T09 e T16 foram feitas em paralelo. O merge da T16 não teve conflito no git, mas quebrou a coleta dos testes: a T08 tinha movido o adaptador `_to_raw` para `devtools/seed/raw.py`, e o teste novo da T16 importava do lugar antigo. Corrigido pelo orquestrador no commit seguinte. Lição: "merge sem conflito" não é "integração correta"; rodar a suíte inteira depois de cada merge é o que pega o conflito semântico.
+- Resultado final: 677 testes e os 11 do Odoo passando; `main` sem falhas pela primeira vez desde que os casos H11–H13 foram escritos antes da implementação.
+- Achado sobre IA: mesmo com o prompt v2 proibindo, o gerador ainda escreveu "plástico resistente". Reforça que fidelidade se garante com verificação (juiz e revisão humana), não só com instrução.
+- Custo: a suíte foi de ~7 s para ~57 s por causa do teste de falso positivo; otimização anotada na T16.

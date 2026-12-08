@@ -110,7 +110,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   - **falso positivo do juiz (achado em 2026-12-06, rodando um produto de ponta a ponta):** o juiz acusa o nome da loja ("Casa Aurora"), que o guia de estilo manda pôr no fim do `meta_title`. O prompt do juiz precisa saber que o nome da loja é permitido nas meta tags (nova versão do prompt, com um caso guarda na fixture).
   - **ponto cego com números do nome (achado em 2026-12-06, SUP-0003):** a checagem de números aceita qualquer número que esteja no nome do produto. Quando a normalização descarta um atributo por contradição (ex.: "Peso líquido 150 g" × "Conteúdo líquido (g) 90 g"), o "150 g" do nome continua liberado e volta ao texto como fato, sem aviso. Proposta: número do nome que corresponde a um atributo descartado por contradição vira achado (warning), e o caso entra na fixture de alucinações.
 
-### T16 — Ajustes da T06 após testes de ponta a ponta · `em andamento`
+### T16 — Ajustes da T06 após testes de ponta a ponta · `pronto` (2026-12-08)
 - **Origem:** execuções reais do pipeline para um produto (NBC-0014, COZ-0001, SUP-0003), em 2026-12-06. Decisão humana: aplicar os quatro ajustes abaixo.
 - **Ajustes:**
   1. `nbcal_promotion` (texto promocional em `infantil_nbcal`) passa de `warning` a `error`, para acionar o reparo (RN-09) e impedir aprovação com o problema;
@@ -118,6 +118,11 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   3. achados do juiz continuam `warning` (o juiz é IA e pode errar); `error` só para regras determinísticas;
   4. prompt v2 do gerador (proibição explícita de alegações de segurança e de uso) e do juiz (nome da loja permitido nas meta tags).
 - **Casos novos escritos à mão:** H11 (segurança em `infantil_nbcal`), H12 (promoção em `infantil_nbcal` como erro) e H13 (guarda: nome da loja no `meta_title`).
+- **Entregue:** `nbcal_promotion` como `error`; termos de segurança como `error` nas 8 categorias sensíveis ("seguro/segura/seguros/seguras", "normas de segurança", "atende às normas"...; "segurança" e "norma" sozinhas ficaram de fora porque nomeiam peças reais, como "trava de segurança"); juiz sempre `warning` (com teste); prompt v2 do gerador e `judge-v2` (nome da loja vem de `brand_style.yaml`). Os v1 ficam no repositório.
+- **Casos à mão:** os 13 bateram, sem alteração da fixture (conferido no diff).
+- **Falso positivo:** 2.256 rascunhos fiéis (752 SKUs × 3 canais), zero termo de segurança e zero `nbcal_promotion`; virou o teste `tests/integration/test_seed_policies.py`.
+- **Geração real com o v2 (NBC-0014):** sem promoção nem segurança; o nome da loja no meta title não foi mais acusado. Ainda escreveu "material plástico resistente": o prompt sozinho não elimina qualidades sem base, e só o juiz pega.
+- **Pendência:** o teste de falso positivo leva cerca de 30 s (a suíte foi de ~7 s para ~57 s); a causa é a normalização de texto (`fold`) refeita a cada busca da política de materiais. Otimizar com cache.
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
