@@ -1,11 +1,18 @@
 """Fidelity judge on Groq (ADR 0006, ADR 0002).  Task: T06.
 
-A second model call, with its own versioned prompt (``prompts/judge-v1/``), that
+A second model call, with its own versioned prompt (``prompts/judge-v2/``; the
+previous versions stay in ``prompts/`` as history), that
 points out the claims of a draft with no basis in the product attributes:
 qualities, benefits, approximate or spelled-out quantities, comparisons. What
 the deterministic policies already check (numbers in digits, materials, blocked
 terms) is left out of the prompt. Every claim becomes a ``warning`` (RN-05 sends
-the draft to the human queue), with the excerpt of the text as evidence.
+the draft to the human queue), with the excerpt of the text as evidence. The
+judge never returns an ``error``: it is a model and can be wrong, so ``error``
+stays for the deterministic policies (T16, human decision of 2026-12-06).
+
+``judge-v2`` (T16) receives the store name of the brand guide
+(``config/brand_style.yaml``, ``brand``), which the guide puts at the end of the
+``meta_title`` (R03-A10), so the judge does not flag it as a claim.
 
 Same fixed parameters as the generator (JSON Schema in strict mode, hidden
 reasoning, fixed seed, ``max_retries=0``, the same typed errors), with the
@@ -32,6 +39,7 @@ from erp_product_content_ai.domain.content import (
     FindingSeverity,
     ValidationFinding,
 )
+from erp_product_content_ai.infrastructure.config import read_store_name
 from erp_product_content_ai.infrastructure.groq.errors import InvalidStructuredOutputError
 from erp_product_content_ai.infrastructure.groq.generator import (
     MAX_COMPLETION_TOKENS,
@@ -47,7 +55,7 @@ from erp_product_content_ai.infrastructure.groq.usage import model_call
 if TYPE_CHECKING:
     from erp_product_content_ai.infrastructure.settings import Settings
 
-JUDGE_PROMPT_VERSION = "judge-v1"
+JUDGE_PROMPT_VERSION = "judge-v2"
 JUDGE_TEMPERATURE = 0.2  # lowest of ADR 0002's 0.2-0.7: the judge should be steady
 # ADR 0002 / R07-A10: "medium" in the judge, for both candidate families.
 JUDGE_REASONING_EFFORT = {"openai/gpt-oss-": "medium", "qwen/": "medium"}
@@ -69,11 +77,15 @@ class JudgePrompt:
     user: Template
 
     @classmethod
-    def load(cls, version: str = JUDGE_PROMPT_VERSION) -> JudgePrompt:
+    def load(cls, *, store_name: str, version: str = JUDGE_PROMPT_VERSION) -> JudgePrompt:
+        """``store_name`` is the ``brand`` of the brand guide; ``judge-v1`` ignores it."""
+        if not store_name.strip():
+            raise ValueError("JudgePrompt needs the store name (brand in brand_style.yaml)")
         folder = files(__package__).joinpath("prompts", version)
+        system = Template(folder.joinpath("system.md").read_text(encoding="utf-8"))
         return cls(
             version=version,
-            system=folder.joinpath("system.md").read_text(encoding="utf-8"),
+            system=system.substitute(store_name=store_name),
             user=Template(folder.joinpath("user.md").read_text(encoding="utf-8")),
         )
 
@@ -102,12 +114,12 @@ class GroqFidelityJudge:
         model: str,
         *,
         complete: CompletionCall,
-        prompt: JudgePrompt | None = None,
+        prompt: JudgePrompt,
     ) -> None:
         if not model.strip():
             raise ValueError("GroqFidelityJudge needs a model ID (LLM_JUDGE_MODEL)")
         self.model = model
-        self.prompt = prompt or JudgePrompt.load()
+        self.prompt = prompt
         self._complete = complete
         self.calls: list[ModelCall] = []
 
@@ -120,7 +132,8 @@ class GroqFidelityJudge:
             max_retries=0,
             timeout=TIMEOUT_SECONDS,
         )
-        return cls(model, complete=client.chat.completions.create)
+        prompt = JudgePrompt.load(store_name=read_store_name(settings.config_dir))
+        return cls(model, complete=client.chat.completions.create, prompt=prompt)
 
     @property
     def prompt_version(self) -> str:

@@ -15,6 +15,7 @@ from erp_product_content_ai.infrastructure.groq.generator import GroqContentGene
 from erp_product_content_ai.infrastructure.groq.judge import (
     JUDGE_PROMPT_VERSION,
     GroqFidelityJudge,
+    JudgePrompt,
 )
 from erp_product_content_ai.infrastructure.groq.prompt import PROMPT_VERSION
 
@@ -25,6 +26,7 @@ __all__ = [
     "GroqContentGenerator",
     "GroqFidelityJudge",
     "InvalidStructuredOutputError",
+    "JudgePrompt",
     "ModelUnavailableError",
     "ProviderRequestError",
     "RateLimitedError",

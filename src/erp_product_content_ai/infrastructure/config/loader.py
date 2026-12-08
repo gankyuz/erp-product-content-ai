@@ -46,3 +46,14 @@ def read_brand_style(config_dir: Path = CONFIG_DIR) -> str:
         if not line.lstrip().startswith(("#", "approved_examples_dir:"))
     ]
     return "\n".join(lines).strip()
+
+
+def read_store_name(config_dir: Path = CONFIG_DIR) -> str:
+    """The store name (``brand`` in config/brand_style.yaml), which the guide puts
+    at the end of the ``meta_title`` (R03-A10). Told to the fidelity judge, so it
+    does not take the store for a claim about the product (T16)."""
+    style = _load("brand_style.yaml", config_dir)
+    brand = style.get("brand") if isinstance(style, dict) else None
+    if not isinstance(brand, str) or not brand.strip():
+        raise ValueError(f"{config_dir / 'brand_style.yaml'}: 'brand' (the store name) is missing")
+    return brand.strip()

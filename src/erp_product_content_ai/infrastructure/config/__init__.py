@@ -6,6 +6,7 @@ from erp_product_content_ai.infrastructure.config.loader import (
     load_catalog_rules,
     load_channel_rules,
     read_brand_style,
+    read_store_name,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "load_catalog_rules",
     "load_channel_rules",
     "read_brand_style",
+    "read_store_name",
 ]
