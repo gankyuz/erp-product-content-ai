@@ -1,5 +1,6 @@
-"""R02-S2: infantil_nbcal — no promotion, no similarity with breastfeeding, and the
-Ministry of Health notice left to the reviewer (the catalog has no product type)."""
+"""R02-S2: infantil_nbcal — no promotion (error since T16), no similarity with
+breastfeeding, and the Ministry of Health notice left to the reviewer (the catalog
+has no product type)."""
 
 from __future__ import annotations
 
@@ -25,10 +26,19 @@ def _bottle() -> Product:
     )
 
 
+# T16 (human decision of 2026-12-06): promotion is an error, so it is repaired
+# (RN-09) and blocks approval; the other two stay warnings for the reviewer.
+SEVERITY = {
+    "nbcal_promotion": FindingSeverity.ERROR,
+    "nbcal_similarity": FindingSeverity.WARNING,
+    "nbcal_notice": FindingSeverity.WARNING,
+}
+
+
 def _checks(product: Product, text: str) -> dict[str, str | None]:
     draft = a_draft().for_product(product).with_extra_text(text).build()
     findings = check_nbcal(product, draft)
-    assert all(f.severity == FindingSeverity.WARNING for f in findings)
+    assert all(f.severity == SEVERITY[f.check] for f in findings)
     return {f.check: f.evidence for f in findings}
 
 
@@ -40,6 +50,13 @@ def test_rn04_nbcal_similarity_with_the_breast_is_flagged() -> None:
 def test_rn04_nbcal_promotional_text_is_flagged() -> None:
     found = _checks(_bottle(), "Aproveite: ideal para o seu bebê.")
     assert found["nbcal_promotion"] == "Aproveite"
+
+
+def test_rn04_nbcal_promotional_text_is_an_error() -> None:
+    draft = a_draft().for_product(_bottle()).with_extra_text("Ideal para uso diário.").build()
+    [promotion] = [f for f in check_nbcal(_bottle(), draft) if f.check == "nbcal_promotion"]
+    assert promotion.severity == FindingSeverity.ERROR
+    assert promotion.evidence == "Ideal para"
 
 
 def test_rn04_nbcal_technical_text_only_gets_the_notice_reminder() -> None:

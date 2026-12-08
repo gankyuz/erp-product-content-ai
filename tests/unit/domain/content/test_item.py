@@ -246,6 +246,25 @@ def test_edit_with_policy_errors_is_refused_and_nothing_changes() -> None:
     assert pending.edited_draft is None
 
 
+def test_rn04_edit_with_nbcal_promotion_is_refused() -> None:
+    # T16: promotion in infantil_nbcal is an error, so a reviewer cannot add it either.
+    bottle = (
+        a_product()
+        .named("Mamadeira Aurora 240 ml")
+        .in_category("infantil_nbcal")
+        .without_attributes()
+        .with_attribute("material", "polipropileno")
+        .with_attribute("capacity", 240, "ml")
+        .build()
+    )
+    pending = a_content_item().for_product(bottle).in_state(S.PENDING_REVIEW).build()
+    promo = a_draft().for_product(bottle).with_extra_text("Aproveite a oferta.").build()
+    with pytest.raises(InvalidEditError) as info:
+        pending.edited(promo, policies_for(Channel.SITE))
+    assert [f.check for f in info.value.findings] == ["nbcal_promotion"]
+    assert pending.state == S.PENDING_REVIEW
+
+
 def test_edit_is_not_sent_to_the_fidelity_judge() -> None:
     # A claim without numbers or blocked terms is something only the model judge
     # would question (ADR 0006); in an edit the reviewer is the judge.

@@ -8,7 +8,9 @@ milk or the breast (art. 10, R02-A37). In this category:
   milk is a ``warning`` (``nbcal_similarity``). The exact phrases of R02-P9 are
   ``error`` in config/blocked_terms.yaml; this catches the variations ("bico
   parecido com o seio") for the reviewer;
-- **promotional text**: a persuasive marker is a ``warning`` (``nbcal_promotion``);
+- **promotional text**: a persuasive marker is an ``error`` (``nbcal_promotion``),
+  so the draft goes to the repair (RN-09) and cannot be approved, nor edited by a
+  person, while it has one (T16, human decision of 2026-12-06);
 - **mandatory notice** (art. 5, R02-A28): which Ministry of Health sentence the
   text must carry depends on the product type: formulas and milks (art. 2, II
   and III), transition and cereal-based foods (IV), or none for bottles, teats
@@ -19,9 +21,9 @@ milk or the breast (art. 10, R02-A37). In this category:
   teat, pacifier); with it, the notice can be required, as an error, by type.
 
 ASSUMPTION: the word lists below are the project's lexical approximation of the
-law, not a legal reading (R02-S2 asks for a legal check). Warnings never block:
-they send the draft to the human queue, where this category always goes anyway
-(RN-05, sensitive category).
+law, not a legal reading (R02-S2 asks for a legal check). The two warnings never
+block: they send the draft to the human queue, where this category always goes
+anyway (RN-05, sensitive category).
 """
 
 from __future__ import annotations
@@ -82,14 +84,20 @@ PROMOTION_WORDS = (
 )
 
 
-def _warning(check: str, message: str, evidence: str | None) -> ValidationFinding:
+def _finding(
+    check: str, message: str, evidence: str | None, severity: FindingSeverity
+) -> ValidationFinding:
     return ValidationFinding(
         rule="RN-04",
         check=check,
-        severity=FindingSeverity.WARNING,
+        severity=severity,
         message=message,
         evidence=evidence,
     )
+
+
+def _warning(check: str, message: str, evidence: str | None) -> ValidationFinding:
+    return _finding(check, message, evidence, FindingSeverity.WARNING)
 
 
 def check_nbcal(p: Product, c: ContentDraft) -> list[ValidationFinding]:
@@ -111,10 +119,11 @@ def check_nbcal(p: Product, c: ContentDraft) -> list[ValidationFinding]:
     promotion = find_any(PROMOTION_WORDS, text)
     if promotion is not None:
         out.append(
-            _warning(
+            _finding(
                 "nbcal_promotion",
                 "promotional text in a product whose promotion the law restricts (R02-S2, A27)",
                 promotion,
+                FindingSeverity.ERROR,
             )
         )
     notice = find_phrase(NOTICE_FORMULA_AND_MILK, text) or find_phrase(NOTICE_TRANSITION_FOOD, text)

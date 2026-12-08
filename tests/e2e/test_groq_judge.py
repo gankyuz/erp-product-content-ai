@@ -1,11 +1,13 @@
 """The fidelity judge against the real Groq API, on the hand-written cases.
 
-Skipped by default; run with `uv run pytest -m groq -s`. Six calls: the
+Skipped by default; run with `uv run pytest -m groq -s`. Seven calls: the
 ``judge`` and ``deterministic_or_judge`` cases of
 tests/fixtures/fidelity/hidden_hallucinations.yaml and the ``none`` guards.
 Free plan: 8,000 tokens per minute per model (ADR 0002), so the test waits
 between calls. Uses ``openai/gpt-oss-120b`` (ADR 0002, main judge) whatever
 ``LLM_JUDGE_MODEL`` says. What the judge found is printed for the T06 report.
+Since T16 the prompt is ``judge-v2``, with the store name of the brand guide
+(guard H13, on the ``site`` channel).
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ from erp_product_content_ai.domain.content.policies import PolicySet
 from erp_product_content_ai.domain.content.policies.text import fold
 from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_channel_rules
 from erp_product_content_ai.infrastructure.groq import GroqFidelityJudge, RateLimitedError
-from tests.builders.hidden_hallucinations import CHANNEL, HiddenCase, cases_caught_by
+from tests.builders.hidden_hallucinations import HiddenCase, cases_caught_by
 
 pytestmark = pytest.mark.groq
 
@@ -84,7 +86,8 @@ def test_judge_on_the_hand_written_case(judge: GroqFidelityJudge, case: HiddenCa
     elif case.catch_by == "judge":
         assert _caught(found, str(case.expect["evidence"])), found
     else:  # deterministic_or_judge
-        policies = PolicySet.standard_for(CHANNEL, load_channel_rules(), load_blocked_terms())
+        rules = load_channel_rules()
+        policies = PolicySet.standard_for(case.channel, rules, load_blocked_terms())
         deterministic = policies.check(case.product, case.draft).findings
         evidence = str(case.expect["evidence"])
         assert _caught(deterministic, evidence) or _caught(found, evidence)
