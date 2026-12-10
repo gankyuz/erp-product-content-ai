@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from functools import cache
 from typing import Self
 
-from erp_product_content_ai.domain.catalog import Product
+from erp_product_content_ai.domain.catalog import CatalogRules, Product
 from erp_product_content_ai.domain.content import (
     BlockedTerms,
     ChannelRules,
@@ -20,7 +20,11 @@ from erp_product_content_ai.domain.content import (
 from erp_product_content_ai.domain.content.policies import PolicySet
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel
-from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_channel_rules
+from erp_product_content_ai.infrastructure.config import (
+    load_blocked_terms,
+    load_catalog_rules,
+    load_channel_rules,
+)
 from erp_product_content_ai.infrastructure.devtools.offline_generator import draft_from_attributes
 from tests.builders.products import a_product
 
@@ -78,6 +82,7 @@ class DraftBuilder:
         draft = draft_from_attributes(
             self.product or a_product().build(),
             self.channel,
+            catalog=_catalog(),
             extra_text=self.extra_text,
             model=self.model,
             prompt_version=self.prompt_version,
@@ -98,6 +103,11 @@ _NEEDS_REVIEW = frozenset(
         ContentState.REJECTED,
     }
 )
+
+
+@cache
+def _catalog() -> CatalogRules:
+    return load_catalog_rules()
 
 
 @cache

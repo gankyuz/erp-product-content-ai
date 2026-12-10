@@ -34,6 +34,7 @@ from erp_product_content_ai.domain.content import (
 )
 from erp_product_content_ai.domain.content.policies import PolicySet
 from erp_product_content_ai.domain.shared import Channel
+from erp_product_content_ai.infrastructure.devtools.offline_generator import append_to_long
 
 DEFAULT_ITEMS = 24
 CHANNELS = (Channel.SITE, Channel.MARKETPLACE, Channel.EMAIL)
@@ -84,11 +85,8 @@ class DemoQueue:
     def _item(self, product: Product, position: int) -> ContentItem:
         channel = CHANNELS[position % len(CHANNELS)]
         draft = self.generator.generate(product, channel)
-        extra = INJECTED[position % len(INJECTED)]
-        if extra:
-            draft = draft.model_copy(
-                update={"long_description": f"{draft.long_description} {extra}"}
-            )
+        limit = self.channel_rules.channels[channel].long_description_max
+        draft = append_to_long(draft, INJECTED[position % len(INJECTED)], limit)
         policies = PolicySet.standard_for(channel, self.channel_rules, self.blocked_terms)
         return (
             ContentItem.generated(product, draft)

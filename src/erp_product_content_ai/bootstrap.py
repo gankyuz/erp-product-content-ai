@@ -66,6 +66,7 @@ from erp_product_content_ai.infrastructure.config import (
     load_blocked_terms,
     load_catalog_rules,
     load_channel_rules,
+    read_store_name,
 )
 from erp_product_content_ai.infrastructure.devtools.demo_queue import DemoQueue, DemoQueueReport
 from erp_product_content_ai.infrastructure.devtools.offline_generator import OfflineGenerator
@@ -224,7 +225,11 @@ class ReviewQueue:
             catalog_rules=self.rules.catalog,
             channel_rules=self.rules.channels,
             blocked_terms=self.rules.blocked_terms,
-            generator=OfflineGenerator(self.rules.channels),
+            generator=OfflineGenerator(
+                self.rules.catalog,
+                self.rules.channels,
+                store_name=read_store_name(self.settings.config_dir),
+            ),
             repository=self.repository,
         )
         return demo.fill(raw, items=items)
