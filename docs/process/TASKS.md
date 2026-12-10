@@ -129,6 +129,11 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Arquivos:** `domain/content/findings.py`, `domain/catalog/issues.py`, `domain/content/item.py` e políticas/normalização que emitem achados e motivos; `interfaces/web/` (templates e `i18n/`); prompt do juiz.
 - **Aceite:** nenhuma palavra em inglês nas telas (verificado por teste e por screenshot); catálogo de mensagens cobrindo todo código que o domínio pode emitir (teste); rótulos de atributo e categoria vindos do catálogo; números, preços e datas no formato brasileiro; erros HTTP em português; todos os testes passando.
 
+### T18 — Cadastro mais rico e base de conhecimento (ADR 0011) · `aberto`
+- **Depende de:** T17 (toca nos mesmos achados, prompts e tela), R08 aprovada, e aprovação humana das entradas da base.
+- **Arquivos:** `config/catalog.yaml` (`product_type`, recomendados), `config/knowledge/`, `domain/catalog/`, `domain/content/draft.py` (`cited_knowledge`), políticas de fidelidade, `infrastructure/config/`, `infrastructure/devtools/seed/`, prompts do gerador e do juiz, `interfaces/web/` (sinal de cadastro pobre), comando `erp-content knowledge check`.
+- **Aceite:** seed com cobertura parcial dos atributos novos e produtos pobres rotulados; só entradas `aprovado` chegam ao gerador; entrada com termo bloqueado é recusada; fidelidade aceita fatos de entradas citadas; sinal de completude na fila; casos novos na fixture de alucinações escritos pelo orquestrador (ex.: fato vindo da base aceito; afirmação fora da base e do cadastro acusada; entrada `proposto` ignorada); comparação antes × depois do texto real de 3 produtos (ex.: ALI-0001).
+
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
 ### T08 — Fila de revisão (FastAPI + HTMX) · `revisão humana` (testar no navegador)

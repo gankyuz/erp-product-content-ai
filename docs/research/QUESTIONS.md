@@ -39,3 +39,9 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 - **Pergunta:** quais modelos de pesos abertos o Groq oferece hoje, e quais servem para gerar texto de produto em português com saída estruturada (JSON validado contra um schema)? Quais os limites de requisições e tokens por plano, os preços por token, a política de descontinuação de modelos e as regras de uso e retenção de dados da API?
 - **Alimenta:** ADR 0002 (escolha do modelo), T05 (gerador), T06 (juiz de fidelidade), ADR 0006 (paralelismo e novas tentativas).
 - **Fontes esperadas:** documentação oficial em console.groq.com/docs e página de preços em groq.com.
+
+### R08 — Atributos recomendados e fatos verificáveis por tipo de produto · `em andamento`
+- **Pergunta:** para cada categoria e tipo de produto do catálogo, (1) quais atributos os marketplaces e as normas recomendam informar para um anúncio completo, e (2) quais fatos gerais e verificáveis sobre o tipo de produto podem entrar numa base de conhecimento, sem alegação de saúde, funcional, terapêutica, de segurança ou de desempenho?
+- **Alimenta:** ADR 0011, T18 (`config/catalog.yaml` e `config/knowledge/`).
+- **Fontes esperadas:** portais oficiais (gov.br: Anvisa, MAPA, Inmetro), documentação dos marketplaces, normas técnicas e órgãos de pesquisa; marketing de fabricantes só como indício.
+
