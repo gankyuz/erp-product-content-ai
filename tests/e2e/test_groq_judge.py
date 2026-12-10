@@ -6,13 +6,15 @@ tests/fixtures/fidelity/hidden_hallucinations.yaml and the ``none`` guards.
 Free plan: 8,000 tokens per minute per model (ADR 0002), so the test waits
 between calls. Uses ``openai/gpt-oss-120b`` (ADR 0002, main judge) whatever
 ``LLM_JUDGE_MODEL`` says. What the judge found is printed for the T06 report.
-Since T16 the prompt is ``judge-v2``, with the store name of the brand guide
-(guard H13, on the ``site`` channel).
+Since T16 the prompt has the store name of the brand guide
+(guard H13, on the ``site`` channel); since T17 (``judge-v3``) every reason must be
+in Brazilian Portuguese, without technical keys.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable
 from dataclasses import replace
@@ -51,6 +53,21 @@ def _with_rate_limit(call: Callable[[], list[ValidationFinding]]) -> list[Valida
         return call()
 
 
+_ENGLISH = re.compile(
+    r"\b(the|is|not|claim|attribute|attributes|product|data|without|basis|which)\b", re.I
+)
+_PORTUGUESE = re.compile(r"\b(não|nenhum|nenhuma|de|do|da|dos|das|o|a|os|as|que|sem)\b", re.I)
+
+
+def _portuguese(reason: str) -> bool:
+    """Brazilian Portuguese and no English word nor technical key (``net_weight``)."""
+    return (
+        bool(_PORTUGUESE.search(reason))
+        and not _ENGLISH.search(reason)
+        and not re.search(r"\b[a-z]+_[a-z_]+\b", reason)
+    )
+
+
 def _caught(findings: list[ValidationFinding], evidence: str) -> bool:
     return any(fold(evidence) in fold(f.evidence or "") for f in findings)
 
@@ -80,6 +97,8 @@ def test_judge_on_the_hand_written_case(judge: GroqFidelityJudge, case: HiddenCa
         )
     )
     assert all(f.severity.value == "warning" for f in found)
+    for finding in found:  # judge-v3 (T17): the reason is shown as written, in Portuguese
+        assert _portuguese(str(finding.params["reason"])), finding.params
 
     if case.catch_by == "none":
         assert found == [], found
