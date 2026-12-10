@@ -124,10 +124,13 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Geração real com o v2 (NBC-0014):** sem promoção nem segurança; o nome da loja no meta title não foi mais acusado. Ainda escreveu "material plástico resistente": o prompt sozinho não elimina qualidades sem base, e só o juiz pega.
 - **Pendência:** o teste de falso positivo leva cerca de 30 s (a suíte foi de ~7 s para ~57 s); a causa é a normalização de texto (`fold`) refeita a cada busca da política de materiais. Otimizar com cache.
 
-### T17 — Interfaces 100% em português · `em andamento`
+### T17 — Interfaces 100% em português · `revisão humana` (conferir as telas)
 - **Origem:** pedido da pessoa responsável (2026-12-10); decisão no ADR 0010.
 - **Arquivos:** `domain/content/findings.py`, `domain/catalog/issues.py`, `domain/content/item.py` e políticas/normalização que emitem achados e motivos; `interfaces/web/` (templates e `i18n/`); prompt do juiz.
 - **Aceite:** nenhuma palavra em inglês nas telas (verificado por teste e por screenshot); catálogo de mensagens cobrindo todo código que o domínio pode emitir (teste); rótulos de atributo e categoria vindos do catálogo; números, preços e datas no formato brasileiro; erros HTTP em português; todos os testes passando.
+- **Entregue:** `params`/`message_code` nos achados e problemas de cadastro; `RoutingReason` no lugar das strings de roteamento (`BREAKING CHANGE`); catálogo de mensagens em `interfaces/web/i18n/` com teste de cobertura; rótulos do catálogo, `R$ 14,90`, datas `dd/mm/aaaa hh:mm` (horário de Brasília, `ASSUMPTION`); erros 404/422/500 em português; `judge-v3` com justificativa em português; gerador offline da demonstração escrevendo em português natural e respeitando os limites do canal. 730 testes.
+- **Fila antiga:** banco SQLite do esquema 1 com itens é recusado (`OutdatedQueueError`), com mensagem em português pedindo para apagar `data/review.db` e rodar `erp-content review demo-queue`.
+- **Termos que ficaram em inglês, de propósito:** "Marketplace", "E-mail", "prompt", SKU, GTIN, teclas (Ctrl, Enter, Esc), identificadores dentro de `<code>` e valores vindos do ERP ou da IA.
 
 ### T18 — Cadastro mais rico e base de conhecimento (ADR 0011) · `aberto`
 - **Depende de:** T17 (toca nos mesmos achados, prompts e tela), R08 aprovada, e aprovação humana das entradas da base.

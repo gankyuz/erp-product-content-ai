@@ -161,3 +161,7 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Resultado final: 677 testes e os 11 do Odoo passando; `main` sem falhas pela primeira vez desde que os casos H11–H13 foram escritos antes da implementação.
 - Achado sobre IA: mesmo com o prompt v2 proibindo, o gerador ainda escreveu "plástico resistente". Reforça que fidelidade se garante com verificação (juiz e revisão humana), não só com instrução.
 - Custo: a suíte foi de ~7 s para ~57 s por causa do teste de falso positivo; otimização anotada na T16.
+
+### 2026-12-10 — T17 (telas em português) e pesquisa R08
+- T17: ADR 0010 escrito pelo orquestrador antes de delegar (o inglês vinha do domínio, não da tela; a decisão foi códigos e parâmetros no domínio e tradução na interface). Subagente em worktree, 6 commits; durante a execução recebeu um pedido extra da pessoa responsável (texto da fila de demonstração em português natural). Revisão do orquestrador: gates, Odoo e2e e leitura dos screenshots. 730 testes.
+- R08: atributos recomendados de alta confiança (API do Mercado Livre e normas). Das 31 entradas propostas para a base de conhecimento, o orquestrador recomendou aprovar cerca de 10: muitas eram fatos sobre rótulo e regulação, verdadeiros mas inúteis numa descrição de produto. Conclusão: a alavanca principal para textos ricos é o cadastro (atributos), não a base.
