@@ -40,7 +40,7 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 - **Alimenta:** ADR 0002 (escolha do modelo), T05 (gerador), T06 (juiz de fidelidade), ADR 0006 (paralelismo e novas tentativas).
 - **Fontes esperadas:** documentação oficial em console.groq.com/docs e página de preços em groq.com.
 
-### R08 — Atributos recomendados e fatos verificáveis por tipo de produto · `em andamento`
+### R08 — Atributos recomendados e fatos verificáveis por tipo de produto · `revisão humana`
 - **Pergunta:** para cada categoria e tipo de produto do catálogo, (1) quais atributos os marketplaces e as normas recomendam informar para um anúncio completo, e (2) quais fatos gerais e verificáveis sobre o tipo de produto podem entrar numa base de conhecimento, sem alegação de saúde, funcional, terapêutica, de segurança ou de desempenho?
 - **Alimenta:** ADR 0011, T18 (`config/catalog.yaml` e `config/knowledge/`).
 - **Fontes esperadas:** portais oficiais (gov.br: Anvisa, MAPA, Inmetro), documentação dos marketplaces, normas técnicas e órgãos de pesquisa; marketing de fabricantes só como indício.
