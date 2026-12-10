@@ -6,7 +6,7 @@ Pipeline de geração de conteúdo de produtos a partir de dados de ERP (Odoo), 
 
 ## Status
 
-🚧 Em construção. Prontos: contratos, regras com fonte (pesquisas R01–R07), catálogo de teste no Odoo e normalização. Próximos: extração do Odoo e gerador no Groq. Andamento em [`docs/process/TASKS.md`](docs/process/TASKS.md).
+Em construção. Prontos: contratos, regras com fonte (pesquisas R01–R07), catálogo de teste no Odoo e normalização. Próximos: extração do Odoo e gerador no Groq. Andamento em [`docs/process/TASKS.md`](docs/process/TASKS.md).
 
 **Para entender o projeto, comece pela [visão geral](docs/visao-geral.md):** o problema, a solução e como estamos construindo.
 
