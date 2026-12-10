@@ -76,7 +76,10 @@ from erp_product_content_ai.infrastructure.odoo import (
     RemoteOdooRefusedError,
     ensure_local_odoo,
 )
-from erp_product_content_ai.infrastructure.persistence import SqliteContentRepository
+from erp_product_content_ai.infrastructure.persistence import (
+    OutdatedQueueError,
+    SqliteContentRepository,
+)
 from erp_product_content_ai.infrastructure.runlog import JsonlRunLog
 from erp_product_content_ai.infrastructure.settings import MissingSettingError, Settings
 
@@ -89,6 +92,7 @@ __all__ = [
     "DemoQueueReport",
     "DevTools",
     "MissingSettingError",
+    "OutdatedQueueError",
     "RemoteOdooRefusedError",
     "ReviewQueue",
     "Rules",
