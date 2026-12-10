@@ -66,6 +66,7 @@ from erp_product_content_ai.infrastructure.config import (
     load_blocked_terms,
     load_catalog_rules,
     load_channel_rules,
+    read_store_name,
 )
 from erp_product_content_ai.infrastructure.devtools.demo_queue import DemoQueue, DemoQueueReport
 from erp_product_content_ai.infrastructure.devtools.offline_generator import OfflineGenerator
@@ -76,7 +77,10 @@ from erp_product_content_ai.infrastructure.odoo import (
     RemoteOdooRefusedError,
     ensure_local_odoo,
 )
-from erp_product_content_ai.infrastructure.persistence import SqliteContentRepository
+from erp_product_content_ai.infrastructure.persistence import (
+    OutdatedQueueError,
+    SqliteContentRepository,
+)
 from erp_product_content_ai.infrastructure.runlog import JsonlRunLog
 from erp_product_content_ai.infrastructure.settings import MissingSettingError, Settings
 
@@ -89,6 +93,7 @@ __all__ = [
     "DemoQueueReport",
     "DevTools",
     "MissingSettingError",
+    "OutdatedQueueError",
     "RemoteOdooRefusedError",
     "ReviewQueue",
     "Rules",
@@ -220,7 +225,11 @@ class ReviewQueue:
             catalog_rules=self.rules.catalog,
             channel_rules=self.rules.channels,
             blocked_terms=self.rules.blocked_terms,
-            generator=OfflineGenerator(self.rules.channels),
+            generator=OfflineGenerator(
+                self.rules.catalog,
+                self.rules.channels,
+                store_name=read_store_name(self.settings.config_dir),
+            ),
             repository=self.repository,
         )
         return demo.fill(raw, items=items)

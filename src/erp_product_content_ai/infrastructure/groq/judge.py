@@ -1,6 +1,6 @@
 """Fidelity judge on Groq (ADR 0006, ADR 0002).  Task: T06.
 
-A second model call, with its own versioned prompt (``prompts/judge-v2/``; the
+A second model call, with its own versioned prompt (``prompts/judge-v3/``; the
 previous versions stay in ``prompts/`` as history), that
 points out the claims of a draft with no basis in the product attributes:
 qualities, benefits, approximate or spelled-out quantities, comparisons. What
@@ -13,6 +13,9 @@ stays for the deterministic policies (T16, human decision of 2026-12-06).
 ``judge-v2`` (T16) receives the store name of the brand guide
 (``config/brand_style.yaml``, ``brand``), which the guide puts at the end of the
 ``meta_title`` (R03-A10), so the judge does not flag it as a claim.
+``judge-v3`` (T17, ADR 0010) also asks for the ``reason`` in Brazilian
+Portuguese, without technical keys: the review page shows it after its own
+Portuguese prefix ("Afirmação sem base nos dados do produto: ...").
 
 Same fixed parameters as the generator (JSON Schema in strict mode, hidden
 reasoning, fixed seed, ``max_retries=0``, the same typed errors), with the
@@ -49,13 +52,13 @@ from erp_product_content_ai.infrastructure.groq.generator import (
     to_generation_error,
 )
 from erp_product_content_ai.infrastructure.groq.prompt import render_product
-from erp_product_content_ai.infrastructure.groq.response import JudgeAnswer
+from erp_product_content_ai.infrastructure.groq.response import JudgeAnswer, UnsupportedClaim
 from erp_product_content_ai.infrastructure.groq.usage import model_call
 
 if TYPE_CHECKING:
     from erp_product_content_ai.infrastructure.settings import Settings
 
-JUDGE_PROMPT_VERSION = "judge-v2"
+JUDGE_PROMPT_VERSION = "judge-v3"
 JUDGE_TEMPERATURE = 0.2  # lowest of ADR 0002's 0.2-0.7: the judge should be steady
 # ADR 0002 / R07-A10: "medium" in the judge, for both candidate families.
 JUDGE_REASONING_EFFORT = {"openai/gpt-oss-": "medium", "qwen/": "medium"}
@@ -184,17 +187,20 @@ class GroqFidelityJudge:
                 latency_seconds=latency,
             )
         )
-        return [
-            ValidationFinding(
-                rule="RN-02",
-                check="fidelity_judge",
-                severity=FindingSeverity.WARNING,
-                field=claim.field,
-                message=f"claim without basis in the product data: {claim.reason}",
-                evidence=claim.excerpt,
-            )
-            for claim in _parse(response).claims
-        ]
+        return [claim_finding(claim) for claim in _parse(response).claims]
+
+
+def claim_finding(claim: UnsupportedClaim) -> ValidationFinding:
+    """A claim of the judge as a ``warning``; ``params`` keeps the model's reason (ADR 0010)."""
+    return ValidationFinding(
+        rule="RN-02",
+        check="fidelity_judge",
+        severity=FindingSeverity.WARNING,
+        field=claim.field,
+        message=f"claim without basis in the product data: {claim.reason}",
+        evidence=claim.excerpt,
+        params={"reason": claim.reason},
+    )
 
 
 def _parse(response: ChatCompletion) -> JudgeAnswer:

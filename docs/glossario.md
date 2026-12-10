@@ -9,12 +9,14 @@ Os mesmos termos valem no código, na SPEC, nas tarefas e nos ADRs (ADR 0009, se
 | SKU | `Sku` | `shared` | Código do produto no ERP (`default_code` no Odoo). |
 | Canal | `Channel` | `shared` | Onde o texto vai ser usado: `site`, `marketplace` ou `email`. |
 | Erro de domínio | `DomainError` | `shared` | Uma regra de negócio recusou a operação (transição inválida, dado incoerente). |
+| Parâmetros da mensagem | `MessageParams`, `message_code` | `shared` | Os valores por trás de uma mensagem (ex.: `{"field": "bullets", "size": 6, "max": 5}`) e o código que a interface traduz (`check` ou `check.case`); o `message` em inglês fica para logs (ADR 0010). |
 | Produto bruto | `RawProduct` | `catalog` | Produto como veio do ERP, antes de qualquer limpeza. |
 | Produto | `Product` | `catalog` | Produto normalizado, com atributos canônicos e problemas de cadastro. Antes `NormalizedProduct`. |
 | Atributo canônico | `Attribute` | `catalog` | Atributo com chave e unidade definidas em `config/catalog.yaml`. Antes `NormalizedAttribute`. |
 | Medida | `Measure` | `catalog` | Valor com unidade canônica (cm, g, ml); `to_canonical()` converte sem adivinhar. |
 | Chave de categoria | `CategoryKey` | `catalog` | Chave da categoria no catálogo (`cozinha`), diferente do rótulo no ERP (`Casa e cozinha`). |
 | Problema de cadastro | `DataIssue` | `catalog` | Defeito no dado do ERP; bloqueante impede a geração (RN-01). |
+| Motivo de leitura de medida | `UnitErrorReason` | `catalog` | Por que um valor não pôde ser lido como medida (sem unidade, separador ambíguo...); vai em `params` do `unit_unknown`. |
 | Regras do catálogo | `CatalogRules` | `catalog` | Atributos canônicos e obrigatórios por categoria (`config/catalog.yaml`). Antes `CatalogConfig`. |
 | Normalização | `normalize()` | `catalog` | Serviço de domínio: produto bruto → produto, com os problemas de cadastro. |
 | Rascunho | `ContentDraft` | `content` | Texto gerado para um canal, ainda sem decisão. Antes `GeneratedContent`. |
@@ -33,6 +35,7 @@ Os mesmos termos valem no código, na SPEC, nas tarefas e nos ADRs (ADR 0009, se
 | Reparo | `ContentItem.repaired` | `content` | Nova geração com os erros encontrados; no máximo uma (RN-09). |
 | Revisão por exceção | `ContentItem.routed` | `content` | Só vai para humano o que tem problema, é sensível ou é caro (RN-05, RN-06). |
 | Decisão de roteamento | `ReviewDecision`, `Routing` | `content` | Resultado do roteamento: `AUTO_APPROVED` ou `PENDING`, com os motivos. |
+| Motivo de roteamento | `RoutingReason`, `RoutingReasonCode` | `content` | Por que o conteúdo foi para a fila: código (erros, avisos, categoria sensível, preço) e parâmetros; antes era texto em inglês (ADR 0010). |
 | Edição | `ContentItem.edited` | `content` | Texto do revisor; passa de novo pelas políticas determinísticas, sem o juiz de IA. |
 | Motivo de rejeição | `RejectionReason` | `content` | Obrigatório em toda rejeição (RN-08). |
 | Registro da revisão | `ReviewStamp`, `ContentItem.review` | `content` | Quem decidiu na fila, quando, e em quantos segundos desde que o item apareceu (`review_seconds`, ADR 0005). |
@@ -50,6 +53,7 @@ Os mesmos termos valem no código, na SPEC, nas tarefas e nos ADRs (ADR 0009, se
 | Consulta de produtos | `ProductQuery` | Quais produtos um caso de uso processa (ativos, sem descrição, por categoria, limite). |
 | Caso de uso | `application/use_cases/*` | Uma ação do sistema (normalizar, gerar, revisar, publicar, avaliar) com suas portas. |
 | Juiz de fidelidade | `FidelityJudge` | Segunda chamada de IA que aponta afirmações sem base nos atributos, como `warning` (ADR 0006). |
+| Catálogo de mensagens | `interfaces/web/i18n` (`Messages`, `pt_br`) | Texto em português de cada código que o domínio emite, com os rótulos do catálogo e números, preços e datas no formato brasileiro; código sem texto cai num texto genérico e vai para o log (ADR 0010). |
 | Registro de chamada | `ModelCall`, `RunLog` | Uma linha por chamada de IA: etapa, modelo, versão do prompt, tokens (inclusive de raciocínio e em cache), `system_fingerprint`, latência (ADR 0006). |
 | Montagem | `AppBuilder`, `App` | O `bootstrap.py` lê o ambiente, carrega as regras e injeta os adaptadores; o `App` entrega os casos de uso. |
 | Construtor de teste | `tests/builders/*` | `a_raw_product()`, `a_product()`, `a_draft()`, `a_content_item()`: dados de teste com valores padrão válidos. |

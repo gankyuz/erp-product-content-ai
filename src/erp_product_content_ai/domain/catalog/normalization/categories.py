@@ -34,4 +34,5 @@ def resolve_category(name: str, catalog: CatalogRules) -> tuple[str, DataIssue |
         IssueCode.UNKNOWN_CATEGORY,
         f"category {cleaned!r} is not in the catalog; checking only {catalog.default_required}",
         field="category",
+        params={"category": cleaned, "required": ",".join(catalog.default_required)},
     )

@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from erp_product_content_ai.bootstrap import AppBuilder, DemoQueueReport, ReviewQueue
+from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.catalog.normalization import normalize
 from erp_product_content_ai.domain.content import ContentState, FindingSeverity
 from erp_product_content_ai.domain.shared import Channel
@@ -83,7 +84,9 @@ def test_running_again_puts_the_same_items_back_undecided() -> None:
 def test_products_with_blocking_issues_get_no_content() -> None:
     repo = InMemoryContentRepository()
     rules = AppBuilder.for_tests().rules
-    demo = DemoQueue(rules.catalog, rules.channels, rules.blocked_terms, OfflineGenerator(), repo)
+    demo = DemoQueue(
+        rules.catalog, rules.channels, rules.blocked_terms, OfflineGenerator(rules.catalog), repo
+    )
     blocked = a_raw_product().with_sku("SEM-MARCA").without("brand").build()
     report = demo.fill([blocked, a_raw_product().build()], items=5)
     assert report.items == 1
@@ -100,7 +103,7 @@ def test_demo_needs_at_least_one_item() -> None:
 def test_offline_generator_fits_the_channel_limits(channel: Channel) -> None:
     rules = AppBuilder.for_tests().rules
     catalog = generate_catalog(rules.catalog, products=200)
-    generator = OfflineGenerator(rules.channels)
+    generator = OfflineGenerator(rules.catalog, rules.channels)
     for raw in raw_products(catalog)[:40]:
         product = normalize(raw, rules.catalog)
         if not product.ready_for_generation:
@@ -112,5 +115,83 @@ def test_offline_generator_fits_the_channel_limits(channel: Channel) -> None:
 
 def test_offline_draft_uses_only_the_product_data() -> None:
     product = a_product().build()
-    draft = OfflineGenerator().generate(product, Channel.SITE)
+    draft = OfflineGenerator(AppBuilder.for_tests().rules.catalog).generate(product, Channel.SITE)
     assert policies_for(Channel.SITE).check(product, draft).findings == []
+
+
+def _seed_products(count: int = 60) -> list[Product]:
+    rules = AppBuilder.for_tests().rules
+    catalog = generate_catalog(rules.catalog, products=200)
+    products = [normalize(raw, rules.catalog) for raw in raw_products(catalog)[:count]]
+    return [p for p in products if p.ready_for_generation]
+
+
+@pytest.mark.parametrize("channel", list(Channel))
+def test_offline_draft_of_seed_products_has_no_finding_but_the_nbcal_notice(
+    channel: Channel,
+) -> None:
+    """Cuts by sentence and word: no false number from a measure cut in half, no
+    bullet over the channel, no citation left without its value in the text."""
+    rules = AppBuilder.for_tests().rules
+    generator = OfflineGenerator(rules.catalog, rules.channels, store_name="Casa Aurora")
+    for product in _seed_products():
+        draft = generator.generate(product, channel)
+        findings = policies_for(channel).check(product, draft).findings
+        assert [f for f in findings if f.check != "nbcal_notice"] == [], product.sku
+
+
+def test_offline_text_is_portuguese_with_the_catalog_labels() -> None:
+    rules = AppBuilder.for_tests().rules
+    generator = OfflineGenerator(rules.catalog, rules.channels, store_name="Casa Aurora")
+    for product in _seed_products():
+        draft = generator.generate(product, Channel.SITE)
+        text = draft.all_text()
+        assert ".." not in text, product.sku
+        for key in rules.catalog.attributes:  # no catalog key ("brand: Aurora") in the text
+            assert f"{key}:" not in text, (product.sku, key)
+        gtin = product.attribute("gtin")
+        if gtin is not None:
+            assert str(gtin.value) not in draft.long_description  # a code, not a description
+            # in the bullets, last: left out only when the channel has no room for it
+            limit = rules.channels.channels[Channel.SITE].bullets_max
+            assert f"GTIN: {gtin.value}" in draft.bullets or len(draft.bullets) == limit
+            assert "gtin" not in draft.cited_attributes or f"GTIN: {gtin.value}" in draft.bullets
+        assert any(b.startswith("Marca: ") for b in draft.bullets)
+        assert draft.meta_title.endswith(" | Casa Aurora") or len(draft.meta_title) <= 60
+        assert len(draft.meta_description) <= 155
+        assert len(draft.short_description.split(". ")) <= 2  # one or two sentences
+        assert "\n\n" in draft.long_description  # paragraphs, not a list
+
+
+def test_offline_text_writes_measures_as_sentences() -> None:
+    honey = (
+        a_product()
+        .named("Mel silvestre 280 g Oliveira do Sul")
+        .in_category("alimentos")
+        .without_attributes()
+        .with_attribute("brand", "Oliveira do Sul")
+        .with_attribute("gtin", "7891579315915")
+        .with_attribute("shelf_life", "24 meses")
+        .with_attribute("net_weight", 280, "g")
+        .with_attribute("weight", 310, "g")
+        .with_attribute("width", 5.5, "cm")
+        .build()
+    )
+    draft = OfflineGenerator(AppBuilder.for_tests().rules.catalog).generate(honey, Channel.SITE)
+    assert draft.long_description == (
+        "Mel silvestre 280 g Oliveira do Sul.\n\n"
+        "Peso líquido de 280 g. Peso de 310 g. Dimensões: 5,5 cm de largura.\n\n"
+        "Validade: 24 meses."
+    )
+    assert draft.short_description == "Mel silvestre 280 g Oliveira do Sul. Peso líquido de 280 g."
+    assert draft.bullets[0] == "Marca: Oliveira do Sul"
+    assert draft.bullets[-1] == "GTIN: 7891579315915"
+    assert policies_for(Channel.SITE).check(honey, draft).findings == []
+
+
+def test_offline_generator_is_deterministic() -> None:
+    rules = AppBuilder.for_tests().rules
+    generator = OfflineGenerator(rules.catalog, rules.channels)
+    product = _seed_products(5)[0]
+    first, second = (generator.generate(product, Channel.MARKETPLACE) for _ in range(2))
+    assert first.model_copy(update={"generated_at": second.generated_at}) == second

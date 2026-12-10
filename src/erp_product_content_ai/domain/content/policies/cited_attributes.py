@@ -32,6 +32,7 @@ from erp_product_content_ai.domain.content.policies.quantities import (
     quantities as find_quantities,
 )
 from erp_product_content_ai.domain.content.policies.text import FUNCTION_WORDS, fold
+from erp_product_content_ai.domain.shared import CASE
 
 
 def _used(attribute: Attribute, text: str, quantities: list[Quantity]) -> bool:
@@ -54,9 +55,9 @@ def check_cited_attributes(p: Product, c: ContentDraft) -> list[ValidationFindin
     for key in dict.fromkeys(c.cited_attributes):
         attribute = p.attribute(key)
         if attribute is None:
-            message = "cited attribute is not in the product data"
+            case, message = "not_in_product", "cited attribute is not in the product data"
         elif not _used(attribute, text, found):
-            message = "cited attribute is not used in the text"
+            case, message = "not_used", "cited attribute is not used in the text"
         else:
             continue
         out.append(
@@ -67,6 +68,7 @@ def check_cited_attributes(p: Product, c: ContentDraft) -> list[ValidationFindin
                 field="cited_attributes",
                 message=message,
                 evidence=key,
+                params={CASE: case, "attribute": key},
             )
         )
     return out

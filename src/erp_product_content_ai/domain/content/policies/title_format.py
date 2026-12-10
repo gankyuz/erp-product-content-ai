@@ -19,11 +19,14 @@ from erp_product_content_ai.domain.content.findings import FindingSeverity, Vali
 from erp_product_content_ai.domain.content.policies.base import Policy
 from erp_product_content_ai.domain.content.policies.text import FUNCTION_WORDS, fold
 from erp_product_content_ai.domain.content.rules import TitleFormat
+from erp_product_content_ai.domain.shared import CASE, MessageParams
 
 _WORD = re.compile(r"[^\W\d_]+")
 
 
-def _finding(severity: FindingSeverity, message: str, evidence: str) -> ValidationFinding:
+def _finding(
+    severity: FindingSeverity, message: str, evidence: str, params: MessageParams
+) -> ValidationFinding:
     return ValidationFinding(
         rule="RN-03",
         check="title_format",
@@ -31,6 +34,7 @@ def _finding(severity: FindingSeverity, message: str, evidence: str) -> Validati
         field="title",
         message=message,
         evidence=evidence,
+        params=params,
     )
 
 
@@ -47,6 +51,11 @@ def check_title_format(fmt: TitleFormat) -> Policy:
                     FindingSeverity.ERROR,
                     f"title has forbidden characters for {c.channel}",
                     " ".join(forbidden),
+                    {
+                        CASE: "forbidden_chars",
+                        "chars": " ".join(forbidden),
+                        "channel": c.channel.value,
+                    },
                 )
             )
         words = [w for w in (fold(w) for w in _WORD.findall(title)) if w not in FUNCTION_WORDS]
@@ -57,11 +66,21 @@ def check_title_format(fmt: TitleFormat) -> Policy:
                         FindingSeverity.ERROR,
                         f"title repeats a word {n} times, max {fmt.max_word_repeats}",
                         word,
+                        {
+                            CASE: "repeated_word",
+                            "word": word,
+                            "count": n,
+                            "max": fmt.max_word_repeats,
+                        },
                     )
                 )
         letters = [ch for ch in title if ch.isalpha()]
         if fmt.no_all_caps and len(letters) > 1 and all(ch.isupper() for ch in letters):
-            out.append(_finding(FindingSeverity.WARNING, "title is all in capitals", title))
+            out.append(
+                _finding(
+                    FindingSeverity.WARNING, "title is all in capitals", title, {CASE: "all_caps"}
+                )
+            )
         return out
 
     return _check

@@ -50,6 +50,7 @@ def check_duplicate_meta_descriptions(
                     field="meta_description",
                     message=f"same meta description as {others} (R03: should be unique)",
                     evidence=draft.meta_description,
+                    params={"others": others},
                 )
             )
     return out

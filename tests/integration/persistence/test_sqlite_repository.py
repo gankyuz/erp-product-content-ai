@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime
@@ -19,8 +20,10 @@ from erp_product_content_ai.domain.content import (
 from erp_product_content_ai.domain.shared import Channel
 from erp_product_content_ai.infrastructure.persistence import SqliteContentRepository
 from erp_product_content_ai.infrastructure.persistence.sqlite_repository import (
+    MIGRATIONS,
     SCHEMA_VERSION,
     NewerSchemaError,
+    OutdatedQueueError,
 )
 from tests.builders import a_content_item, a_draft, a_product, policies_for
 from tests.fakes import InMemoryContentRepository
@@ -119,7 +122,7 @@ def test_nothing_is_created_until_first_use(tmp_path: Path) -> None:
 
 
 def test_new_database_gets_the_current_schema(repo: SqliteContentRepository) -> None:
-    assert repo.schema_version() == SCHEMA_VERSION == 1
+    assert repo.schema_version() == SCHEMA_VERSION == 2
 
 
 def test_existing_database_file_without_schema_is_migrated(tmp_path: Path) -> None:
@@ -160,6 +163,55 @@ def test_failed_operation_leaves_nothing_behind(repo: SqliteContentRepository) -
         )
         raise Broken
     assert repo.get("X", Channel.SITE) is None
+
+
+def _schema_1_queue(path: Path, *items: str) -> None:
+    """A queue file as T08 wrote it: schema 1, routing reasons as plain strings."""
+    with closing_db(path) as db:
+        for statement in MIGRATIONS[0].split(";"):
+            if statement.strip():
+                db.execute(statement)
+        db.execute("PRAGMA user_version = 1")
+        for sku in items:
+            item = _pending(sku).model_dump(mode="json")
+            item["routing_reasons"] = ["price >= 500.0"]
+            db.execute(
+                "INSERT INTO content_items (sku, channel, state, item, created_at, updated_at) "
+                "VALUES (?, 'site', 'pending_review', ?, '2026-12-06', '2026-12-06')",
+                (sku, json.dumps(item)),
+            )
+
+
+def test_schema_1_queue_with_items_is_refused_in_portuguese_untouched(tmp_path: Path) -> None:
+    path = tmp_path / "t08.db"
+    _schema_1_queue(path, "A-1")
+    with pytest.raises(OutdatedQueueError) as refused:
+        SqliteContentRepository.at(path).pending()
+    message = str(refused.value)
+    assert "versão anterior" in message and "Recrie a fila" in message
+    assert f"erp-content review demo-queue --db {path}" in message
+    with closing_db(path) as db:
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert db.execute("SELECT count(*) FROM content_items").fetchone()[0] == 1
+
+
+def test_empty_schema_1_queue_is_upgraded(tmp_path: Path) -> None:
+    path = tmp_path / "empty.db"
+    _schema_1_queue(path)
+    repo = SqliteContentRepository.at(path)
+    repo.save(_pending("A-1"))
+    assert repo.schema_version() == SCHEMA_VERSION
+    assert [i.sku for i in repo.pending()] == ["A-1"]
+
+
+def test_routing_reasons_with_params_survive_the_round_trip(
+    repo: SqliteContentRepository,
+) -> None:
+    item = _pending("A-1")
+    assert item.routing_reasons  # priced above the review threshold
+    repo.save(item)
+    stored = repo.get("A-1", Channel.SITE)
+    assert stored is not None and stored.routing_reasons == item.routing_reasons
 
 
 def closing_db(path: Path) -> closing[sqlite3.Connection]:

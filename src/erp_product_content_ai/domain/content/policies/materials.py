@@ -84,6 +84,7 @@ def check_materials_in_source(p: Product, c: ContentDraft) -> list[ValidationFin
                     severity=FindingSeverity.ERROR,
                     message=f"material {material.name!r} is not in the product data",
                     evidence=found,
+                    params={"material": material.name},
                 )
             )
     return out

@@ -12,6 +12,14 @@ order they first arrived (``id``); saving an item again keeps its place.
 Schema migrations: ``PRAGMA user_version`` holds the schema version; each
 entry of ``MIGRATIONS`` takes the database one version up, in a transaction.
 A database from a newer version of the program is refused, not touched.
+
+Schema 2 (T17, ADR 0010): findings, data issues and routing reasons gained a
+code and parameters, so the screens word them in Portuguese. Items saved by
+schema 1 have none of them and cannot be completed without generating the text
+again, so a schema-1 queue that has items is refused (``OutdatedQueueError``,
+with a message in Portuguese asking to recreate it); an empty one is upgraded.
+The only queue so far is the demo queue, which ``erp-content review
+demo-queue`` recreates.
 A connection is opened per operation, so the repository can be shared by the
 threads of the web server.
 """
@@ -43,12 +51,37 @@ MIGRATIONS: tuple[str, ...] = (
     CREATE INDEX content_items_by_state ON content_items (state, id);
     CREATE INDEX content_items_by_channel ON content_items (channel, state, id);
     """,
+    # 2: items with message codes and parameters (T17). The table is the same; what
+    # changed is the JSON of the item, so schema-1 items are refused (REBUILD_BELOW).
+    """
+    -- no change to the tables
+    """,
 )
 SCHEMA_VERSION = len(MIGRATIONS)
+# Items saved below this version cannot be read by this program (see the module docstring).
+REBUILD_BELOW = 2
 
 
 class NewerSchemaError(RuntimeError):
     """The database was written by a newer version of the program."""
+
+
+class OutdatedQueueError(RuntimeError):
+    """The queue holds items saved by an older schema that this program cannot read.
+
+    The message is shown to the person who runs the command, in Portuguese (ADR 0010).
+    """
+
+    def __init__(self, path: Path, version: int) -> None:
+        self.path = path
+        self.version = version
+        super().__init__(
+            f"A fila de revisão em {path} foi criada por uma versão anterior do programa "
+            f"(esquema {version}; esta versão usa o esquema {SCHEMA_VERSION}) e não pode ser "
+            "lida: os achados e motivos agora são guardados com código e parâmetros, para "
+            "aparecerem em português. Recrie a fila: apague o arquivo e rode "
+            f"`erp-content review demo-queue --db {path}`."
+        )
 
 
 class SqliteContentRepository:
@@ -130,6 +163,10 @@ def _user_version(db: sqlite3.Connection) -> int:
     return int(version)
 
 
+def _has_items(db: sqlite3.Connection) -> bool:
+    return db.execute("SELECT 1 FROM content_items LIMIT 1").fetchone() is not None
+
+
 def _migrate(db: sqlite3.Connection, path: Path) -> None:
     db.execute("BEGIN IMMEDIATE")  # one writer migrates; the others wait and see it done
     try:
@@ -139,6 +176,8 @@ def _migrate(db: sqlite3.Connection, path: Path) -> None:
                 f"{path} has schema version {version}; this program knows up to "
                 f"{SCHEMA_VERSION}. Update the program or use another database file."
             )
+        if 0 < version < REBUILD_BELOW and _has_items(db):
+            raise OutdatedQueueError(path, version)
         for number in range(version, SCHEMA_VERSION):
             for statement in MIGRATIONS[number].split(";"):
                 if statement.strip():

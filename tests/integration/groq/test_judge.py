@@ -105,6 +105,9 @@ def test_claims_become_warnings_with_the_excerpt_as_evidence() -> None:
     assert finding.field == "long_description"
     assert finding.evidence == "material resistente"
     assert "resistente" in finding.message
+    # the screen words it from the code and the model's reason (ADR 0010)
+    assert finding.message_code == "fidelity_judge"
+    assert finding.params == {"reason": "nenhum atributo diz que o material é resistente"}
 
 
 def test_faithful_text_gives_no_finding() -> None:
@@ -165,7 +168,7 @@ def test_each_call_is_recorded_with_what_the_api_returned() -> None:
     assert isinstance(call, ModelCall)
     assert call.stage == ModelCallStage.JUDGE
     assert (call.sku, call.channel, call.model) == (mug.sku, Channel.SITE, MODEL)
-    assert call.prompt_version == JUDGE_PROMPT_VERSION == "judge-v2"
+    assert call.prompt_version == JUDGE_PROMPT_VERSION == "judge-v3"
     assert (call.input_tokens, call.output_tokens) == (900, 700)
     assert (call.reasoning_tokens, call.cached_tokens) == (600, 512)
     assert call.system_fingerprint == "fp_judge"
@@ -234,11 +237,21 @@ def test_from_settings_takes_the_store_name_from_the_brand_guide() -> None:
     assert read_store_name() == "Casa Aurora"
     prompt = JudgePrompt.load(store_name=read_store_name())
     assert "Casa Aurora" in prompt.system
-    assert prompt.version == "judge-v2"
+    assert prompt.version == "judge-v3"
 
 
-def test_store_name_is_required_and_v1_stays_as_history() -> None:
+def test_store_name_is_required_and_v1_and_v2_stay_as_history() -> None:
     with pytest.raises(ValueError, match="store name"):
         JudgePrompt.load(store_name=" ")
     v1 = JudgePrompt.load(store_name="Loja Exemplo", version="judge-v1")
     assert "Loja Exemplo" not in v1.system
+    v2 = JudgePrompt.load(store_name="Loja Exemplo", version="judge-v2")
+    assert "Loja Exemplo" in v2.system and "português do Brasil" not in v2.system
+
+
+def test_v3_asks_for_the_reason_in_brazilian_portuguese() -> None:
+    judge, fake = _judge(completion('{"claims": []}'))
+    judge.judge(*_mug_and_draft())
+    system = fake.requests[0]["messages"][0]["content"]
+    assert "Escreva-a sempre em português do Brasil" in system
+    assert "Afirmação sem base nos dados do produto:" in system

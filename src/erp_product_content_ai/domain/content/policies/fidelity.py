@@ -32,6 +32,7 @@ def check_numbers_in_source(p: Product, c: ContentDraft) -> list[ValidationFindi
             severity=FindingSeverity.ERROR,
             message="number or measure not present in source attributes, in any unit",
             evidence=text,
+            params={"quantity": text},
         )
         for text in sorted(invented)
     ]

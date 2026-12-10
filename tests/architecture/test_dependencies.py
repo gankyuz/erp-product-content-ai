@@ -49,6 +49,8 @@ EXCLUSIVE: dict[str, str] = {
     "faker": "infrastructure/devtools/seed/",  # optional extra, synthetic data only
     "fastapi": "interfaces/web/",
     "uvicorn": "interfaces/web/",  # T08: the review queue server
+    # T17: the HTTPException of the routing (404, 405), under FastAPI, to answer in Portuguese
+    "starlette": "interfaces/web/",
     "dotenv": "bootstrap.py",
 }
 

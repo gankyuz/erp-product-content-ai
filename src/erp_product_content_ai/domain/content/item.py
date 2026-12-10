@@ -34,7 +34,7 @@ from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.content.draft import ContentDraft
 from erp_product_content_ai.domain.content.findings import ValidationFinding, ValidationReport
 from erp_product_content_ai.domain.content.policies.policy_set import PolicySet
-from erp_product_content_ai.domain.content.policies.routing import route
+from erp_product_content_ai.domain.content.policies.routing import RoutingReason, route
 from erp_product_content_ai.domain.content.review import (
     RejectionReason,
     ReviewDecision,
@@ -106,7 +106,7 @@ class ContentItem(BaseModel):
     state: ContentState
     report: ValidationReport | None = None  # validation of ``draft``
     repairs: int = 0
-    routing_reasons: tuple[str, ...] = ()
+    routing_reasons: tuple[RoutingReason, ...] = ()
     edited_draft: ContentDraft | None = None  # the reviewer's text (RN-08: style example)
     rejection_reason: RejectionReason | None = None
     review: ReviewStamp | None = None  # who decided in the queue, when, how fast (T08)

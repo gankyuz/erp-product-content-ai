@@ -11,6 +11,7 @@ from pathlib import Path
 from erp_product_content_ai.bootstrap import (
     AppBuilder,
     MissingSettingError,
+    OutdatedQueueError,
     RemoteOdooRefusedError,
 )
 
@@ -88,7 +89,7 @@ def _review(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
             parser.exit(
                 2, "erp-content review demo-queue needs Faker: run `uv sync --extra seed`\n"
             )
-        except ValueError as exc:
+        except (OutdatedQueueError, ValueError) as exc:
             parser.exit(2, f"erp-content review demo-queue: {exc}\n")
         states = ", ".join(f"{n} {s.value}" for s, n in sorted(report.by_state.items()))
         print(
@@ -101,8 +102,19 @@ def _review(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         from erp_product_content_ai.interfaces.web.server import serve
     except ModuleNotFoundError as exc:
         parser.exit(2, f"erp-content review serve needs {exc.name}: run `uv sync --extra review`\n")
+    review = queue.review_content()
+    try:
+        review.queue()  # reads the queue once: an outdated file is refused before serving
+    except OutdatedQueueError as exc:
+        parser.exit(2, f"erp-content review serve: {exc}\n")
     print(f"review queue: http://{args.host}:{args.port}/ ({args.db}, reviewer {args.reviewer})")
-    serve(queue.review_content(), reviewer=args.reviewer, host=args.host, port=args.port)
+    serve(
+        review,
+        reviewer=args.reviewer,
+        catalog=queue.rules.catalog,
+        host=args.host,
+        port=args.port,
+    )
     return 0
 
 

@@ -12,6 +12,7 @@ from collections.abc import Sequence
 
 from erp_product_content_ai.domain.catalog import Attribute, CatalogRules, DataIssue, IssueSeverity
 from erp_product_content_ai.domain.catalog.issues import IssueCode, issue
+from erp_product_content_ai.domain.shared import CASE, MessageParams
 
 
 def check_completeness(
@@ -36,9 +37,16 @@ def check_completeness(
                     _message(key, level, earlier),
                     field=key,
                     severity=severity,
+                    params=_params(key, level, earlier),
                 )
             )
     return issues
+
+
+def _params(key: str, level: str, earlier: Sequence[DataIssue]) -> MessageParams:
+    """``causes``: the codes of the earlier issues that dropped the value, comma-separated."""
+    causes = sorted({i.code for i in earlier if i.field == key})
+    return {CASE: level, "attribute": key, "causes": ",".join(causes)}
 
 
 def _message(key: str, level: str, earlier: Sequence[DataIssue]) -> str:

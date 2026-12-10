@@ -100,3 +100,7 @@ form input, form textarea, form select {
 .reject summary::-webkit-details-marker { display: none; }
 .reject[open] form { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; min-width: 280px; }
 .empty { text-align: center; padding: 64px 0; }
+
+.error-page { padding: 32px 0; }
+.error-page h1 { margin: 4px 0 8px; }
+.findings td.rule { white-space: nowrap; }
