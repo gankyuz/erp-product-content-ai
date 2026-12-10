@@ -5,6 +5,8 @@ from erp_product_content_ai.domain.content import (
     BlockedTerms,
     ChannelRules,
     ReviewDecision,
+    RoutingReason,
+    RoutingReasonCode,
 )
 from erp_product_content_ai.domain.content.policies import PolicySet, route
 from erp_product_content_ai.domain.content.policies.routing import Routing
@@ -30,6 +32,9 @@ def test_rn06_clean_cheap_non_sensitive_is_auto_approved(
 def test_rn05_validation_error_goes_to_queue(channels: ChannelRules, blocked: BlockedTerms) -> None:
     rec = _route(a_product().build(), channels, blocked, extra="Aguenta 90 graus.")
     assert rec.decision == ReviewDecision.PENDING
+    assert rec.reasons == (
+        RoutingReason(code=RoutingReasonCode.VALIDATION_ERRORS, params={"count": 1}),
+    )
 
 
 def test_rn05_sensitive_category_goes_to_queue(
@@ -37,6 +42,9 @@ def test_rn05_sensitive_category_goes_to_queue(
 ) -> None:
     rec = _route(a_product().in_category("infantil").build(), channels, blocked)
     assert rec.decision == ReviewDecision.PENDING
+    assert rec.reasons == (
+        RoutingReason(code=RoutingReasonCode.SENSITIVE_CATEGORY, params={"category": "infantil"}),
+    )
 
 
 def test_rn05_expensive_product_goes_to_queue(
@@ -44,3 +52,10 @@ def test_rn05_expensive_product_goes_to_queue(
 ) -> None:
     rec = _route(a_product().priced_at(999.0).build(), channels, blocked)
     assert rec.decision == ReviewDecision.PENDING
+    assert rec.reasons == (
+        RoutingReason(
+            code=RoutingReasonCode.PRICE_THRESHOLD,
+            params={"price": 999.0, "threshold": channels.review.price_threshold},
+        ),
+    )
+    assert rec.reasons[0].message == f"price >= {channels.review.price_threshold}"

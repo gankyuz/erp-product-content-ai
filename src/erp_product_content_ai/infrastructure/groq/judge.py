@@ -49,7 +49,7 @@ from erp_product_content_ai.infrastructure.groq.generator import (
     to_generation_error,
 )
 from erp_product_content_ai.infrastructure.groq.prompt import render_product
-from erp_product_content_ai.infrastructure.groq.response import JudgeAnswer
+from erp_product_content_ai.infrastructure.groq.response import JudgeAnswer, UnsupportedClaim
 from erp_product_content_ai.infrastructure.groq.usage import model_call
 
 if TYPE_CHECKING:
@@ -184,17 +184,20 @@ class GroqFidelityJudge:
                 latency_seconds=latency,
             )
         )
-        return [
-            ValidationFinding(
-                rule="RN-02",
-                check="fidelity_judge",
-                severity=FindingSeverity.WARNING,
-                field=claim.field,
-                message=f"claim without basis in the product data: {claim.reason}",
-                evidence=claim.excerpt,
-            )
-            for claim in _parse(response).claims
-        ]
+        return [claim_finding(claim) for claim in _parse(response).claims]
+
+
+def claim_finding(claim: UnsupportedClaim) -> ValidationFinding:
+    """A claim of the judge as a ``warning``; ``params`` keeps the model's reason (ADR 0010)."""
+    return ValidationFinding(
+        rule="RN-02",
+        check="fidelity_judge",
+        severity=FindingSeverity.WARNING,
+        field=claim.field,
+        message=f"claim without basis in the product data: {claim.reason}",
+        evidence=claim.excerpt,
+        params={"reason": claim.reason},
+    )
 
 
 def _parse(response: ChatCompletion) -> JudgeAnswer:

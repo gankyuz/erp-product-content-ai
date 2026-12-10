@@ -11,6 +11,7 @@ from erp_product_content_ai.domain.catalog.attribute import (
 )
 from erp_product_content_ai.domain.catalog.category import CategoryKey
 from erp_product_content_ai.domain.catalog.issues import (
+    ISSUE_MESSAGE_CODES,
     DataIssue,
     IssueCode,
     IssueSeverity,
@@ -19,6 +20,7 @@ from erp_product_content_ai.domain.catalog.issues import (
 from erp_product_content_ai.domain.catalog.measure import (
     Measure,
     UnitError,
+    UnitErrorReason,
     parse_number,
     to_canonical,
     unit_factor,
@@ -27,6 +29,7 @@ from erp_product_content_ai.domain.catalog.product import Product, RawProduct
 from erp_product_content_ai.domain.catalog.rules import AttributeDef, CatalogRules, CategoryDef
 
 __all__ = [
+    "ISSUE_MESSAGE_CODES",
     "Attribute",
     "AttributeDef",
     "AttributeKind",
@@ -41,6 +44,7 @@ __all__ = [
     "Product",
     "RawProduct",
     "UnitError",
+    "UnitErrorReason",
     "issue",
     "parse_number",
     "to_canonical",

@@ -30,6 +30,7 @@ from erp_product_content_ai.domain.catalog import (
 )
 from erp_product_content_ai.domain.catalog.issues import IssueCode, issue
 from erp_product_content_ai.domain.catalog.measure import UnitError, to_canonical, unit_factor
+from erp_product_content_ai.domain.shared import MessageParams
 
 # Unit written in the ERP name itself, e.g. "Conteúdo líquido (ml)".
 _LABEL_UNIT = re.compile(r"\(\s*([^\W\d_]+)\s*\)\s*$")
@@ -80,6 +81,7 @@ def map_attributes(
                     IssueCode.UNKNOWN_ATTRIBUTE,
                     f"attribute {label!r} is not in the catalog; value ignored",
                     field=label,
+                    params={"label": label},
                 )
             )
             continue
@@ -101,6 +103,7 @@ def _read(
                 IssueCode.INVALID_VALUE,
                 f"{label!r} = {value!r} is not a text value; value ignored",
                 field=key,
+                params={"label": label, "attribute": key},
             )
         return AttributeReading(label, Attribute(key=key, value=text))
 
@@ -117,5 +120,13 @@ def _read(
             IssueCode.UNIT_UNKNOWN,
             f"{label!r} = {value!r}: {exc}; value ignored",
             field=key,
+            params=_unit_params(key, label, value, exc),
         )
     return AttributeReading(label, Attribute(key=key, value=measure.value, unit=measure.unit))
+
+
+def _unit_params(key: str, label: str, value: AttributeValue, exc: UnitError) -> MessageParams:
+    params: MessageParams = {"label": label, "attribute": key, "reason": exc.reason.value}
+    if not isinstance(value, bool):  # a yes/no value has nothing to show
+        params["value"] = value
+    return params

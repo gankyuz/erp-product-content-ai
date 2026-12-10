@@ -8,6 +8,7 @@ this package, so the aggregate can use the policies without import cycles.
 
 from erp_product_content_ai.domain.content.draft import ContentDraft
 from erp_product_content_ai.domain.content.findings import (
+    FINDING_MESSAGE_CODES,
     FindingSeverity,
     ValidationFinding,
     ValidationReport,
@@ -18,6 +19,10 @@ from erp_product_content_ai.domain.content.item import (
     ContentState,
     InvalidEditError,
     PublicationOutcome,
+)
+from erp_product_content_ai.domain.content.policies.routing import (
+    RoutingReason,
+    RoutingReasonCode,
 )
 from erp_product_content_ai.domain.content.review import (
     RejectionReason,
@@ -35,6 +40,7 @@ from erp_product_content_ai.domain.content.rules import (
 )
 
 __all__ = [
+    "FINDING_MESSAGE_CODES",
     "PUBLISHABLE",
     "BlockedTerm",
     "BlockedTerms",
@@ -51,6 +57,8 @@ __all__ = [
     "ReviewDecision",
     "ReviewPolicy",
     "ReviewStamp",
+    "RoutingReason",
+    "RoutingReasonCode",
     "TitleFormat",
     "ValidationFinding",
     "ValidationReport",

@@ -19,6 +19,7 @@ from erp_product_content_ai.domain.content.findings import ValidationFinding
 from erp_product_content_ai.domain.content.policies.base import Policy
 from erp_product_content_ai.domain.content.policies.text import fold, word_pattern
 from erp_product_content_ai.domain.content.rules import BlockedTerm, BlockedTerms
+from erp_product_content_ai.domain.shared import MessageParams
 
 # Values that mean "no" in a proof attribute (an ERP checkbox or a typed answer).
 _NO = frozenset({"", "nao", "no", "false", "0", "n"})
@@ -36,6 +37,13 @@ def _applies(term: BlockedTerm, product: Product) -> bool:
     if term.categories is not None and product.category not in term.categories:
         return False
     return term.allowed_if_attribute is None or not has_proof(product, term.allowed_if_attribute)
+
+
+def _params(term: BlockedTerm) -> MessageParams:
+    params: MessageParams = {"term": term.term, "reason": term.reason, "source": term.source}
+    if term.allowed_if_attribute:
+        params["proof_attribute"] = term.allowed_if_attribute
+    return params
 
 
 def check_blocked_terms(cfg: BlockedTerms) -> Policy:
@@ -59,6 +67,7 @@ def check_blocked_terms(cfg: BlockedTerms) -> Policy:
                         severity=term.severity,
                         message=f"blocked term: {term.reason}{proof}",
                         evidence=term.term,
+                        params=_params(term),
                     )
                 )
         return out

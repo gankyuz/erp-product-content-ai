@@ -93,6 +93,7 @@ def _finding(
         severity=severity,
         message=message,
         evidence=evidence,
+        params={"excerpt": evidence} if evidence else {},
     )
 
 

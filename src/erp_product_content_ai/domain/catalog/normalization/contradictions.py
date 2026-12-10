@@ -36,6 +36,7 @@ from collections.abc import Sequence
 from erp_product_content_ai.domain.catalog import Attribute, DataIssue
 from erp_product_content_ai.domain.catalog.issues import IssueCode, issue
 from erp_product_content_ai.domain.catalog.normalization.attributes import AttributeReading
+from erp_product_content_ai.domain.shared import CASE
 
 # (smaller, larger): the first may not exceed the second. Same kind and unit.
 ORDERED_PAIRS: tuple[tuple[str, str], ...] = (
@@ -64,6 +65,11 @@ def merge_readings(
                 IssueCode.CONTRADICTORY_ATTRIBUTE,
                 f"{key} has conflicting values ({seen}); values ignored",
                 field=key,
+                params={
+                    CASE: "conflicting_values",
+                    "attribute": key,
+                    "values": "; ".join(f"{r.label}: {r.attribute.as_text()}" for r in group),
+                },
             )
         )
     return attributes, issues
@@ -88,6 +94,15 @@ def check_ordered_measures(
                         IssueCode.CONTRADICTORY_ATTRIBUTE,
                         f"{message}; {key} ignored",
                         field=key,
+                        params={
+                            CASE: "out_of_order",
+                            "attribute": key,
+                            "smaller": small,
+                            "smaller_value": _number(a),
+                            "larger": large,
+                            "larger_value": _number(b),
+                            "unit": a.unit or "",
+                        },
                     )
                 )
             dropped |= {small, large}

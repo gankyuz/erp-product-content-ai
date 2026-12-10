@@ -14,6 +14,8 @@ from erp_product_content_ai.domain.content import (
     InvalidEditError,
     RejectionReason,
     ReviewStamp,
+    RoutingReason,
+    RoutingReasonCode,
 )
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel, DomainError
@@ -85,7 +87,10 @@ def test_rn06_routed_to_auto_approval() -> None:
 def test_rn05_routed_to_review_with_the_reasons() -> None:
     item = _with_errors().routed(review_policy())
     assert item.state == S.PENDING_REVIEW
-    assert item.routing_reasons == ("1 validation error(s)",)
+    assert item.routing_reasons == (
+        RoutingReason(code=RoutingReasonCode.VALIDATION_ERRORS, params={"count": 1}),
+    )
+    assert item.routing_reasons[0].message == "1 validation error(s)"
 
 
 def test_approved_from_the_queue() -> None:

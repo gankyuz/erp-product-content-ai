@@ -35,7 +35,7 @@
   <section class="why" aria-label="Por que está na fila">
     {% if item.routing_reasons %}
     <ul class="reasons">
-      {% for reason in item.routing_reasons %}<li>{{ reason }}</li>{% endfor %}
+      {% for reason in item.routing_reasons %}<li>{{ reason.message }}</li>{% endfor %}
     </ul>
     {% endif %}
     {% set findings = item.report.findings if item.report else [] %}
