@@ -108,7 +108,13 @@ def _review(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     except OutdatedQueueError as exc:
         parser.exit(2, f"erp-content review serve: {exc}\n")
     print(f"review queue: http://{args.host}:{args.port}/ ({args.db}, reviewer {args.reviewer})")
-    serve(review, reviewer=args.reviewer, host=args.host, port=args.port)
+    serve(
+        review,
+        reviewer=args.reviewer,
+        catalog=queue.rules.catalog,
+        host=args.host,
+        port=args.port,
+    )
     return 0
 
 

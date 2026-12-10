@@ -19,6 +19,7 @@ from tests.fakes import FixedClock, InMemoryContentRepository
 S = ContentState
 START = datetime(2026, 12, 6, 15, 0, tzinfo=UTC)
 HX = {"HX-Request": "true"}
+CATALOG = AppBuilder.for_tests().rules.catalog
 INVENTED = "Suporta até 90 graus."  # RN-02 error
 
 
@@ -46,7 +47,7 @@ class Queue:
             .build_review_queue()
             .review_content()
         )
-        self.client = TestClient(create_app(review, reviewer="ana"))
+        self.client = TestClient(create_app(review, reviewer="ana", catalog=CATALOG))
 
     def stored(self, sku: str) -> ContentItem:
         item = self.repo.get(sku, Channel.SITE)
@@ -78,19 +79,34 @@ def test_item_page_shows_source_text_reasons_and_findings(queue: Queue) -> None:
     item = queue.stored("A-1")
     html = queue.client.get("/items/site/A-1").text
     assert '<main id="item"' in html and "htmx.min.js" in html
-    # routing reasons and findings on top, with the severity
-    assert "1 validation error(s)" in html and "price &gt;= 500.0" in html
-    assert 'class="sev sev-error">erro</span>' in html and "RN-02" in html
-    # source attributes on the left
-    for attribute in item.product.attributes:
-        assert f"<dt>{attribute.key}</dt><dd>{attribute.as_text()}</dd>" in html
+    # routing reasons and findings on top, with the severity, in Portuguese (ADR 0010)
+    assert "<li>1 erro de validação</li>" in html
+    assert "<li>Preço de R$ 999,00: a partir de R$ 500,00 vai para revisão</li>" in html
+    assert 'class="sev sev-error">Erro</span>' in html and "RN-02" in html
+    assert "O texto cita 90, que não está no cadastro" in html
+    # source attributes on the left, by their labels (unknown keys written as words)
+    assert "<dt>Categoria</dt><dd>Casa e cozinha</dd>" in html
+    assert "<dt>Preço</dt><dd>R$ 999,00</dd>" in html
+    for label, value in (("Material", "cerâmica"), ("Capacidade", "350 ml"), ("Cor", "azul")):
+        assert f'<dt>{label}</dt><dd data-origin="erp">{value}</dd>' in html
+    assert len(item.product.attributes) == 3
     # every field of the generated text on the right
     draft = item.draft
     for text in (draft.title, draft.short_description, draft.meta_title, draft.meta_description):
         assert text in html
     assert all(f"<li>{bullet}</li>" in html for bullet in draft.bullets)
-    for label in ("Título", "Descrição curta", "Descrição longa", "Tópicos", "Meta title"):
-        assert label in html
+    for label in (
+        "Título",
+        "Descrição curta",
+        "Descrição longa",
+        "Tópicos",
+        "Título para buscadores",
+        "Descrição para buscadores",
+    ):
+        assert f"<dt>{label}</dt>" in html
+    assert "Meta title" not in html and "Meta description" not in html
+    assert '<html lang="pt-BR">' in html
+    assert "Gerado por: fake · versão do prompt: <code>v0</code>" in html
     # actions with their keys, and navigation
     assert 'data-key="a"' in html and 'data-key="e"' in html and 'data-key="r"' in html
     assert 'data-key="j"' in html and "1 de 3 na fila" in html
@@ -99,7 +115,10 @@ def test_item_page_shows_source_text_reasons_and_findings(queue: Queue) -> None:
 def test_warning_findings_show_as_warnings() -> None:
     queue = Queue(_pending("W-1", "O melhor do mercado."))
     html = queue.client.get("/items/site/W-1").text
-    assert 'class="sev sev-warning">aviso</span>' in html
+    assert 'class="sev sev-warning">Aviso</span>' in html
+    assert "<li>1 aviso de validação</li>" in html
+    assert "Termo bloqueado: “o melhor do mercado” — superlativo" in html
+    assert "fonte: R02-A3, A32, A33 (P12)" in html
 
 
 def test_htmx_navigation_returns_only_the_item(queue: Queue) -> None:
@@ -111,7 +130,55 @@ def test_htmx_navigation_returns_only_the_item(queue: Queue) -> None:
 def test_unknown_item_is_404(queue: Queue) -> None:
     response = queue.client.get("/items/site/NADA")
     assert response.status_code == 404
-    assert "Item não encontrado" in response.text
+    assert "Item não encontrado: NADA (Site)." in response.text
+
+
+@pytest.mark.parametrize("htmx", [False, True])
+def test_unknown_page_is_a_404_page_in_portuguese(queue: Queue, htmx: bool) -> None:
+    response = queue.client.get("/nada/por/aqui", headers=HX if htmx else {})
+    assert response.status_code == 404
+    assert response.headers["content-type"].startswith("text/html")
+    assert "Página não encontrada" in response.text and "Voltar para a fila" in response.text
+    assert ("<html" in response.text) is not htmx  # HTMX gets only #item
+    assert '<main id="item"' in response.text
+    assert "Not Found" not in response.text and "detail" not in response.text
+
+
+def test_unknown_channel_is_a_422_page_in_portuguese(queue: Queue) -> None:
+    response = queue.client.get("/items/loja/A-1")
+    assert response.status_code == 422
+    assert response.headers["content-type"].startswith("text/html")
+    assert "Dados inválidos" in response.text
+    assert "Input should be" not in response.text and "enum" not in response.text
+
+
+def test_wrong_method_is_a_405_page_in_portuguese(queue: Queue) -> None:
+    response = queue.client.get("/items/site/A-1/approve")
+    assert response.status_code == 405
+    assert "Ação não permitida" in response.text and "Method Not Allowed" not in response.text
+
+
+@pytest.mark.parametrize("htmx", [False, True])
+def test_server_error_is_a_500_page_in_portuguese(htmx: bool) -> None:
+    class BrokenRepository(InMemoryContentRepository):
+        def pending(self) -> list[ContentItem]:
+            raise RuntimeError("database is locked")
+
+    review = (
+        AppBuilder.for_tests()
+        .with_repository(BrokenRepository())
+        .with_clock(FixedClock(START))
+        .build_review_queue()
+        .review_content()
+    )
+    app = create_app(review, reviewer="ana", catalog=CATALOG)
+    client = TestClient(app, raise_server_exceptions=False)
+    response = client.get("/", headers=HX if htmx else {})
+    assert response.status_code == 500
+    assert "Erro interno" in response.text and "Voltar para a fila" in response.text
+    assert (
+        "database is locked" not in response.text and "Internal Server Error" not in response.text
+    )
 
 
 def test_empty_queue_says_how_to_fill_it() -> None:
@@ -161,7 +228,8 @@ def test_decision_on_an_item_already_decided_is_refused(queue: Queue) -> None:
     queue.client.post("/items/site/B-2/approve", headers=HX)
     response = queue.client.post("/items/site/B-2/approve", headers=HX)
     assert response.status_code == 409
-    assert "Decisão recusada" in response.text
+    assert "Decisão recusada: este item está aprovado" in response.text
+    assert "cannot be" not in response.text
 
 
 # --- edit ------------------------------------------------------------------------
@@ -217,6 +285,8 @@ def test_edit_with_a_policy_error_comes_back_in_the_form_with_the_typed_text(
     assert response.status_code == 422
     html = response.text
     assert "A edição não foi salva" in html and "RN-02" in html
+    assert "O texto cita 90, que não está no cadastro" in html
+    assert "number or measure" not in html
     assert 'id="edit-form"' in html
     assert "Texto que a revisora digitou." in html and 'value="Título digitado"' in html
     assert _opened_at(html) == opened
@@ -230,10 +300,15 @@ def test_reject_with_a_reason_from_the_list(queue: Queue) -> None:
     html = queue.client.get("/items/site/C-3").text
     for reason in RejectionReason:
         assert f'<option value="{reason.value}">' in html
+    assert '<option value="generic_text">Texto genérico</option>' in html
     response = queue.client.post(
         "/items/site/C-3/reject", data={"reason": "generic_text"}, headers=HX
     )
     assert response.status_code == 200 and "Rejeitado: C-3" in response.text
+    done = queue.client.get("/items/site/C-3").text
+    assert "Este item está <strong>rejeitado</strong>" in done
+    assert "em 06/12/2026 12:00" in done  # 15:00 UTC on Brasília time, dd/mm/aaaa hh:mm
+    assert "motivo: Texto genérico" in done
     stored = queue.stored("C-3")
     assert (stored.state, stored.rejection_reason) == (S.REJECTED, RejectionReason.GENERIC_TEXT)
 
@@ -254,7 +329,7 @@ def test_decisions_are_saved_in_the_sqlite_queue(tmp_path: Path) -> None:
     builder = AppBuilder.for_tests().with_review_database(tmp_path / "q.db")
     queue = builder.with_clock(FixedClock(START)).build_review_queue()
     queue.repository.save(_pending("A-1"))
-    client = TestClient(create_app(queue.review_content(), reviewer="ana"))
+    client = TestClient(create_app(queue.review_content(), reviewer="ana", catalog=CATALOG))
     client.post("/items/site/A-1/reject", data={"reason": "wrong_tone"}, headers=HX)
     reread = builder.with_clock(FixedClock(START)).build_review_queue().repository
     stored = reread.get("A-1", Channel.SITE)
@@ -270,4 +345,4 @@ def test_create_app_needs_a_reviewer() -> None:
         .review_content()
     )
     with pytest.raises(ValueError, match="reviewer"):
-        create_app(review, reviewer=" ")
+        create_app(review, reviewer=" ", catalog=CATALOG)

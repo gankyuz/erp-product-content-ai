@@ -11,18 +11,26 @@ decision HTMX swaps in only the next item (``#item``) and pushes its URL; an
 edit that breaks a policy comes back in the form, with what was typed and the
 findings (422). Without JavaScript the same forms work with full pages.
 
+Language (ADR 0010, T17): everything on the screen is Brazilian Portuguese.
+The texts come from ``i18n.Messages`` (codes and parameters of the domain,
+labels of the catalog); the English ``message`` of the domain is never shown.
+HTTP errors (404, 405, 422, 500...) are pages, or ``#item`` fragments for
+HTMX, in Portuguese, never FastAPI's JSON.
+
 review_seconds: every rendered item carries ``opened_at`` (server clock, from
 ``ReviewContent.open``) in a hidden field; the decision sends it back and the
 use case measures the time until the decision. Opening the edit form, or a
 form that comes back with an error, keeps the original ``opened_at``.
 
 Wiring (ADR 0009, section 6): ``create_app`` receives the ``ReviewContent``
-use case built by the ``AppBuilder``; routes get it through ``Depends``.
-HTMX is served from ``static/`` (no CDN); its version is ``HTMX_VERSION``.
+use case built by the ``AppBuilder`` and the catalog rules (for the labels);
+routes get the use case through ``Depends``. HTMX is served from ``static/``
+(no CDN); its version is ``HTMX_VERSION``.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -31,15 +39,18 @@ from typing import Annotated, Any
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, Form, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException
 
 from erp_product_content_ai.application.use_cases import (
     ContentNotFoundError,
     ReviewContent,
     ReviewRun,
 )
+from erp_product_content_ai.domain.catalog import CatalogRules
 from erp_product_content_ai.domain.content import (
     ContentDraft,
     ContentItem,
@@ -49,44 +60,29 @@ from erp_product_content_ai.domain.content import (
     ValidationFinding,
 )
 from erp_product_content_ai.domain.shared import Channel, DomainError, Sku
+from erp_product_content_ai.interfaces.web.i18n import Messages
 
 HERE = Path(__file__).parent
 HTMX_VERSION = "2.0.11"  # static/htmx.min.js, from the npm package htmx.org (0BSD license)
-
-REASON_LABELS: dict[RejectionReason, str] = {
-    RejectionReason.INVENTED_FACT: "Inventou um fato",
-    RejectionReason.WRONG_TONE: "Tom errado",
-    RejectionReason.GENERIC_TEXT: "Texto genérico",
-    RejectionReason.BAD_SOURCE_DATA: "Dado de origem ruim",
-    RejectionReason.POLICY_VIOLATION: "Viola uma política",
-    RejectionReason.OTHER: "Outro motivo",
-}
-CHANNEL_LABELS = {Channel.SITE: "Site", Channel.MARKETPLACE: "Marketplace", Channel.EMAIL: "E-mail"}
-STATE_LABELS = {
-    ContentState.GENERATED: "gerado",
-    ContentState.VALIDATED: "validado",
-    ContentState.AUTO_APPROVED: "aprovado automaticamente",
-    ContentState.PENDING_REVIEW: "na fila",
-    ContentState.APPROVED: "aprovado",
-    ContentState.EDITED: "editado",
-    ContentState.REJECTED: "rejeitado",
-    ContentState.PUBLISHED: "publicado",
-}
-DONE_LABELS = {
-    ContentState.APPROVED: "Aprovado",
-    ContentState.EDITED: "Edição salva",
-    ContentState.REJECTED: "Rejeitado",
-}
 TEXT_FIELDS = ("title", "short_description", "long_description", "meta_title", "meta_description")
-FIELD_LABELS = {
-    "title": "Título",
-    "short_description": "Descrição curta",
-    "long_description": "Descrição longa",
-    "bullets": "Tópicos",
-    "meta_title": "Meta title",
-    "meta_description": "Meta description",
-    "keywords": "Palavras-chave",
+# Model names shown as words (the offline generator of the demo queue is not a model).
+MODEL_NAMES = {"offline": "gerador de demonstração, sem IA"}
+# Titles of the error pages; any other status gets the generic one.
+ERROR_TITLES = {
+    404: "Página não encontrada",
+    405: "Ação não permitida",
+    422: "Dados inválidos",
+    500: "Erro interno",
 }
+ERROR_DETAILS = {
+    404: "O endereço não corresponde a nenhuma página da fila de revisão.",
+    405: "Esta ação não pode ser feita por este endereço.",
+    422: "O endereço ou o formulário tem um valor que a fila não reconhece.",
+    500: "Algo deu errado no servidor. A decisão pode não ter sido gravada; "
+    "volte para a fila e confira o item.",
+}
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -124,8 +120,11 @@ class EditForm:
         return ContentDraft.model_validate(values)
 
 
-def create_app(review: ReviewContent, *, reviewer: str) -> FastAPI:
-    """The review queue web app over the ``ReviewContent`` use case."""
+def create_app(review: ReviewContent, *, reviewer: str, catalog: CatalogRules) -> FastAPI:
+    """The review queue web app over the ``ReviewContent`` use case.
+
+    ``catalog`` gives the labels of attributes and categories shown on the page.
+    """
     if not reviewer.strip():
         raise ValueError("create_app() needs the reviewer's name")
     app = FastAPI(title="Fila de revisão", docs_url=None, redoc_url=None, openapi_url=None)
@@ -135,14 +134,13 @@ def create_app(review: ReviewContent, *, reviewer: str) -> FastAPI:
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.globals.update(
         HTMX_VERSION=HTMX_VERSION,
-        REASON_LABELS=REASON_LABELS,
-        CHANNEL_LABELS=CHANNEL_LABELS,
-        STATE_LABELS=STATE_LABELS,
-        FIELD_LABELS=FIELD_LABELS,
+        t=Messages(catalog),
+        model_name=lambda model: MODEL_NAMES.get(model, model),
         item_url=item_url,
     )
     app.state.templates = templates
     _routes(app)
+    _errors(app)
     return app
 
 
@@ -267,15 +265,49 @@ def _routes(app: FastAPI) -> None:
         run = _run(request, review, sku, channel, opened_at)
         return _decide(request, review, run.reject(chosen), opened_at)
 
+
+def _errors(app: FastAPI) -> None:
+    """Every error answer in Portuguese, as a page or an HTMX fragment (ADR 0010)."""
+
     @app.exception_handler(ContentNotFoundError)
     def not_found(request: Request, exc: ContentNotFoundError) -> Response:
+        messages: Messages = request.app.state.templates.env.globals["t"]
         return _render(
             request,
             request.app.state.review,
             None,
-            error=f"Item não encontrado: {exc.sku} ({exc.channel.value}).",
+            error=f"Item não encontrado: {exc.sku} ({messages.channel(exc.channel)}).",
             status_code=404,
         )
+
+    @app.exception_handler(HTTPException)
+    def http_error(request: Request, exc: HTTPException) -> Response:
+        return _error_page(request, exc.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    def invalid_request(request: Request, exc: RequestValidationError) -> Response:
+        log.info("invalid request to %s: %s", request.url.path, exc.errors())
+        return _error_page(request, 422)
+
+    @app.exception_handler(Exception)
+    def server_error(request: Request, exc: Exception) -> Response:
+        log.exception("error answering %s", request.url.path, exc_info=exc)
+        return _error_page(request, 500)
+
+
+def _error_page(request: Request, status_code: int) -> HTMLResponse:
+    """A page (or the ``#item`` fragment) that does not depend on the queue: it is
+    also the answer when the queue itself cannot be read."""
+    context = {
+        "status": status_code,
+        "title": ERROR_TITLES.get(status_code, "Não foi possível atender o pedido"),
+        "detail": ERROR_DETAILS.get(status_code, "Volte para a fila e tente de novo."),
+        "reviewer": request.app.state.reviewer,
+        "body": "_error.html",
+    }
+    templates: Jinja2Templates = request.app.state.templates
+    name = "_error.html" if _is_htmx(request) else "page.html"
+    return templates.TemplateResponse(request, name, context, status_code=status_code)
 
 
 def _run(
@@ -298,12 +330,14 @@ def _decide(
 
     InvalidEditError is left to the caller (it renders the form again).
     """
+    messages: Messages = request.app.state.templates.env.globals["t"]
     before = review.queue()
     try:
         decided = run.execute()
     except InvalidEditError:
         raise
     except DomainError as exc:
+        log.info("decision refused for %s/%s: %s", run.sku, run.channel.value, exc)
         item = review.open(run.sku, run.channel).item
         return _render(
             request,
@@ -311,11 +345,14 @@ def _decide(
             item,
             opened_at=_parse_time(opened_at),
             form=form,
-            error=f"Decisão recusada: {exc}",
+            error=(
+                f"Decisão recusada: este item está {messages.state(item.state)}; só itens "
+                "na fila podem ser aprovados, editados ou rejeitados."
+            ),
             status_code=409,
         )
     following = _after(before, decided)
-    message = f"{DONE_LABELS.get(decided.state, decided.state.value)}: {decided.sku}"
+    message = f"{messages.done(decided.state)}: {decided.sku}"
     if not _is_htmx(request):
         target = item_url(following) if following else "/"
         return RedirectResponse(target, status_code=303)
@@ -375,6 +412,7 @@ def _render(
         "error": error,
         "reviewer": request.app.state.reviewer,
         "pending": item is not None and item.state == ContentState.PENDING_REVIEW,
+        "body": "_item.html",
     }
     templates: Jinja2Templates = request.app.state.templates
     name = "_item.html" if _is_htmx(request) else "page.html"

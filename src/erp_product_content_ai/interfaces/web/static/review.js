@@ -5,12 +5,13 @@
   "use strict";
 
   if (window.htmx) {
-    // 409 (refused decision) and 422 (edit with errors, reject without reason)
-    // come back with the item to show; other errors are not swapped in.
+    // 409 (refused decision), 422 (edit with errors, reject without reason or a
+    // value the queue does not know), 404 and 500 come back as Portuguese pages
+    // (T17) to show in #item; other errors are not swapped in.
     htmx.config.responseHandling = [
       { code: "204", swap: false },
       { code: "[23]..", swap: true },
-      { code: "409|422", swap: true, error: false },
+      { code: "404|409|422|500", swap: true, error: false },
       { code: "[45]..", swap: false, error: true },
     ];
   }

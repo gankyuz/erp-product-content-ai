@@ -1,4 +1,6 @@
-{#- One review item. HTMX swaps this whole element (#item) after each action. -#}
+{#- One review item. HTMX swaps this whole element (#item) after each action.
+    Every fixed text is Portuguese; codes of the domain are worded by `t` (i18n.Messages, ADR 0010).
+    Text written by the generator carries data-origin="text", values of the ERP data-origin="erp". -#}
 {%- set keep = "?opened_at=" ~ (opened_at | urlencode) if opened_at else "" -%}
 <main id="item" class="item"{% if item %} data-sku="{{ item.sku }}" data-channel="{{ item.channel.value }}"{% endif %}>
   {% if message %}<p class="flash" role="status">{{ message }}</p>{% endif %}
@@ -7,7 +9,7 @@
   {% if item is none %}
   <section class="empty">
     {% if queue_size %}
-      <p>{{ queue_size }} item(ns) na fila.</p>
+      <p>{{ queue_size }} {{ "item" if queue_size == 1 else "itens" }} na fila.</p>
       <p><a href="/">Ir para o primeiro</a></p>
     {% else %}
       <h1>Fila vazia</h1>
@@ -19,37 +21,39 @@
 
   <nav class="bar">
     <div class="ident">
-      <h1>{{ item.product.name }}</h1>
-      <span class="tag">{{ item.sku }}</span>
-      <span class="tag channel">{{ CHANNEL_LABELS[item.channel] }}</span>
-      <span class="tag state state-{{ item.state.value }}">{{ STATE_LABELS[item.state] }}</span>
+      <h1 data-origin="erp">{{ item.product.name }}</h1>
+      <span class="tag" data-origin="erp">{{ item.sku }}</span>
+      <span class="tag channel">{{ t.channel(item.channel) }}</span>
+      <span class="tag state state-{{ item.state.value }}">{{ t.state(item.state) }}</span>
     </div>
     <div class="nav">
       {% if position %}<span class="muted">{{ position }} de {{ queue_size }} na fila</span>
       {% else %}<span class="muted">{{ queue_size }} na fila</span>{% endif %}
-      {% if previous %}<a class="btn ghost" data-key="k" href="{{ item_url(previous) }}" hx-get="{{ item_url(previous) }}" hx-target="#item" hx-swap="outerHTML" hx-push-url="true">&larr; <kbd>K</kbd></a>{% endif %}
-      {% if following %}<a class="btn ghost" data-key="j" href="{{ item_url(following) }}" hx-get="{{ item_url(following) }}" hx-target="#item" hx-swap="outerHTML" hx-push-url="true"><kbd>J</kbd> &rarr;</a>{% endif %}
+      {% if previous %}<a class="btn ghost" data-key="k" title="Anterior" href="{{ item_url(previous) }}" hx-get="{{ item_url(previous) }}" hx-target="#item" hx-swap="outerHTML" hx-push-url="true">&larr; <kbd>K</kbd></a>{% endif %}
+      {% if following %}<a class="btn ghost" data-key="j" title="Próximo" href="{{ item_url(following) }}" hx-get="{{ item_url(following) }}" hx-target="#item" hx-swap="outerHTML" hx-push-url="true"><kbd>J</kbd> &rarr;</a>{% endif %}
     </div>
   </nav>
 
   <section class="why" aria-label="Por que está na fila">
     {% if item.routing_reasons %}
     <ul class="reasons">
-      {% for reason in item.routing_reasons %}<li>{{ reason.message }}</li>{% endfor %}
+      {% for reason in item.routing_reasons %}<li>{{ t.reason(reason) }}</li>{% endfor %}
     </ul>
     {% endif %}
     {% set findings = item.report.findings if item.report else [] %}
     {% if findings %}
     <table class="findings">
-      <thead><tr><th>Severidade</th><th>Regra</th><th>Campo</th><th>Achado</th><th>Trecho</th></tr></thead>
+      <thead><tr><th>Severidade</th><th>Campo</th><th>Achado</th><th>Trecho</th><th>Regra</th></tr></thead>
       <tbody>
       {% for f in findings %}
+        {% set source = t.finding_source(f) %}
+        {% set excerpt = t.evidence(f) %}
         <tr class="sev-{{ f.severity.value }}">
-          <td><span class="sev sev-{{ f.severity.value }}">{{ "erro" if f.severity.value == "error" else "aviso" }}</span></td>
-          <td>{{ f.rule }} <span class="muted">{{ f.check }}</span></td>
-          <td>{{ FIELD_LABELS.get(f.field, f.field or "—") }}</td>
-          <td>{{ f.message }}</td>
-          <td>{% if f.evidence %}<q>{{ f.evidence }}</q>{% endif %}</td>
+          <td><span class="sev sev-{{ f.severity.value }}">{{ t.severity(f.severity) }}</span></td>
+          <td>{{ t.field(f.field) }}</td>
+          <td>{{ t.finding(f) }}</td>
+          <td>{% if excerpt %}<q data-origin="text">{{ excerpt }}</q>{% endif %}</td>
+          <td class="rule">{{ f.rule }}{% if source %}<br><span class="muted small">fonte: {{ source }}</span>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -63,17 +67,17 @@
     <aside class="source" aria-label="Atributos de origem">
       <h2>Origem (ERP)</h2>
       <dl class="facts">
-        <dt>Nome</dt><dd>{{ item.product.name }}</dd>
-        <dt>Categoria</dt><dd>{{ item.product.category }}</dd>
-        <dt>Preço</dt><dd>R$ {{ "%.2f" | format(item.product.price) }}</dd>
+        <dt>Nome</dt><dd data-origin="erp">{{ item.product.name }}</dd>
+        <dt>Categoria</dt><dd>{{ t.category(item.product.category) }}</dd>
+        <dt>Preço</dt><dd>{{ t.price(item.product.price) }}</dd>
         {% for a in item.product.attributes %}
-        <dt>{{ a.key }}</dt><dd>{{ a.as_text() }}</dd>
+        <dt>{{ t.attribute(a.key) }}</dt><dd data-origin="erp">{{ t.value(a) }}</dd>
         {% endfor %}
       </dl>
       {% if item.product.issues %}
       <h3>Problemas de cadastro</h3>
       <ul class="issues">
-        {% for i in item.product.issues %}<li><span class="sev sev-warning">{{ i.severity.value }}</span> {{ i.message }}</li>{% endfor %}
+        {% for i in item.product.issues %}<li><span class="sev {{ 'sev-error' if i.severity.value == 'blocking' else 'sev-warning' }}">{{ t.issue_severity(i.severity) }}</span> {{ t.issue(i) }}</li>{% endfor %}
       </ul>
       {% endif %}
     </aside>
@@ -83,18 +87,18 @@
       <h2>Editar texto</h2>
       {% if edit_findings %}
       <ul class="edit-errors">
-        {% for f in edit_findings %}<li><span class="sev sev-error">erro</span> {{ FIELD_LABELS.get(f.field, f.field or "") }} {{ f.rule }}: {{ f.message }}{% if f.evidence %} — <q>{{ f.evidence }}</q>{% endif %}</li>{% endfor %}
+        {% for f in edit_findings %}{% set excerpt = t.evidence(f) %}<li><span class="sev sev-error">{{ t.severity(f.severity) }}</span> <strong>{{ t.field(f.field) }}</strong> · {{ t.finding(f) }}{% if excerpt %} — <q data-origin="text">{{ excerpt }}</q>{% endif %} <span class="muted small">({{ f.rule }})</span></li>{% endfor %}
       </ul>
       {% endif %}
       <form id="edit-form" method="post" action="{{ item_url(item, '/edit') }}" hx-post="{{ item_url(item, '/edit') }}" hx-target="#item" hx-swap="outerHTML">
         <input type="hidden" name="opened_at" value="{{ opened_at }}">
-        <label>Título <input name="title" value="{{ form.title }}"></label>
-        <label>Descrição curta <textarea name="short_description" rows="2">{{ form.short_description }}</textarea></label>
-        <label>Descrição longa <textarea name="long_description" rows="7">{{ form.long_description }}</textarea></label>
-        <label>Tópicos <span class="muted">(um por linha)</span> <textarea name="bullets" rows="5">{{ form.bullets }}</textarea></label>
-        <label>Meta title <input name="meta_title" value="{{ form.meta_title }}"></label>
-        <label>Meta description <textarea name="meta_description" rows="3">{{ form.meta_description }}</textarea></label>
-        <label>Palavras-chave <span class="muted">(separadas por vírgula)</span> <input name="keywords" value="{{ form.keywords }}"></label>
+        <label>{{ t.field("title") }} <input name="title" value="{{ form.title }}"></label>
+        <label>{{ t.field("short_description") }} <textarea name="short_description" rows="2">{{ form.short_description }}</textarea></label>
+        <label>{{ t.field("long_description") }} <textarea name="long_description" rows="7">{{ form.long_description }}</textarea></label>
+        <label>{{ t.field("bullets") }} <span class="muted">(um por linha)</span> <textarea name="bullets" rows="5">{{ form.bullets }}</textarea></label>
+        <label>{{ t.field("meta_title") }} <input name="meta_title" value="{{ form.meta_title }}"></label>
+        <label>{{ t.field("meta_description") }} <textarea name="meta_description" rows="3">{{ form.meta_description }}</textarea></label>
+        <label>{{ t.field("keywords") }} <span class="muted">(separadas por vírgula)</span> <input name="keywords" value="{{ form.keywords }}"></label>
         <div class="row">
           <button class="btn primary" type="submit">Salvar edição <kbd>Ctrl</kbd>+<kbd>Enter</kbd></button>
           <a class="btn ghost" data-key="escape" href="{{ item_url(item) }}{{ keep }}" hx-get="{{ item_url(item) }}{{ keep }}" hx-target="#item" hx-swap="outerHTML">Cancelar <kbd>Esc</kbd></a>
@@ -104,15 +108,15 @@
       {% set text = item.edited_draft or item.draft %}
       <h2>Texto gerado{% if item.edited_draft %} <span class="muted">(editado)</span>{% endif %}</h2>
       <dl class="text">
-        <dt>Título</dt><dd class="title">{{ text.title }}</dd>
-        <dt>Descrição curta</dt><dd>{{ text.short_description }}</dd>
-        <dt>Descrição longa</dt><dd class="long">{{ text.long_description }}</dd>
-        <dt>Tópicos</dt><dd>{% if text.bullets %}<ul>{% for b in text.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% else %}<span class="muted">—</span>{% endif %}</dd>
-        <dt>Meta title</dt><dd>{{ text.meta_title }}</dd>
-        <dt>Meta description</dt><dd>{{ text.meta_description }}</dd>
-        <dt>Palavras-chave</dt><dd>{{ text.keywords | join(", ") or "—" }}</dd>
+        <dt>{{ t.field("title") }}</dt><dd class="title" data-origin="text">{{ text.title }}</dd>
+        <dt>{{ t.field("short_description") }}</dt><dd data-origin="text">{{ text.short_description }}</dd>
+        <dt>{{ t.field("long_description") }}</dt><dd class="long" data-origin="text">{{ text.long_description }}</dd>
+        <dt>{{ t.field("bullets") }}</dt><dd>{% if text.bullets %}<ul data-origin="text">{% for b in text.bullets %}<li>{{ b }}</li>{% endfor %}</ul>{% else %}<span class="muted">—</span>{% endif %}</dd>
+        <dt>{{ t.field("meta_title") }}</dt><dd data-origin="text">{{ text.meta_title }}</dd>
+        <dt>{{ t.field("meta_description") }}</dt><dd data-origin="text">{{ text.meta_description }}</dd>
+        <dt>{{ t.field("keywords") }}</dt><dd data-origin="text">{{ text.keywords | join(", ") or "—" }}</dd>
       </dl>
-      <p class="muted small">Modelo {{ text.model }} · prompt {{ text.prompt_version }}</p>
+      <p class="muted small">Gerado por: {{ model_name(text.model) }} · versão do prompt: <code>{{ text.prompt_version }}</code></p>
       {% endif %}
     </article>
   </div>
@@ -131,7 +135,7 @@
         <label>Motivo (obrigatório)
           <select name="reason" required>
             <option value="">— escolha —</option>
-            {% for reason, label in REASON_LABELS.items() %}<option value="{{ reason.value }}">{{ label }}</option>{% endfor %}
+            {% for reason, label in t.rejection_reasons.items() %}<option value="{{ reason.value }}">{{ label }}</option>{% endfor %}
           </select>
         </label>
         <button class="btn danger" type="submit">Confirmar rejeição</button>
@@ -141,10 +145,10 @@
   {% elif not pending %}
   <footer class="actions done">
     <p>
-      Este item está <strong>{{ STATE_LABELS[item.state] }}</strong>{% if item.review %}
-      por {{ item.review.reviewer }} em {{ item.review.decided_at.strftime("%d/%m/%Y %H:%M") }}{% if item.review.review_seconds is not none %}
-      ({{ "%.0f" | format(item.review.review_seconds) }} s){% endif %}{% endif %}{% if item.rejection_reason %}
-      — motivo: {{ REASON_LABELS[item.rejection_reason] }}{% endif %}.
+      Este item está <strong>{{ t.state(item.state) }}</strong>{% if item.review %}
+      por <span data-origin="erp">{{ item.review.reviewer }}</span> em {{ t.date_time(item.review.decided_at) }}{% if item.review.review_seconds is not none %}
+      ({{ t.seconds(item.review.review_seconds) }}){% endif %}{% endif %}{% if item.rejection_reason %}
+      — motivo: {{ t.rejection_reason(item.rejection_reason) }}{% endif %}.
     </p>
   </footer>
   {% endif %}

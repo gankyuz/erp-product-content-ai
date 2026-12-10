@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fila de revisão</title>
+  <title>{% if title %}{{ title }} · {% endif %}Fila de revisão</title>
   <link rel="stylesheet" href="/static/review.css?v={{ HTMX_VERSION }}">
   <script src="/static/htmx.min.js?v={{ HTMX_VERSION }}"></script>
   <script src="/static/review.js?v={{ HTMX_VERSION }}" defer></script>
@@ -17,6 +17,6 @@
       <kbd>J</kbd> próximo · <kbd>K</kbd> anterior · <kbd>Esc</kbd> cancelar
     </span>
   </header>
-  {% include "_item.html" %}
+  {% include body %}
 </body>
 </html>

@@ -1,0 +1,9 @@
+{#- An error answer (404, 405, 422, 500...), in Portuguese (ADR 0010). Does not read the queue. -#}
+<main id="item" class="item">
+  <section class="empty error-page" role="alert">
+    <p class="muted">Erro {{ status }}</p>
+    <h1>{{ title }}</h1>
+    <p>{{ detail }}</p>
+    <p><a class="btn" href="/">Voltar para a fila</a></p>
+  </section>
+</main>
