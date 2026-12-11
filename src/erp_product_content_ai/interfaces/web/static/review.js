@@ -1,5 +1,5 @@
 // Review queue keyboard shortcuts (ADR 0005) and HTMX response handling.
-// A approve, E edit, R reject (opens the reason list), J next, K previous,
+// A approve (or, for an item with errors, say why not: RN-11), E edit, R reject (opens the reason list), J next, K previous,
 // Esc cancel, Ctrl+Enter save the edit. Keys are ignored while typing.
 (function () {
   "use strict";
@@ -21,10 +21,26 @@
       ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
   }
 
+  function showAlert(text) {
+    const item = document.getElementById("item");
+    if (!item) return;
+    let alert = item.querySelector(":scope > .alert");
+    if (!alert) {
+      alert = document.createElement("p");
+      alert.className = "alert";
+      alert.setAttribute("role", "alert");
+      item.prepend(alert);
+    }
+    alert.textContent = text;
+  }
+
   function act(key) {
     const el = document.querySelector('#item [data-key="' + key + '"]');
     if (!el) return false;
-    if (el.tagName === "DETAILS") {
+    if (el.dataset.blocked) {
+      // RN-11: an item with errors is not approved; say why instead.
+      showAlert(el.dataset.blocked);
+    } else if (el.tagName === "DETAILS") {
       el.open = true;
       const select = el.querySelector("select");
       if (select) select.focus();

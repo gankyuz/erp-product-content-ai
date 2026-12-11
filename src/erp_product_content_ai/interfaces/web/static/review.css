@@ -97,6 +97,8 @@ form input, form textarea, form select {
 .btn.ghost { background: transparent; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.approve { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.blocked { margin: 0; color: var(--err); font-weight: 600; }
 .btn.danger { border-color: var(--err); color: var(--err); }
 .reject summary { list-style: none; }
 .reject summary::-webkit-details-marker { display: none; }

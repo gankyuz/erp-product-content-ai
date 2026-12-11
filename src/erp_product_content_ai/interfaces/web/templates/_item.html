@@ -127,8 +127,13 @@
   <footer class="actions">
     <form method="post" action="{{ item_url(item, '/approve') }}" hx-post="{{ item_url(item, '/approve') }}" hx-target="#item" hx-swap="outerHTML">
       <input type="hidden" name="opened_at" value="{{ opened_at }}">
+      {% if item.approval_blockers %}
+      <button class="btn approve" type="submit" data-key="a" disabled aria-describedby="approval-blocked" data-blocked="{{ t.approval_blocked() }}">Aprovar <kbd>A</kbd></button>
+      {% else %}
       <button class="btn approve" type="submit" data-key="a">Aprovar <kbd>A</kbd></button>
+      {% endif %}
     </form>
+    {% if item.approval_blockers %}<p id="approval-blocked" class="blocked">{{ t.approval_blocked() }} <span class="muted small">{{ t.approval_blocked_detail() }}</span></p>{% endif %}
     <a class="btn" data-key="e" href="{{ item_url(item, '/edit') }}{{ keep }}" hx-get="{{ item_url(item, '/edit') }}{{ keep }}" hx-target="#item" hx-swap="outerHTML">Editar <kbd>E</kbd></a>
     <details class="reject" data-key="r"{% if rejecting %} open{% endif %}>
       <summary class="btn danger">Rejeitar <kbd>R</kbd></summary>

@@ -188,6 +188,13 @@ class Messages:
     def completeness_low(self) -> str:
         return pt_br.COMPLETENESS_LOW
 
+    def approval_blocked(self) -> str:
+        """RN-11: why an item with errors cannot be approved as it is."""
+        return pt_br.APPROVAL_BLOCKED
+
+    def approval_blocked_detail(self) -> str:
+        return pt_br.APPROVAL_BLOCKED_DETAIL
+
     def reason(self, reason: RoutingReason) -> str:
         wording = pt_br.REASONS.get(reason.code)
         if wording is None:

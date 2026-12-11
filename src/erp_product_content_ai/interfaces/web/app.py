@@ -6,7 +6,10 @@ demo queue first with ``erp-content review demo-queue``.
 One page per item: routing reasons and validation findings on top (with the
 severity), source attributes on the left, the generated text on the right
 (every field). Actions: approve (A), edit (E, opens the text form), reject
-(R, a RejectionReason from a list is required), previous/next (K/J). After a
+(R, a RejectionReason from a list is required), previous/next (K/J). An item
+with an ``error`` finding cannot be approved as it is (RN-11): the button is
+disabled with the reason, the A key shows the reason instead of approving, and
+the approve route refuses it too (409), whatever the page sent. After a
 decision HTMX swaps in only the next item (``#item``) and pushes its URL; an
 edit that breaks a policy comes back in the form, with what was typed and the
 findings (422). Without JavaScript the same forms work with full pages.
@@ -57,6 +60,7 @@ from erp_product_content_ai.domain.catalog import (
     completeness,
 )
 from erp_product_content_ai.domain.content import (
+    ApprovalBlockedError,
     ContentDraft,
     ContentItem,
     ContentState,
@@ -347,6 +351,17 @@ def _decide(
         decided = run.execute()
     except InvalidEditError:
         raise
+    except ApprovalBlockedError as exc:  # RN-11: the route refuses it, not only the button
+        log.info("approval refused for %s/%s: %s", run.sku, run.channel.value, exc)
+        item = review.open(run.sku, run.channel).item
+        return _render(
+            request,
+            review,
+            item,
+            opened_at=_parse_time(opened_at),
+            error=messages.approval_blocked(),
+            status_code=409,
+        )
     except DomainError as exc:
         log.info("decision refused for %s/%s: %s", run.sku, run.channel.value, exc)
         item = review.open(run.sku, run.channel).item
