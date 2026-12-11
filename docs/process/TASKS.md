@@ -154,6 +154,15 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Casos escritos à mão pelo orquestrador antes da implementação:** evocação que passa ("para as manhãs que pedem calma"); propriedade sensorial sem atributo acusada ("aroma intenso" sem notas cadastradas); nota sensorial cadastrada aceita ("notas de caramelo"); benefício derivado válido aceito ("moído para coado: vai direto para o filtro"); benefício que acrescenta propriedade acusado; superlativo bloqueado ("o café mais saboroso"); fato vindo da base aprovada aceito; entrada `proposto` ignorada.
 - **Aceite:** todos os casos à mão passam; texto real gerado para 3 produtos (incluindo ALI-0001) comparado antes × depois e incluído no relatório da tarefa; nenhuma seção montada por código chama a IA.
 
+### T20 — Ajustes da revisão da publicação · `em andamento`
+- **Origem:** revisão humana da T09 (2026-12-11); regra RN-11 aprovada pela pessoa responsável.
+- **Ajustes:**
+  1. `ContentItem.approved()` recusa item com achado `error` (`DomainError`); a fila mostra em português por que não dá para aprovar e oferece editar ou rejeitar; avisos continuam aprováveis;
+  2. o caso de uso de publicação revalida o texto publicável com `PolicySet.standard_for` antes de chamar o publicador e recusa (conta como falha, com motivo) o item com erro;
+  3. o caso de uso de publicação lista os itens por `ContentRepository.publishable(channel)`, sem percorrer o Odoo;
+  4. Odoo de desenvolvimento em português e em reais: idioma `pt_BR` instalado e padrão do site, moeda BRL na empresa e na lista de preços; a publicação grava em `pt_BR`; de forma idempotente, para quem já tem o Odoo com dados não precisar apagar tudo.
+- **Aceite:** testes de cada ajuste (`test_rn11_*`); e2e contra o Odoo com a auditoria registrando `pt_BR`; página do produto no site em português e com preço em R$ (screenshot).
+
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
 ### T08 — Fila de revisão (FastAPI + HTMX) · `pronto` (revisado pela pessoa responsável em 2026-12-11)
@@ -164,7 +173,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Como testar:** `uv run erp-content review demo-queue` e `uv run erp-content review serve --port 8000 --reviewer <nome>`; abrir http://127.0.0.1:8000/.
 - **Pendente:** o caso de uso da T09 ainda busca SKUs pelo `ProductSource`; trocar para `ContentRepository.publishable(channel)`.
 
-### T09 — Publicação · `revisão humana` (obrigatória antes do primeiro `--no-dry-run`)
+### T09 — Publicação · `pronto` (revisado em 2026-12-11; ajustes na T20)
 - **Arquivos:** `infrastructure/odoo/publisher.py` (`OdooPublisher`), `application/use_cases/publish_approved.py`, `domain/publishing/fields.py`, `tests/integration/odoo/test_publisher.py`, `tests/unit/application/test_publish_approved.py`
 - **Depende de:** T03, R04
 - **Aceite:** testes `test_rn07_*`: dry-run por padrão, recusa itens não aprovados, grava auditoria antes/depois; escreve só nos campos do ADR 0004 e nunca em `description_sale`.
@@ -173,6 +182,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Decisões:** um texto por modelo de produto (moda): publica pela variante de menor SKU e recusa texto que cite cor ou tamanho da variante, porque a página é compartilhada; marketplace e e-mail não têm campo no ERP e são ignorados com aviso.
 - **Para decidir (humano):** o publisher grava no idioma padrão do site; no banco de desenvolvimento é `en_US` (o `pt_BR` não está instalado), o que diverge do ADR 0004. Proposta: instalar o `pt_BR` no Odoo de desenvolvimento e torná-lo o idioma do site.
 - **Pendente:** o comando real depende do `SqliteContentRepository` (T08); o método `publishable(channel)` na porta `ContentRepository` vem com a T08, e o caso de uso será ajustado para usá-lo.
+- **Revisão humana (2026-12-11):** dry-run de 8 itens conferido (só os 4 campos, nenhum `description_sale`, diff correto, marketplace e e-mail ignorados com aviso) e primeira publicação real (ALI-0017) com auditoria correta. Achados levados para a T20: itens com erro puderam ser aprovados e chegaram à publicação; texto gravado em `en_US`; site em dólar; listagem pela porta da fila.
 
 ### T10 — Dataset de referência e avaliação · `aberto` (escopo: café, mel e chocolate — ADR 0012)
 - **Arquivos:** `evals/reference/*.jsonl`, `application/use_cases/evaluate.py`, `tests/unit/application/test_evaluate.py`

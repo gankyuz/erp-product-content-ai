@@ -58,6 +58,8 @@ Meta tags (só no canal `site`) não têm limite de caracteres no Google (R03-A1
 
 **RN-10 — Texto em três camadas (ADR 0012).** Toda frase da apresentação e dos benefícios é fato (com fonte em atributo ou entrada aprovada da base), benefício derivado (consequência direta de um fato citado) ou evocação (cena ou sensação de uso que não afirma propriedade). Características, especificações, preparo e conservação são montados por código, sem IA.
 
+**RN-11 — Aprovação só sem erro (decisão de 2026-12-11).** Na fila, um item só pode ser aprovado sem edição quando não tem achado de severidade `error`; com erro, o revisor edita (o texto é revalidado) ou rejeita. Avisos (`warning`) continuam podendo ser aprovados. Antes de gravar no ERP, a publicação revalida o texto publicável com as políticas determinísticas e recusa o item que tiver erro.
+
 **RN-05 — Revisão obrigatória.** Vão para a fila, mesmo sem erros:
 - categorias sensíveis (`config/channels.yaml → sensitive_categories`);
 - produtos acima de `review.price_threshold`;
