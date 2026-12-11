@@ -125,7 +125,12 @@ def _q(text: ParamValue) -> str:
 def _blocked_term(w: Words, p: MessageParams) -> str:
     text = f"Termo bloqueado: {_q(p['term'])} — {p['reason']}"
     if "proof_attribute" in p:
-        text += f" (aceito se o produto tiver o atributo {_q(w.attribute(p['proof_attribute']))})"
+        attribute = _q(w.attribute(p["proof_attribute"]))
+        value = p.get("proof_value")
+        condition = f"o atributo {attribute}" + (f" = {_q(value)}" if value else "")
+        if p.get("other_proofs"):
+            condition += " ou outra prova cadastrada"
+        text += f" (aceito se o produto tiver {condition})"
     return text
 
 

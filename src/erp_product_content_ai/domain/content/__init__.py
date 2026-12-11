@@ -35,6 +35,7 @@ from erp_product_content_ai.domain.content.rules import (
     ChannelLimits,
     ChannelRules,
     MetaPolicy,
+    ProofCondition,
     ReviewPolicy,
     TitleFormat,
 )
@@ -52,6 +53,7 @@ __all__ = [
     "FindingSeverity",
     "InvalidEditError",
     "MetaPolicy",
+    "ProofCondition",
     "PublicationOutcome",
     "RejectionReason",
     "ReviewDecision",

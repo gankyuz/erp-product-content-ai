@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
-from erp_product_content_ai.domain.catalog import Attribute
+from erp_product_content_ai.domain.catalog import Attribute, Product
 from erp_product_content_ai.domain.content import (
     BlockedTerm,
     BlockedTerms,
     FindingSeverity,
+    ProofCondition,
 )
-from erp_product_content_ai.domain.content.policies import check_blocked_terms
+from erp_product_content_ai.domain.content.policies import blocked_terms_in, check_blocked_terms
 from tests.builders import a_draft, a_product
 
 
@@ -128,3 +130,100 @@ def test_rn04_proof_attribute_saying_no_is_not_a_proof(value: str | bool) -> Non
 
 def test_rn04_severity_defaults_to_error() -> None:
     assert BlockedTerm(term="x", reason="r", source="R02-A1").severity == FindingSeverity.ERROR
+
+
+# --- proof by value (R09; ADR 0012, update of 2026-12-11; T18) -------------------------
+
+_GLUTEN = BlockedTerms(
+    terms=[
+        BlockedTerm(
+            term="sem glúten",
+            reason="declaração obrigatória",
+            source="R09-A28",
+            allowed_if=ProofCondition(attribute="gluten_statement", equals="nao_contem_gluten"),
+        )
+    ]
+)
+
+
+def _with(key: str, value: str) -> Product:
+    plain = a_product().in_category("alimentos").build()
+    return plain.model_copy(
+        update={"attributes": [*plain.attributes, Attribute(key=key, value=value)]}
+    )
+
+
+def _flagged(cfg: BlockedTerms, product: Product, text: str) -> list[str]:
+    draft = a_draft().for_product(product).with_extra_text(text).build()
+    return [f.evidence or "" for f in check_blocked_terms(cfg)(product, draft)]
+
+
+def test_rn04_gluten_free_claim_is_flagged_on_a_product_that_contains_gluten() -> None:
+    contains = _with("gluten_statement", "Contém glúten")
+    assert _flagged(_GLUTEN, contains, "Granola sem glúten.") == ["sem glúten"]
+
+
+def test_rn04_gluten_free_claim_is_allowed_when_the_product_declares_no_gluten() -> None:
+    free = _with("gluten_statement", "Não contém glúten")
+    assert _flagged(_GLUTEN, free, "Granola sem glúten.") == []
+
+
+def test_rn04_gluten_free_claim_without_the_statement_is_flagged() -> None:
+    assert _flagged(_GLUTEN, a_product().in_category("alimentos").build(), "Sem glúten.") == [
+        "sem glúten"
+    ]
+
+
+def test_rn04_proof_by_value_names_the_expected_value() -> None:
+    contains = _with("gluten_statement", "Contém glúten")
+    draft = a_draft().for_product(contains).with_extra_text("Sem glúten.").build()
+    [finding] = check_blocked_terms(_GLUTEN)(contains, draft)
+    assert finding.params["proof_attribute"] == "gluten_statement"
+    assert finding.params["proof_value"] == "nao_contem_gluten"
+
+
+def test_rn04_any_of_several_proofs_allows_the_term() -> None:
+    # R09 "Correções após a verificação", 2: certification or a BSCA score >= 80.
+    cfg = BlockedTerms(
+        terms=[
+            BlockedTerm(
+                term="café especial",
+                reason="r",
+                source="R09-A37, A38",
+                severity=FindingSeverity.WARNING,
+                allowed_if=[
+                    ProofCondition(attribute="coffee_quality_certification", contains="BSCA"),
+                    ProofCondition(attribute="sca_score", at_least=80),
+                ],
+            )
+        ]
+    )
+    text = "Um café especial."
+    assert _flagged(cfg, _with("sca_score", "86,5"), text) == []
+    assert _flagged(cfg, _with("coffee_quality_certification", "BSCA (selo nº 12)"), text) == []
+    assert _flagged(cfg, _with("sca_score", "79"), text) == ["café especial"]
+    assert _flagged(cfg, _with("coffee_quality_certification", "ABIC Gourmet"), text) == [
+        "café especial"
+    ]
+
+
+def test_proof_condition_takes_one_check_and_a_term_one_kind_of_proof() -> None:
+    with pytest.raises(ValidationError):
+        ProofCondition(attribute="sca_score", equals="80", at_least=80)
+    with pytest.raises(ValidationError):
+        BlockedTerm(
+            term="x",
+            reason="r",
+            source="R09-A1",
+            allowed_if_attribute="a",
+            allowed_if=ProofCondition(attribute="a"),
+        )
+
+
+def test_blocked_terms_in_text_ignores_proofs_and_respects_categories() -> None:
+    found = blocked_terms_in(_GLUTEN, "Mel sem glúten.", "alimentos")
+    assert [t.term for t in found] == ["sem glúten"]
+    scoped = BlockedTerms(
+        terms=[BlockedTerm(term="cura", reason="r", source="R02-A8", categories=["cosmeticos"])]
+    )
+    assert blocked_terms_in(scoped, "Ele cura.", "alimentos") == []

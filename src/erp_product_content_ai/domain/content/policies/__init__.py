@@ -5,7 +5,10 @@ Each policy is a pure function; :class:`PolicySet` composes them per channel.
 """
 
 from erp_product_content_ai.domain.content.policies.base import Policy
-from erp_product_content_ai.domain.content.policies.blocked_terms import check_blocked_terms
+from erp_product_content_ai.domain.content.policies.blocked_terms import (
+    blocked_terms_in,
+    check_blocked_terms,
+)
 from erp_product_content_ai.domain.content.policies.cited_attributes import check_cited_attributes
 from erp_product_content_ai.domain.content.policies.duplicates import (
     check_duplicate_meta_descriptions,
@@ -33,6 +36,7 @@ __all__ = [
     "RoutingReason",
     "RoutingReasonCode",
     "PolicySet",
+    "blocked_terms_in",
     "check_blocked_terms",
     "check_cited_attributes",
     "check_duplicate_meta_descriptions",

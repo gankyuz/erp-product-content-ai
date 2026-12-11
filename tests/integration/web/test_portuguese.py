@@ -115,6 +115,28 @@ def _issue(code: str) -> DataIssue:
     return next(i for i in every_issue() if i.message_code == code)
 
 
+def test_a_proof_by_value_is_worded_with_the_value() -> None:
+    finding = ValidationFinding(
+        rule="RN-04",
+        check="blocked_terms",
+        severity=FindingSeverity.ERROR,
+        message="blocked term",
+        evidence="sem glúten",
+        params={
+            "term": "sem glúten",
+            "reason": "declaração obrigatória",
+            "source": "R09-A28",
+            "proof_attribute": "lifetime_warranty",
+            "proof_value": "Não contém glúten",
+            "other_proofs": 1,
+        },
+    )
+    assert T.finding(finding).endswith(
+        "(aceito se o produto tiver o atributo “Lifetime warranty” = “Não contém glúten” "
+        "ou outra prova cadastrada)"
+    )
+
+
 def test_findings_read_naturally() -> None:
     numbers = [T.finding(f) for f in every_finding() if f.check == "numbers_in_source"]
     assert "O texto cita 500 ml, que não está no cadastro" in numbers
