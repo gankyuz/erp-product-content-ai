@@ -23,6 +23,12 @@ from erp_product_content_ai.domain.catalog.issues import (
     IssueSeverity,
     issue,
 )
+from erp_product_content_ai.domain.catalog.knowledge import (
+    KnowledgeBase,
+    KnowledgeEntry,
+    KnowledgeScope,
+    KnowledgeStatus,
+)
 from erp_product_content_ai.domain.catalog.measure import (
     Measure,
     UnitError,
@@ -56,6 +62,10 @@ __all__ = [
     "DataIssue",
     "IssueCode",
     "IssueSeverity",
+    "KnowledgeBase",
+    "KnowledgeEntry",
+    "KnowledgeScope",
+    "KnowledgeStatus",
     "Measure",
     "Product",
     "ProductTypeDef",

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from erp_product_content_ai.bootstrap import (
     AppBuilder,
+    KnowledgeReport,
     MissingSettingError,
     OutdatedQueueError,
     RemoteOdooRefusedError,
@@ -60,6 +61,13 @@ def main(argv: list[str] | None = None) -> int:
         help="allow an ODOO_URL other than localhost/127.0.0.1 (disposable instances only)",
     )
 
+    knowledge = sub.add_parser("knowledge", help="approved knowledge base (ADR 0011, T18)")
+    knowledge_sub = knowledge.add_subparsers(dest="knowledge_command", required=True)
+    knowledge_sub.add_parser(
+        "check",
+        help="check config/knowledge/ (source, blocked terms, approval) and list pending entries",
+    )
+
     review = sub.add_parser("review", help="human review queue (T08)")
     review_sub = review.add_subparsers(dest="review_command", required=True)
     serve = review_sub.add_parser("serve", help="serve the review queue in the browser")
@@ -82,6 +90,8 @@ def main(argv: list[str] | None = None) -> int:
         return _seed(parser, args)
     if args.command == "publish":
         return _publish(parser, args)
+    if args.command == "knowledge":
+        return _knowledge(AppBuilder.knowledge_report())
     parser.exit(1, f"'{args.command}' not implemented yet — see docs/process/TASKS.md\n")
 
 
@@ -122,6 +132,26 @@ def _review(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         host=args.host,
         port=args.port,
     )
+    return 0
+
+
+def _knowledge(report: KnowledgeReport) -> int:
+    """``knowledge check``: 0 when every entry can be used, 1 when one is refused."""
+    by_status: dict[str, list[str]] = {}
+    for entry in report.entries:
+        by_status.setdefault(entry.status.value, []).append(entry.id)
+    for status in ("aprovado", "proposto", "rejeitado"):
+        ids = by_status.get(status, [])
+        print(f"{status}: {len(ids)}" + (f" ({', '.join(ids)})" if ids else ""))
+    pending = by_status.get("proposto", [])
+    if pending:
+        print(f"pending approval: {', '.join(pending)}")
+    for problem in report.problems:
+        print(f"REFUSED {problem}")
+    if report.problems:
+        print(f"{len(report.problems)} problem(s): the knowledge base will not load")
+        return 1
+    print("knowledge base ok")
     return 0
 
 

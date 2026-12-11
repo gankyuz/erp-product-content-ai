@@ -1,0 +1,84 @@
+# Base de conhecimento aprovada de alimentos (ADR 0011, B; ADR 0012 §1).
+#
+# Cada entrada é um fato geral e verificável sobre o tipo de produto, com a
+# fonte da pesquisa (R08, tabela 2) e a aprovação da pessoa responsável. Só
+# entradas `aprovado` chegam ao gerador (T19). Proibido aqui: alegação de
+# saúde, funcional, terapêutica, de segurança ou de desempenho, comparação e
+# superlativo (ADR 0011, B.4). Ao carregar, toda entrada passa pelos termos
+# bloqueados da sua categoria (config/blocked_terms.yaml), sem prova nenhuma; a
+# que falhar é recusada com erro. Verificação: `erp-content knowledge check`.
+#
+# Campos: id; applies_to (category e, opcional, product_types: chaves de
+# config/catalog.yaml); text (uma ou duas frases em português); source (achado
+# da pesquisa); status (proposto, aprovado ou rejeitado); approved_by e
+# approved_at (obrigatórios em `aprovado`).
+#
+# Aprovadas no ADR 0012 ("Aprovações registradas com esta decisão"), em
+# 2026-12-11. Fora do foco ou rejeitadas e, por isso, não listadas: K-ALI-CAFE-02
+# e 03 (fatos sobre rótulo), K-ALI-AZEITE-01 e 02 (aguardam verificação e
+# estão fora do foco) e as entradas das demais categorias.
+
+entries:
+  - id: K-ALI-MEL-01
+    applies_to: {category: alimentos, product_types: [mel]}
+    text: Mel é o alimento produzido pelas abelhas melíferas a partir do néctar das flores ou de secreções de partes vivas das plantas.
+    source: R08-A12
+    status: aprovado
+    approved_by: gankyuz
+    approved_at: 2026-12-11
+
+  - id: K-ALI-MEL-02
+    applies_to: {category: alimentos, product_types: [mel]}
+    text: O mel pode se apresentar líquido, cristalizado ou parcialmente cristalizado.
+    source: R08-A12
+    status: aprovado
+    approved_by: gankyuz
+    approved_at: 2026-12-11
+
+  - id: K-ALI-MEL-03
+    applies_to: {category: alimentos, product_types: [mel]}
+    text: A cristalização do mel é um processo natural de solidificação, que ocorre pela cristalização dos açúcares.
+    source: R08-A12
+    status: aprovado
+    approved_by: gankyuz
+    approved_at: 2026-12-11
+
+  - id: K-ALI-MEL-04
+    applies_to: {category: alimentos, product_types: [mel]}
+    text: O mel é uma solução concentrada de açúcares, com predominância de glicose e frutose.
+    source: R08-A12
+    status: aprovado
+    approved_by: gankyuz
+    approved_at: 2026-12-11
+
+  - id: K-ALI-MEL-05
+    applies_to: {category: alimentos, product_types: [mel]}
+    text: A cor do mel varia de quase incolor a pardo-escura, e o sabor e o aroma variam conforme a origem floral.
+    source: R08-A12
+    status: aprovado
+    approved_by: gankyuz
+    approved_at: 2026-12-11
+
+  - id: K-ALI-CAFE-01
+    applies_to: {category: alimentos, product_types: [cafe]}
+    text: "O café torrado é classificado em dois grupos: torrado em grão e torrado e moído."
+    source: R08-A14
+    status: aprovado
+    approved_by: gankyuz
+    approved_at: 2026-12-11
+
+  - id: K-ALI-CAFE-04
+    applies_to: {category: alimentos, product_types: [cafe]}
+    text: Blend de café é a combinação de duas ou mais espécies ou qualidades de café.
+    source: R08-A14
+    status: aprovado
+    approved_by: gankyuz
+    approved_at: 2026-12-11
+
+  - id: K-ALI-CHOC-01
+    applies_to: {category: alimentos, product_types: [chocolate]}
+    text: Os sólidos totais de cacau do chocolate são a soma da manteiga de cacau e dos sólidos secos desengordurados das amêndoas de cacau fermentadas, secas e descascadas.
+    source: R08-A16
+    status: aprovado
+    approved_by: gankyuz
+    approved_at: 2026-12-11

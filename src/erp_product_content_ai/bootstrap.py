@@ -51,7 +51,12 @@ from erp_product_content_ai.application.use_cases import (
     PublishApprovedRun,
     ReviewContent,
 )
-from erp_product_content_ai.domain.catalog import CatalogRules, Product, RawProduct
+from erp_product_content_ai.domain.catalog import (
+    CatalogRules,
+    KnowledgeBase,
+    Product,
+    RawProduct,
+)
 from erp_product_content_ai.domain.content import (
     BlockedTerms,
     ChannelRules,
@@ -63,9 +68,13 @@ from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel, Sku
 from erp_product_content_ai.infrastructure.clock import SystemClock
 from erp_product_content_ai.infrastructure.config import (
+    KnowledgeError,
+    KnowledgeReport,
+    check_knowledge,
     load_blocked_terms,
     load_catalog_rules,
     load_channel_rules,
+    load_knowledge,
     read_store_name,
 )
 from erp_product_content_ai.infrastructure.devtools.demo_queue import DemoQueue, DemoQueueReport
@@ -92,6 +101,8 @@ __all__ = [
     "AppBuilder",
     "DemoQueueReport",
     "DevTools",
+    "KnowledgeError",
+    "KnowledgeReport",
     "MissingSettingError",
     "OutdatedQueueError",
     "RemoteOdooRefusedError",
@@ -115,13 +126,19 @@ class Rules:
     catalog: CatalogRules
     channels: ChannelRules
     blocked_terms: BlockedTerms
+    # Approved entries of config/knowledge/ (ADR 0011, B); used from T19 on.
+    knowledge: KnowledgeBase = KnowledgeBase()
 
     @classmethod
     def load(cls, config_dir: Path) -> Rules:
+        """Raises KnowledgeError when an entry of the knowledge base is refused."""
+        catalog = load_catalog_rules(config_dir)
+        blocked_terms = load_blocked_terms(config_dir)
         return cls(
-            catalog=load_catalog_rules(config_dir),
+            catalog=catalog,
             channels=load_channel_rules(config_dir),
-            blocked_terms=load_blocked_terms(config_dir),
+            blocked_terms=blocked_terms,
+            knowledge=load_knowledge(config_dir, blocked_terms, catalog),
         )
 
 
@@ -265,10 +282,7 @@ class AppBuilder:
         ``.env`` is read without changing ``os.environ``; by default it is searched
         from this package's folder upwards, like ``load_dotenv()`` does.
         """
-        path = str(env_file) if env_file is not None else find_dotenv()
-        values: dict[str, str | None] = dict(dotenv_values(path)) if path else {}
-        values.update(os.environ if environ is None else environ)
-        settings = Settings.from_environ(values)
+        settings = _settings_from_env(env_file, environ)
         return cls(
             settings=settings,
             rules=Rules.load(settings.config_dir),
@@ -276,6 +290,20 @@ class AppBuilder:
             repository=SqliteContentRepository.at(DEFAULT_REVIEW_DB),
             run_log=JsonlRunLog.at(DEFAULT_RUN_LOG_DIR),
             clock=SystemClock(),
+        )
+
+    @staticmethod
+    def knowledge_report(
+        *,
+        env_file: str | Path | None = None,
+        environ: Mapping[str, str] | None = None,
+    ) -> KnowledgeReport:
+        """Every entry of config/knowledge/ and what is wrong with them
+        (``erp-content knowledge check``), without refusing the base as
+        ``Rules.load`` does."""
+        config_dir = _settings_from_env(env_file, environ).config_dir
+        return check_knowledge(
+            config_dir, load_blocked_terms(config_dir), load_catalog_rules(config_dir)
         )
 
     @classmethod
@@ -384,6 +412,13 @@ class AppBuilder:
             repository=_resolve(self.repository, s),
             clock=_resolve(self.clock, s),
         )
+
+
+def _settings_from_env(env_file: str | Path | None, environ: Mapping[str, str] | None) -> Settings:
+    path = str(env_file) if env_file is not None else find_dotenv()
+    values: dict[str, str | None] = dict(dotenv_values(path)) if path else {}
+    values.update(os.environ if environ is None else environ)
+    return Settings.from_environ(values)
 
 
 def _resolve(provider: Provider[T] | None, settings: Settings) -> T:
