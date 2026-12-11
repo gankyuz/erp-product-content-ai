@@ -49,6 +49,8 @@ uv run erp-content seed --manifest-only  # só o manifesto, sem tocar no Odoo
 
 O seed é determinístico (semente fixa) e idempotente: rodar de novo não duplica produtos. Ele planta problemas de propósito (descrição vazia, texto de fornecedor, unidades misturadas, atributos contraditórios, quase duplicados, obrigatório ausente) e registra em `data/seed_manifest.json` qual SKU tem qual problema. Só escreve num Odoo em `localhost` ou `127.0.0.1`; outro host exige `--allow-remote`. Precisa do extra `seed` (Faker), já incluído em `uv sync --all-extras`.
 
+O seed também deixa o Odoo de desenvolvimento em português e em reais (T20): instala o `pt_BR` e o torna o único idioma e o padrão do site (e o idioma do usuário), ativa o BRL e o põe na empresa e na lista de preços. Também é idempotente, então num banco que já tem o catálogo basta rodar `uv run erp-content seed` de novo. Se a empresa já tiver lançamentos contábeis, o Odoo não deixa trocar a moeda e o seed avisa. Textos publicados antes em `en_US` continuam aparecendo no site em `pt_BR` (o Odoo mostra o valor `en_US` quando falta o `pt_BR`); a próxima publicação do item grava em `pt_BR`.
+
 Os commits seguem o [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/); regras no [`CLAUDE.md`](CLAUDE.md#commits-conventional-commits-100).
 
 Tecnologias e motivos de cada escolha: [`docs/architecture/stack.md`](docs/architecture/stack.md).
