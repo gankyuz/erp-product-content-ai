@@ -1,7 +1,10 @@
 """Seed (T02) x normalization (T04): every planted dirt is caught, clean data is not flagged.
 
 Both tasks were built in parallel against config/catalog.yaml. This test checks
-the contract end to end. `raw_variants` is a minimal stand-in for extraction (T03):
+the contract end to end, on the food catalog (default since T18) and on the
+multi-category one. Thin records (``thin_data``, T18) are expected to get one
+``missing_attribute`` warning per recommended attribute left out, and nothing else.
+`raw_variants` is a minimal stand-in for extraction (T03):
 one RawProduct per Odoo variant, attributes by their ERP names.
 """
 
@@ -30,10 +33,10 @@ FLAGS = {
 }
 
 
-@pytest.fixture(scope="module")
-def normalized() -> list[tuple[SeedProduct, Product]]:
+@pytest.fixture(scope="module", params=["alimentos", "multicategoria"])
+def normalized(request: pytest.FixtureRequest) -> list[tuple[SeedProduct, Product]]:
     catalog: CatalogRules = load_catalog_rules()
-    seed = generate_catalog(catalog, products=300)
+    seed = generate_catalog(catalog, profile=request.param)
     return [(p, normalize(raw, catalog)) for p in seed.products for raw in raw_variants(p)]
 
 
@@ -83,16 +86,41 @@ def test_ambiguous_units_are_refused_and_mixed_units_converted(
     assert misses == []
 
 
+def _thin(p: SeedProduct) -> set[tuple[str, str | None]]:
+    """The warnings a thin record is expected to get: one per attribute left out."""
+    return {
+        ("missing_attribute", key)
+        for d in p.dirt
+        if d.kind == DirtKind.THIN_DATA
+        for key in d.missing
+    }
+
+
 def test_clean_products_have_no_attribute_issues(
     normalized: list[tuple[SeedProduct, Product]],
 ) -> None:
     flagged = [
-        (p.sku, sorted(c for c in _codes(n) if c[0] in FLAGS))
+        (p.sku, sorted(c for c in _codes(n) - _thin(p) if c[0] in FLAGS))
         for p, n in normalized
         if not any(p.has(k) for k in ATTRIBUTE_DIRT)
-        and (any(code in FLAGS for code, _ in _codes(n)) or not n.ready_for_generation)
+        and (any(code in FLAGS for code, _ in _codes(n) - _thin(p)) or not n.ready_for_generation)
     ]
     assert flagged == []
+
+
+def test_thin_records_are_warned_about_each_attribute_left_out(
+    normalized: list[tuple[SeedProduct, Product]],
+) -> None:
+    misses = [
+        (p.sku, sorted(_thin(p) - _codes(n)))
+        for p, n in normalized
+        if p.has(DirtKind.THIN_DATA) and not _thin(p) <= _codes(n)
+    ]
+    assert misses == []
+    warned = [
+        i for p, n in normalized for i in n.issues if ("missing_attribute", i.field) in _thin(p)
+    ]
+    assert warned and all(i.severity == IssueSeverity.WARNING for i in warned)
 
 
 def test_every_dirt_kind_is_exercised(

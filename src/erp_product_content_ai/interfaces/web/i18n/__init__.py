@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from erp_product_content_ai.domain.catalog import (
     Attribute,
     CatalogRules,
+    Completeness,
     DataIssue,
     IssueSeverity,
 )
@@ -173,6 +174,19 @@ class Messages:
 
     def issue(self, issue: DataIssue) -> str:
         return self._word(pt_br.ISSUES, issue.message_code, issue.params, pt_br.UNKNOWN_ISSUE)
+
+    def completeness(self, record: Completeness) -> str:
+        """``Cadastro: 6 de 11 atributos esperados`` (ADR 0011, A.4)."""
+        return pt_br.COMPLETENESS(len(record.filled), len(record.expected))
+
+    def completeness_missing(self, record: Completeness) -> str:
+        """The expected attributes the record lacks, by their labels; empty when none."""
+        if not record.missing:
+            return ""
+        return pt_br.COMPLETENESS_MISSING(", ".join(self.attribute(k) for k in record.missing))
+
+    def completeness_low(self) -> str:
+        return pt_br.COMPLETENESS_LOW
 
     def reason(self, reason: RoutingReason) -> str:
         wording = pt_br.REASONS.get(reason.code)

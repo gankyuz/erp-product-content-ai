@@ -4,6 +4,11 @@ Categories and attribute names come from config/catalog.yaml: an attribute is
 written in Odoo under one of its `labels`, a category under its `label`.
 Problems are planted on purpose and labeled per product (see `DirtKind`); the
 proportions are in `DIRT_TARGETS`. Same seed + same Faker version = same catalog.
+
+Two profiles (`profiles.py`, T18): `alimentos` (default: café, mel and
+chocolate only) and `multicategoria` (the T02 catalog of every category).
+Since T18 some products are thin on purpose: recommended attributes of their
+category and type left out, labeled `thin_data` (ADR 0011, A.3).
 """
 
 from __future__ import annotations
@@ -13,21 +18,18 @@ import math
 import random
 import re
 import unicodedata
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from itertools import product as cartesian
 
 from faker import VERSION as FAKER_VERSION
 from faker import Faker
 
-from erp_product_content_ai.domain.catalog import AttributeKind, CatalogRules
+from erp_product_content_ai.domain.catalog import PRODUCT_TYPE, AttributeKind, CatalogRules
 from erp_product_content_ai.infrastructure.devtools.seed import units
 from erp_product_content_ai.infrastructure.devtools.seed.kinds import (
     ALWAYS_PRESENT,
-    BRANDS,
-    CATEGORY_WEIGHTS,
     GENERATED_KEYS,
-    KINDS,
     SKU_PREFIX,
     VARIANT_KEYS,
     ProductKind,
@@ -40,43 +42,68 @@ from erp_product_content_ai.infrastructure.devtools.seed.models import (
     SeedCatalog,
     SeedProduct,
 )
+from erp_product_content_ai.infrastructure.devtools.seed.profiles import (
+    DEFAULT_PROFILE,
+    PROFILES,
+    Profile,
+)
 from erp_product_content_ai.infrastructure.odoo import AttributeLine, TemplateSpec, VariantSpec
 
 DEFAULT_SEED = 20261125
-DEFAULT_PRODUCTS = 300
-MIN_PRODUCTS, MAX_PRODUCTS = 200, 500  # T02 card
+DEFAULT_PRODUCTS = PROFILES[DEFAULT_PROFILE].default_products
+MIN_PRODUCTS = PROFILES[DEFAULT_PROFILE].min_products
+MAX_PRODUCTS = PROFILES[DEFAULT_PROFILE].max_products
 ALT_LABEL_SHARE = 0.15  # clean products sometimes use another accepted label ("EAN")
 COMPACT_SHARE = 0.15  # clean measures sometimes have no space ("350ml")
+# Recommended attributes a thin product lacks (ASSUMPTION: project choice).
+THIN_MISSING = (2, 4)
 
 
 def generate_catalog(
     catalog: CatalogRules,
     *,
-    products: int = DEFAULT_PRODUCTS,
+    products: int | None = None,
     seed: int = DEFAULT_SEED,
+    profile: str = DEFAULT_PROFILE,
 ) -> SeedCatalog:
-    if not MIN_PRODUCTS <= products <= MAX_PRODUCTS:
-        raise ValueError(f"products must be between {MIN_PRODUCTS} and {MAX_PRODUCTS}")
-    check_kinds(catalog)
-    return _Generator(catalog, seed).run(products)
+    """``products`` defaults to the profile's size; outside its range, ValueError."""
+    chosen = PROFILES.get(profile)
+    if chosen is None:
+        raise ValueError(f"unknown seed profile {profile!r}; use one of {sorted(PROFILES)}")
+    total = chosen.default_products if products is None else products
+    if not chosen.min_products <= total <= chosen.max_products:
+        raise ValueError(
+            f"products must be between {chosen.min_products} and {chosen.max_products} "
+            f"for the {chosen.name!r} profile"
+        )
+    check_kinds(catalog, chosen)
+    return _Generator(catalog, seed, chosen).run(total)
 
 
-def check_kinds(catalog: CatalogRules) -> None:
+def check_kinds(catalog: CatalogRules, profile: Profile | None = None) -> None:
     """Fail early when config/catalog.yaml and the seed's product kinds drift apart."""
+    profile = profile or PROFILES[DEFAULT_PROFILE]
     problems = []
-    for cat_key, cat in catalog.categories.items():
-        kinds = [k for k in KINDS if k.category == cat_key]
-        if not kinds or cat_key not in BRANDS or cat_key not in CATEGORY_WEIGHTS:
-            problems.append(f"category {cat_key!r} has no kinds, brands or weight in seed/kinds.py")
+    for cat_key in profile.categories:
+        cat = catalog.categories.get(cat_key)
+        kinds = [k for k in profile.kinds if k.category == cat_key]
+        if cat is None:
+            problems.append(f"category {cat_key!r} of the {profile.name!r} profile is unknown")
+            continue
+        if not kinds or (cat_key not in profile.brands and not all(k.brands for k in kinds)):
+            problems.append(f"category {cat_key!r} has no kinds or brands in the seed")
         for kind in kinds:
             provided = _provided_keys(kind) | GENERATED_KEYS
-            missing = (set(cat.required) | set(cat.recommended)) - provided
+            expected = set(cat.required) | set(
+                catalog.recommended_for(cat_key, _type_of(kind, catalog))
+            )
+            missing = expected - provided
             if missing:
                 problems.append(f"{kind.name!r} cannot fill {sorted(missing)}")
-    for kind in KINDS:
-        if kind.category not in catalog.categories:
-            problems.append(f"{kind.name!r}: unknown category {kind.category!r}")
-        for key in _provided_keys(kind) | set(ALWAYS_PRESENT):
+    for kind in profile.kinds:
+        if kind.category not in profile.weights:
+            problems.append(f"{kind.name!r}: category {kind.category!r} not in the profile")
+        for key in _all_keys(kind) | set(ALWAYS_PRESENT):
             attr = catalog.attributes.get(key)
             if attr is None:
                 problems.append(f"{kind.name!r}: unknown attribute {key!r}")
@@ -86,11 +113,31 @@ def check_kinds(catalog: CatalogRules) -> None:
         raise ValueError("seed kinds do not match config/catalog.yaml: " + "; ".join(problems))
 
 
+def _type_of(kind: ProductKind, catalog: CatalogRules) -> str | None:
+    values = kind.options.get(PRODUCT_TYPE, ())
+    return catalog.product_type_key(kind.category, str(values[0])) if values else None
+
+
 def _provided_keys(kind: ProductKind) -> set[str]:
+    """Attributes every product of the kind gets (recommended ones must be here)."""
     keys = set(kind.options) | set(kind.derived)
-    for preset in kind.presets:
-        keys |= set(preset)
+    if kind.presets:
+        keys |= set.intersection(*(_filled(p) for p in kind.presets))
+    for group in kind.groups:
+        keys |= set.intersection(*(_filled(g) for g in group))
     return keys
+
+
+def _all_keys(kind: ProductKind) -> set[str]:
+    """Attributes some product of the kind may get."""
+    keys = set(kind.options) | set(kind.derived)
+    for choice in (*kind.presets, *(g for group in kind.groups for g in group)):
+        keys |= _filled(choice)
+    return keys
+
+
+def _filled(choice: Mapping[str, object]) -> set[str]:
+    return {k for k, v in choice.items() if v is not None and not k.startswith("_")}
 
 
 @dataclass
@@ -131,9 +178,10 @@ class _Draft:
 
 
 class _Generator:
-    def __init__(self, catalog: CatalogRules, seed: int) -> None:
+    def __init__(self, catalog: CatalogRules, seed: int, profile: Profile) -> None:
         self.catalog = catalog
         self.seed = seed
+        self.profile = profile
         self.fake = Faker("pt_BR")
         self.fake.seed_instance(seed)
         self.rng: random.Random = self.fake.random
@@ -153,6 +201,7 @@ class _Generator:
         duplicates = self._near_duplicates(base, n_dup)
         return SeedCatalog(
             seed=self.seed,
+            profile=self.profile.name,
             faker_version=FAKER_VERSION,
             products=tuple(self._render(d) for d in base + duplicates),
         )
@@ -162,9 +211,10 @@ class _Generator:
 
     def _allocate(self, n: int) -> dict[str, int]:
         """Products per category, proportional to CATEGORY_WEIGHTS (largest remainder)."""
-        keys = list(self.catalog.categories)
-        weight_sum = sum(CATEGORY_WEIGHTS[k] for k in keys)
-        quotas = {k: n * CATEGORY_WEIGHTS[k] / weight_sum for k in keys}
+        keys = list(self.profile.categories)
+        weights = self.profile.weights
+        weight_sum = sum(weights[k] for k in keys)
+        quotas = {k: n * weights[k] / weight_sum for k in keys}
         counts = {k: math.floor(q) for k, q in quotas.items()}
         by_remainder = sorted(keys, key=lambda k: quotas[k] - counts[k], reverse=True)
         for k in by_remainder[: n - sum(counts.values())]:
@@ -178,10 +228,10 @@ class _Generator:
     # -- clean products -------------------------------------------------------
 
     def _new_product(self, category: str) -> _Draft:
-        kinds = [k for k in KINDS if k.category == category]
+        kinds = [k for k in self.profile.kinds if k.category == category]
         for _ in range(50):
-            kind = self.rng.choice(kinds)
-            brand = self.rng.choice(BRANDS[category])
+            kind = self.rng.choices(kinds, weights=[k.share for k in kinds])[0]
+            brand = self.rng.choice(kind.brands or self.profile.brands[category])
             values = self._pick_values(kind)
             forms = self._forms(kind, values)
             name = f"{kind.name.format(**forms)} {brand}"
@@ -196,15 +246,26 @@ class _Generator:
             kind=kind,
             brand=brand,
             name=name,
-            price=self._price(*kind.price),
+            price=self._price(*self._price_range(kind, values)),
             description=self.rng.choice(kind.blurbs).format(**forms),
             attrs=self._attributes(category, kind, brand, values),
         )
+
+    def _price_range(
+        self, kind: ProductKind, values: Mapping[str, str | int | tuple[str, ...]]
+    ) -> tuple[float, float]:
+        weight = values.get("net_weight")
+        if isinstance(weight, int) and weight in kind.price_by_weight:
+            return kind.price_by_weight[weight]
+        return kind.price
 
     def _pick_values(self, kind: ProductKind) -> dict[str, str | int | tuple[str, ...]]:
         values: dict[str, str | int | tuple[str, ...]] = {}
         if kind.presets:
             values.update(self.rng.choice(kind.presets))
+        for group in kind.groups:
+            chosen = self.rng.choice(group)
+            values.update({k: v for k, v in chosen.items() if v is not None})
         for key, options in kind.options.items():
             if key in kind.multi:
                 values[key] = self._pick_many(key, options, *kind.multi[key])
@@ -231,9 +292,12 @@ class _Generator:
     ) -> dict[str, str]:
         forms = {}
         for key, value in values.items():
-            unit = self.catalog.attributes[key].unit
             if isinstance(value, tuple):
                 continue
+            if key.startswith("_"):  # name-only part
+                forms[key] = str(value)
+                continue
+            unit = self.catalog.attributes[key].unit
             if unit is not None:
                 forms[key] = units.clean(float(value), unit)
             else:
@@ -248,7 +312,9 @@ class _Generator:
         values: dict[str, str | int | tuple[str, ...]],
     ) -> list[_Attr]:
         cat = self.catalog.categories[category]
-        wanted = set(values) | set(cat.required) | set(cat.recommended) | set(ALWAYS_PRESENT)
+        recommended = self.catalog.recommended_for(category, _type_of(kind, self.catalog))
+        wanted = {k for k in values if not k.startswith("_")}
+        wanted |= set(cat.required) | set(recommended) | set(ALWAYS_PRESENT)
         attrs = []
         for key, definition in self.catalog.attributes.items():  # catalog order
             if key not in wanted:
@@ -301,6 +367,7 @@ class _Generator:
     # -- planted dirt ---------------------------------------------------------
 
     def _plant(self, base: list[_Draft], total: int) -> None:
+        self._plant_thin_data(base, self._target(DirtKind.THIN_DATA, total))
         contradictory = self._plant_contradictions(
             base, self._target(DirtKind.CONTRADICTORY_ATTRIBUTES, total)
         )
@@ -343,11 +410,50 @@ class _Generator:
     ) -> list[_Draft]:
         return self._sample([d for d in drafts if eligible(d)], n)
 
+    # thin records ---------------------------------------------------------------
+
+    def _thinnable(self, d: _Draft) -> list[str]:
+        """Recommended attributes a thin product may lack: not the required ones,
+        the product type nor the measures (which carry the unit dirt)."""
+        recommended = self.catalog.recommended_for(d.category, _type_of(d.kind, self.catalog))
+        required = set(self.catalog.required_for(d.category))
+        return [
+            k
+            for k in recommended
+            if k not in required and k != PRODUCT_TYPE and (a := d.attr(k)) and a.amount is None
+        ]
+
+    def _plant_thin_data(self, base: list[_Draft], n: int) -> None:
+        """Thin records (ADR 0011, A.3): some recommended attributes and every
+        optional descriptive one left out; the rich ones keep everything."""
+        low, high = THIN_MISSING
+        for d in self._choose(base, n, lambda d: bool(self._thinnable(d))):
+            pool = self._thinnable(d)
+            count = self.rng.randint(min(low, len(pool)), min(high, len(pool)))
+            dropped = self.rng.sample(pool, count)
+            keep = set(self.catalog.expected_for(d.category)) | set(ALWAYS_PRESENT) | {PRODUCT_TYPE}
+            keep |= set(self.catalog.recommended_for(d.category, _type_of(d.kind, self.catalog)))
+            d.attrs = [
+                a
+                for a in d.attrs
+                if a.key not in dropped
+                and (a.key in keep or a.amount is not None or a.key in VARIANT_KEYS)
+            ]
+            missing = tuple(k for k in self.catalog.attributes if k in dropped)
+            d.dirt.append(
+                DirtLabel(
+                    kind=DirtKind.THIN_DATA,
+                    missing=missing,
+                    detail=f"thin record: recommended {', '.join(missing)} left out",
+                )
+            )
+
     # contradictions -----------------------------------------------------------
 
     def _plant_contradictions(self, base: list[_Draft], n: int) -> set[str]:
-        """Rotate over the three subtypes T04 detects, so each one is present."""
-        subtypes = list(ContradictionKind)
+        """Rotate over the subtypes T04 detects that the catalog can show (the food
+        catalog has no volumes), so each of them is present."""
+        subtypes = [s for s in ContradictionKind if any(self._can_contradict(d, s) for d in base)]
         chosen: set[str] = set()
         for i in range(n):
             subtype = subtypes[i % len(subtypes)]

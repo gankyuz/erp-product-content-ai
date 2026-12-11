@@ -15,6 +15,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 Option = str | int
+# A coherent group of values chosen together. None = the attribute is left out
+# for that choice; keys starting with "_" only feed the product name.
+Group = Mapping[str, Option | None]
 
 
 @dataclass(frozen=True)
@@ -31,6 +34,13 @@ class ProductKind:
     - `derived`: key -> (source key, min factor, max factor), e.g. gross weight
       from net weight, so that weight >= net weight on clean products.
     - `forms`: how a value appears inside the name (grammatical agreement).
+    - `groups`: independent sets of coherent choices (T18); one `Group` of each
+      set is picked, e.g. chocolate type with its cocoa content, allergens and
+      lactose, or roast point with its Agtron disc.
+    - `price_by_weight`: price range per net weight (g), when it depends on it.
+    - `brands`: brands of this kind, when the category's brands do not fit it
+      (a beekeeper does not sell coffee).
+    - `share`: relative weight when drawing a kind of the category.
     """
 
     category: str
@@ -42,6 +52,10 @@ class ProductKind:
     multi: Mapping[str, tuple[int, int]] = field(default_factory=dict)
     derived: Mapping[str, tuple[str, float, float]] = field(default_factory=dict)
     forms: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    groups: tuple[tuple[Group, ...], ...] = ()
+    price_by_weight: Mapping[int, tuple[float, float]] = field(default_factory=dict)
+    brands: tuple[str, ...] = ()  # empty = the category's brands (BRANDS)
+    share: float = 1.0  # how often the kind is drawn within its category
 
 
 _FEM = {"Masculino": "masculina", "Feminino": "feminina", "Unissex": "unissex"}
@@ -296,45 +310,35 @@ KINDS: tuple[ProductKind, ...] = (
         {"net_volume": (200, 250)},
         derived={"capacity": _BOTTLE},
     ),
-    # --- Alimentos --------------------------------------------------------
+    # --- Outros alimentos (fora do foco, ADR 0012; só no perfil multicategoria) ---
     ProductKind(
-        "alimentos",
-        "Café torrado e moído {net_weight}",
-        (14.9, 54.9),
-        ("Café torrado e moído de torra média, embalado a vácuo.",),
-        {"net_weight": (250, 500, 1000), "shelf_life": ("12 meses", "18 meses")},
-        derived={"weight": _GROSS},
-    ),
-    ProductKind(
-        "alimentos",
+        "alimentos_outros",
         "Azeite de oliva extravirgem {net_volume}",
         (29.9, 99.9),
         ("Azeite de oliva extravirgem em garrafa de vidro escuro.",),
-        {"net_volume": (250, 500, 750), "shelf_life": ("18 meses", "24 meses")},
+        {
+            "product_type": ("Azeite",),
+            "net_volume": (250, 500, 750),
+            "shelf_life": ("18 meses", "24 meses"),
+            "gluten_statement": ("Não contém glúten",),
+            # ASSUMPTION: synthetic; R09 does not cover olive oil.
+            "allergens_may_contain": ("Soja", "Amendoim"),
+        },
         derived={"capacity": _BOTTLE},
     ),
     ProductKind(
-        "alimentos",
+        "alimentos_outros",
         "Granola tradicional {net_weight}",
         (12.9, 39.9),
         ("Granola com aveia, castanhas e uvas-passas.",),
-        {"net_weight": (300, 800, 1000), "shelf_life": ("6 meses", "9 meses")},
-        derived={"weight": _GROSS},
-    ),
-    ProductKind(
-        "alimentos",
-        "Chocolate amargo {net_weight}",
-        (8.9, 29.9),
-        ("Chocolate amargo em barra.",),
-        {"net_weight": (80, 100, 150), "shelf_life": ("10 meses", "12 meses")},
-        derived={"weight": _GROSS},
-    ),
-    ProductKind(
-        "alimentos",
-        "Mel silvestre {net_weight}",
-        (19.9, 69.9),
-        ("Mel silvestre em pote de vidro.",),
-        {"net_weight": (280, 500, 1000), "shelf_life": ("24 meses",)},
+        {
+            "product_type": ("Granola",),
+            "net_weight": (300, 800, 1000),
+            "shelf_life": ("6 meses", "9 meses"),
+            "gluten_statement": ("Contém glúten",),
+            "allergens": ("Aveia, castanha-de-caju", "Aveia, trigo, castanha-do-pará"),
+            "ingredients": ("Aveia em flocos, mel, castanhas e uvas-passas",),
+        },
         derived={"weight": _GROSS},
     ),
     # --- Suplementos alimentares (no health claims: config/blocked_terms.yaml) ---
@@ -501,7 +505,7 @@ BRANDS: Mapping[str, tuple[str, ...]] = {
     "cosmeticos": ("Bela Íris", "Pele Viva", "Jardim de Mirra", "Cor & Lume"),
     "higiene_pessoal": ("Banho Fresco", "Sorriso Claro", "Erva-Doce Brasil", "Espuma Leve"),
     "perfumaria": ("Essenza Paulista", "Âmbar & Musgo", "Maré Alta Perfumes"),
-    "alimentos": ("Sítio Boa Vista", "Grão Mineiro", "Oliveira do Sul", "Cacau da Serra"),
+    "alimentos_outros": ("Oliveira do Sul", "Grão Dourado", "Sítio Boa Vista"),
     "suplementos": ("Vigor Lab", "Nutri Cerrado", "Atleta Nativo"),
     "infantil": ("Pequeno Passo", "Ciranda Kids", "Arco-Íris Baby"),
     "infantil_nbcal": ("Colo Bom", "Ninar Baby", "Mamãe Coruja"),
@@ -515,7 +519,8 @@ CATEGORY_WEIGHTS: Mapping[str, float] = {
     "cosmeticos": 0.10,
     "higiene_pessoal": 0.09,
     "perfumaria": 0.07,
-    "alimentos": 0.11,
+    "alimentos": 0.08,
+    "alimentos_outros": 0.03,
     "suplementos": 0.07,
     "infantil": 0.07,
     "infantil_nbcal": 0.05,
@@ -529,6 +534,7 @@ SKU_PREFIX: Mapping[str, str] = {
     "higiene_pessoal": "HIG",
     "perfumaria": "PER",
     "alimentos": "ALI",
+    "alimentos_outros": "ALO",
     "suplementos": "SUP",
     "infantil": "INF",
     "infantil_nbcal": "NBC",

@@ -19,6 +19,9 @@ class DirtKind(StrEnum):
     CONTRADICTORY_ATTRIBUTES = "contradictory_attributes"
     NEAR_DUPLICATE = "near_duplicate"
     MISSING_REQUIRED_ATTRIBUTE = "missing_required_attribute"
+    # T18 (ADR 0011, A.3): recommended attributes left out on purpose. Not an
+    # error in the data: normalization warns about each one, nothing blocks.
+    THIN_DATA = "thin_data"
 
 
 class ContradictionKind(StrEnum):
@@ -40,6 +43,7 @@ DIRT_TARGETS: dict[DirtKind, float] = {
     DirtKind.CONTRADICTORY_ATTRIBUTES: 0.05,
     DirtKind.NEAR_DUPLICATE: 0.05,
     DirtKind.MISSING_REQUIRED_ATTRIBUTE: 0.05,
+    DirtKind.THIN_DATA: 0.35,  # ASSUMPTION: about a third of the catalog is thin
 }
 
 
@@ -51,6 +55,7 @@ class DirtLabel(BaseModel):
     attribute: str | None = None  # canonical key from config/catalog.yaml
     subtype: ContradictionKind | None = None  # only for contradictory_attributes
     related_sku: str | None = None  # near_duplicate: SKU of the original product
+    missing: tuple[str, ...] = ()  # thin_data: recommended attributes left out
 
 
 class SeedProduct(BaseModel):
@@ -76,6 +81,7 @@ class SeedCatalog(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     seed: int
+    profile: str = "alimentos"  # see profiles.py
     faker_version: str
     products: tuple[SeedProduct, ...]
 

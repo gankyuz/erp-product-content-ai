@@ -27,6 +27,7 @@ from erp_product_content_ai.bootstrap import AppBuilder
 from erp_product_content_ai.domain.catalog import (
     ISSUE_MESSAGE_CODES,
     Attribute,
+    Completeness,
     DataIssue,
     IssueCode,
     IssueSeverity,
@@ -113,6 +114,43 @@ def _first(code: str) -> ValidationFinding:
 
 def _issue(code: str) -> DataIssue:
     return next(i for i in every_issue() if i.message_code == code)
+
+
+def test_the_completeness_of_the_record_is_worded_in_portuguese() -> None:
+    # ADR 0011, A.4 (T18): the catalog has the line, the missing list and the highlight.
+    record = Completeness(
+        expected=("brand", "product_type", "shelf_life", "roast_level"),
+        filled=("brand", "product_type"),
+    )
+    assert T.completeness(record) == "Cadastro: 2 de 4 atributos esperados"
+    assert T.completeness_missing(record) == "Faltam: Validade, Ponto de torra"
+    assert T.completeness_low() == "cadastro pobre"
+    full = Completeness(expected=("brand",), filled=("brand",))
+    assert T.completeness(full) == "Cadastro: 1 de 1 atributo esperado"
+    assert T.completeness_missing(full) == ""
+    assert english_in(T.completeness(record) + " " + T.completeness_missing(record)) == []
+
+
+def test_a_proof_by_value_is_worded_with_the_value() -> None:
+    finding = ValidationFinding(
+        rule="RN-04",
+        check="blocked_terms",
+        severity=FindingSeverity.ERROR,
+        message="blocked term",
+        evidence="sem glúten",
+        params={
+            "term": "sem glúten",
+            "reason": "declaração obrigatória",
+            "source": "R09-A28",
+            "proof_attribute": "lifetime_warranty",
+            "proof_value": "Não contém glúten",
+            "other_proofs": 1,
+        },
+    )
+    assert T.finding(finding).endswith(
+        "(aceito se o produto tiver o atributo “Lifetime warranty” = “Não contém glúten” "
+        "ou outra prova cadastrada)"
+    )
 
 
 def test_findings_read_naturally() -> None:

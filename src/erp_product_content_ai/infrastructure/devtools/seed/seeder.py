@@ -12,6 +12,7 @@ from erp_product_content_ai.infrastructure.devtools.seed.generator import (
 )
 from erp_product_content_ai.infrastructure.devtools.seed.manifest import write_manifest
 from erp_product_content_ai.infrastructure.devtools.seed.models import SeedCatalog
+from erp_product_content_ai.infrastructure.devtools.seed.profiles import DEFAULT_PROFILE
 from erp_product_content_ai.infrastructure.devtools.seed.raw import raw_products
 from erp_product_content_ai.infrastructure.odoo import (
     CatalogWriteReport,
@@ -24,12 +25,20 @@ from erp_product_content_ai.infrastructure.odoo import (
 class CatalogSeeder:
     catalog_rules: CatalogRules
 
-    def generate(self, *, products: int, seed: int | None = None) -> SeedCatalog:
-        """Raises ValueError when ``products`` is outside the card's range."""
+    def generate(
+        self,
+        *,
+        products: int | None = None,
+        seed: int | None = None,
+        profile: str = DEFAULT_PROFILE,
+    ) -> SeedCatalog:
+        """Raises ValueError for an unknown profile or a size outside its range
+        (``None`` = the profile's default size)."""
         return generate_catalog(
             self.catalog_rules,
             products=products,
             seed=DEFAULT_SEED if seed is None else seed,
+            profile=profile,
         )
 
     def raw_products(self, catalog: SeedCatalog) -> list[RawProduct]:

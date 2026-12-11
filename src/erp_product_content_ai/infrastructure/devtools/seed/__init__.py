@@ -26,19 +26,27 @@ from erp_product_content_ai.infrastructure.devtools.seed.models import (
     SeedCatalog,
     SeedProduct,
 )
+from erp_product_content_ai.infrastructure.devtools.seed.profiles import (
+    DEFAULT_PROFILE,
+    PROFILES,
+    Profile,
+)
 from erp_product_content_ai.infrastructure.devtools.seed.raw import raw_products, raw_variants
 from erp_product_content_ai.infrastructure.devtools.seed.seeder import CatalogSeeder
 
 __all__ = [
     "CatalogSeeder",
     "DEFAULT_PRODUCTS",
+    "DEFAULT_PROFILE",
     "DEFAULT_SEED",
     "DIRT_TARGETS",
     "MAX_PRODUCTS",
     "MIN_PRODUCTS",
+    "PROFILES",
     "ContradictionKind",
     "DirtKind",
     "DirtLabel",
+    "Profile",
     "SeedCatalog",
     "SeedProduct",
     "build_manifest",

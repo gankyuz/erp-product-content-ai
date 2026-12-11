@@ -10,6 +10,7 @@ from pathlib import Path
 
 from erp_product_content_ai.bootstrap import (
     AppBuilder,
+    KnowledgeReport,
     MissingSettingError,
     OutdatedQueueError,
     RemoteOdooRefusedError,
@@ -41,7 +42,14 @@ def main(argv: list[str] | None = None) -> int:
     seed = sub.add_parser(
         "seed", help="write the synthetic catalog to a local development Odoo (T02)"
     )
-    seed.add_argument("--products", type=int, default=300, help="200 to 500 (default 300)")
+    seed.add_argument(
+        "--profile",
+        choices=["alimentos", "multicategoria"],
+        default="alimentos",
+        help="alimentos: café, mel e chocolate (default, 90 to 150 products, default 120); "
+        "multicategoria: the T02 catalog of every category (200 to 500, default 300)",
+    )
+    seed.add_argument("--products", type=int, default=None, help="default: the profile's size")
     seed.add_argument("--seed", type=int, default=None, help="random seed (default: fixed)")
     seed.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     seed.add_argument(
@@ -51,6 +59,13 @@ def main(argv: list[str] | None = None) -> int:
         "--allow-remote",
         action="store_true",
         help="allow an ODOO_URL other than localhost/127.0.0.1 (disposable instances only)",
+    )
+
+    knowledge = sub.add_parser("knowledge", help="approved knowledge base (ADR 0011, T18)")
+    knowledge_sub = knowledge.add_subparsers(dest="knowledge_command", required=True)
+    knowledge_sub.add_parser(
+        "check",
+        help="check config/knowledge/ (source, blocked terms, approval) and list pending entries",
     )
 
     review = sub.add_parser("review", help="human review queue (T08)")
@@ -75,6 +90,8 @@ def main(argv: list[str] | None = None) -> int:
         return _seed(parser, args)
     if args.command == "publish":
         return _publish(parser, args)
+    if args.command == "knowledge":
+        return _knowledge(AppBuilder.knowledge_report())
     parser.exit(1, f"'{args.command}' not implemented yet — see docs/process/TASKS.md\n")
 
 
@@ -115,6 +132,26 @@ def _review(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         host=args.host,
         port=args.port,
     )
+    return 0
+
+
+def _knowledge(report: KnowledgeReport) -> int:
+    """``knowledge check``: 0 when every entry can be used, 1 when one is refused."""
+    by_status: dict[str, list[str]] = {}
+    for entry in report.entries:
+        by_status.setdefault(entry.status.value, []).append(entry.id)
+    for status in ("aprovado", "proposto", "rejeitado"):
+        ids = by_status.get(status, [])
+        print(f"{status}: {len(ids)}" + (f" ({', '.join(ids)})" if ids else ""))
+    pending = by_status.get("proposto", [])
+    if pending:
+        print(f"pending approval: {', '.join(pending)}")
+    for problem in report.problems:
+        print(f"REFUSED {problem}")
+    if report.problems:
+        print(f"{len(report.problems)} problem(s): the knowledge base will not load")
+        return 1
+    print("knowledge base ok")
     return 0
 
 
@@ -168,13 +205,14 @@ def _seed(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         parser.exit(2, "erp-content seed needs Faker: run `uv sync --extra seed`\n")
 
     try:
-        catalog = seeder.generate(products=args.products, seed=args.seed)
+        catalog = seeder.generate(products=args.products, seed=args.seed, profile=args.profile)
     except ValueError as exc:
         parser.exit(2, f"erp-content seed: {exc}\n")
     seeder.write_manifest(catalog, args.manifest)
     variants = sum(len(p.template.variants) for p in catalog.products)
     print(
-        f"catalog: {len(catalog.products)} products, {variants} SKUs (seed {catalog.seed}); "
+        f"catalog {catalog.profile}: {len(catalog.products)} products, {variants} SKUs "
+        f"(seed {catalog.seed}); "
         f"manifest: {args.manifest}"
     )
     if conn is None:

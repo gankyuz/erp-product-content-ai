@@ -21,7 +21,7 @@ def test_every_seed_sku_is_in_the_development_odoo() -> None:
     except MissingSettingError as exc:
         pytest.skip(str(exc))
     tools.ensure_local_odoo(conn.url)
-    catalog = tools.catalog_seeder().generate(products=300)
+    catalog = tools.catalog_seeder().generate()
     skus = [sku for template in catalog.templates for sku in template.skus]
 
     rows = OdooRpc(conn).call(
