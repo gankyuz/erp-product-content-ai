@@ -10,6 +10,12 @@ from erp_product_content_ai.domain.catalog.attribute import (
     AttributeValue,
 )
 from erp_product_content_ai.domain.catalog.category import CategoryKey
+from erp_product_content_ai.domain.catalog.completeness import (
+    LOW_COMPLETENESS,
+    Completeness,
+    completeness,
+    product_type_of,
+)
 from erp_product_content_ai.domain.catalog.issues import (
     ISSUE_MESSAGE_CODES,
     DataIssue,
@@ -26,10 +32,19 @@ from erp_product_content_ai.domain.catalog.measure import (
     unit_factor,
 )
 from erp_product_content_ai.domain.catalog.product import Product, RawProduct
-from erp_product_content_ai.domain.catalog.rules import AttributeDef, CatalogRules, CategoryDef
+from erp_product_content_ai.domain.catalog.rules import (
+    PRODUCT_TYPE,
+    AttributeDef,
+    CatalogRules,
+    CategoryDef,
+    ProductTypeDef,
+    same_value,
+)
 
 __all__ = [
     "ISSUE_MESSAGE_CODES",
+    "LOW_COMPLETENESS",
+    "PRODUCT_TYPE",
     "Attribute",
     "AttributeDef",
     "AttributeKind",
@@ -37,16 +52,21 @@ __all__ = [
     "CatalogRules",
     "CategoryDef",
     "CategoryKey",
+    "Completeness",
     "DataIssue",
     "IssueCode",
     "IssueSeverity",
     "Measure",
     "Product",
+    "ProductTypeDef",
     "RawProduct",
     "UnitError",
     "UnitErrorReason",
+    "completeness",
     "issue",
     "parse_number",
+    "product_type_of",
+    "same_value",
     "to_canonical",
     "unit_factor",
 ]
