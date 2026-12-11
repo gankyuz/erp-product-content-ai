@@ -132,7 +132,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Fila antiga:** banco SQLite do esquema 1 com itens é recusado (`OutdatedQueueError`), com mensagem em português pedindo para apagar `data/review.db` e rodar `erp-content review demo-queue`.
 - **Termos que ficaram em inglês, de propósito:** "Marketplace", "E-mail", "prompt", SKU, GTIN, teclas (Ctrl, Enter, Esc), identificadores dentro de `<code>` e valores vindos do ERP ou da IA.
 
-### T18 — Dados do nicho: catálogo de alimentos, atributos sensoriais e base aprovada (ADR 0011, 0012) · `aberto`
+### T18 — Dados do nicho: catálogo de alimentos, atributos sensoriais e base aprovada (ADR 0011, 0012) · `em andamento`
 - **Depende de:** R09 aprovada (2026-12-11).
 - **Da R09 e da atualização do ADR 0012:**
   - atributos sensoriais e técnicos da R09 (tabela "Impacto no projeto") e os 5 campos sim/não de prova;
