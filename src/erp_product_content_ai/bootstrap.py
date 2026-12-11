@@ -183,6 +183,8 @@ class App:
         return PublishApproved(
             repository=self.repository,
             publisher=self.publisher,
+            channel_rules=self.rules.channels,
+            blocked_terms=self.rules.blocked_terms,
         ).run()
 
     def evaluate(self) -> EvaluateContent:
@@ -388,6 +390,8 @@ class AppBuilder:
                 self.repository or SqliteContentRepository.at(DEFAULT_REVIEW_DB), s
             ),
             publisher=_resolve(self.publisher, s),
+            channel_rules=self.rules.channels,
+            blocked_terms=self.rules.blocked_terms,
         ).run()
 
     def build_devtools(self) -> DevTools:

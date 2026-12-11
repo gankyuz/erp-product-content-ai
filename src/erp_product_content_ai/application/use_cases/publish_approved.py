@@ -18,6 +18,12 @@ Which items: the queue's ``ContentRepository.publishable(channel)`` for each
 channel, in arrival order; with ``only_sku()``, ``get(sku, channel)`` instead.
 The ERP is not read to list them.
 
+Revalidation (RN-11): before the publisher is called, the publishable text
+goes through the deterministic policies of its channel again
+(``PolicySet.standard_for``). Content approved before RN-11, or under older
+rules, may carry an ``error``; such an item is not sent to the ERP: it is a
+failure in the report, with the findings as the reason, and stays as it is.
+
 A failure on one item (refused by the publisher, or an exception) is recorded
 in the report and the others go on. Only a successful real write moves the
 item to PUBLISHED (``ContentItem.published``) and saves it.
@@ -29,7 +35,13 @@ from dataclasses import dataclass, replace
 from typing import Self
 
 from erp_product_content_ai.application.ports import ContentRepository, Publisher
-from erp_product_content_ai.domain.content import ContentItem
+from erp_product_content_ai.domain.content import (
+    BlockedTerms,
+    ChannelRules,
+    ContentItem,
+    ValidationFinding,
+)
+from erp_product_content_ai.domain.content.policies import PolicySet
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel, Sku
 
@@ -71,6 +83,8 @@ class PublishApproved:
 
     repository: ContentRepository
     publisher: Publisher
+    channel_rules: ChannelRules
+    blocked_terms: BlockedTerms
 
     def run(self) -> PublishApprovedRun:
         return PublishApprovedRun(use_case=self)
@@ -122,7 +136,25 @@ class PublishApprovedRun:
                     warnings.append(f"{sku}/site: nothing to publish ({state})")
         return found
 
+    def _errors(self, item: ContentItem) -> list[ValidationFinding]:
+        """RN-11: the ``error`` findings of the publishable text under the current rules."""
+        text = item.publishable
+        assert text is not None
+        policies = PolicySet.standard_for(
+            item.channel, self.use_case.channel_rules, self.use_case.blocked_terms
+        )
+        return policies.check(item.product, text).errors
+
     def _publish(self, item: ContentItem) -> PublishResult:
+        errors = self._errors(item)
+        if errors:
+            listed = "; ".join(_described(f) for f in errors)
+            return self._failure(
+                item,
+                f"RN-11: the text has {len(errors)} validation error(s) and was not sent to "
+                f"the ERP; generate the content again so it goes back through validation and "
+                f"the review queue ({listed})",
+            )
         try:
             result = self.use_case.publisher.publish(item, dry_run=self.dry_run)
         except Exception as exc:  # one item's failure does not stop the others
@@ -143,3 +175,8 @@ class PublishApprovedRun:
         return PublishResult(
             sku=item.sku, channel=item.channel, dry_run=self.dry_run, success=False, error=error
         )
+
+
+def _described(finding: ValidationFinding) -> str:
+    excerpt = f' "{finding.evidence}"' if finding.evidence else ""
+    return f"{finding.rule} {finding.check}{excerpt}: {finding.message}"
