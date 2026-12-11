@@ -48,7 +48,7 @@ def manifest() -> dict[str, Any]:
     from erp_product_content_ai.infrastructure.devtools.seed import build_manifest
 
     tools = AppBuilder.from_env().build_devtools()
-    return build_manifest(tools.catalog_seeder().generate(products=300), tools.rules.catalog)
+    return build_manifest(tools.catalog_seeder().generate(), tools.rules.catalog)
 
 
 @pytest.fixture(scope="module")
@@ -98,7 +98,9 @@ def test_fetch_all_returns_every_seed_sku_once(
 ) -> None:
     expected = sorted(sku for item in manifest["items"].values() for sku in item["variant_skus"])
     skus = [p.sku for p in extracted]
-    assert len(expected) == manifest["variants"] == 752
+    # The food catalog of T18: 120 products of café, mel and chocolate, no variants.
+    assert (manifest["profile"], manifest["products"]) == ("alimentos", 120)
+    assert len(expected) == manifest["variants"] == 120
     assert sorted(skus) == expected  # nothing missing, nothing repeated, nothing extra
 
 
@@ -167,16 +169,32 @@ def test_ambiguous_units_are_refused_and_mixed_units_converted(
     assert misses == []
 
 
+def _thin(item: Item) -> set[tuple[str, str | None]]:
+    """The warnings a thin record (T18) gets: one per recommended attribute left out."""
+    return {("missing_attribute", key) for d in _dirt(item, "thin_data") for key in d["missing"]}
+
+
 def test_clean_products_have_no_attribute_issues(
     normalized: list[tuple[str, Item, RawProduct, Product]],
 ) -> None:
     flagged = [
-        (sku, sorted(c for c in _codes(product) if c[0] in FLAGS))
+        (sku, sorted(c for c in _codes(product) - _thin(item) if c[0] in FLAGS))
         for sku, item, _, product in normalized
         if not any(d["kind"] in ATTRIBUTE_DIRT for d in item["dirt"])
-        and (any(code in FLAGS for code, _ in _codes(product)) or not product.ready_for_generation)
+        and (
+            any(code in FLAGS for code, _ in _codes(product) - _thin(item))
+            or not product.ready_for_generation
+        )
     ]
     assert flagged == []
+
+
+def test_thin_records_read_from_odoo_are_warned_about_what_they_lack(
+    normalized: list[tuple[str, Item, RawProduct, Product]],
+) -> None:
+    thin = [(sku, item, product) for sku, item, _, product in normalized if item["thin_data"]]
+    assert thin
+    assert [sku for sku, item, product in thin if not _thin(item) <= _codes(product)] == []
 
 
 def test_every_dirt_kind_reaches_the_check(
@@ -187,15 +205,16 @@ def test_every_dirt_kind_reaches_the_check(
 
 
 def test_query_filters_reach_odoo(source: OdooProductSource, manifest: dict[str, Any]) -> None:
-    fashion = {
+    food = {
         sku
         for item in manifest["items"].values()
-        if item["category"] == "moda"
+        if item["category"] == "alimentos"
         for sku in item["variant_skus"]
     }
-    by_key = [p.sku for p in source.fetch(ProductQuery.all().active().in_categories("moda"))]
-    by_label = [p.sku for p in source.fetch(ProductQuery.all().in_categories("Moda"))]
-    assert sorted(by_key) == sorted(by_label) == sorted(fashion)
+    by_key = [p.sku for p in source.fetch(ProductQuery.all().active().in_categories("alimentos"))]
+    by_label = [p.sku for p in source.fetch(ProductQuery.all().in_categories("Alimentos"))]
+    assert sorted(by_key) == sorted(by_label) == sorted(food)
+    assert list(source.fetch(ProductQuery.all().in_categories("Outros alimentos"))) == []
 
     limited = list(source.fetch(ProductQuery.all().only_missing_description().limit(5)))
     assert len(limited) == 5

@@ -1,4 +1,10 @@
-"""Publication (T09) against the real development Odoo: one simple product and one fashion one.
+"""Publication (T09) against the real development Odoo.
+
+Since T18 the development Odoo holds the food catalog (café, mel e chocolate),
+which has no variants: the main test publishes two simple products. The
+fashion case (one text per template, published through its first variant)
+runs only when the Odoo was seeded with ``--profile multicategoria``, and is
+skipped otherwise, saying so.
 
 Writes for real (``dry_run=False``) on two templates, reads them back through
 ``OdooProductSource`` and checks that ``description_sale`` did not change. The
@@ -13,6 +19,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -32,8 +39,8 @@ from tests.builders import a_content_item, a_product
 
 pytestmark = pytest.mark.odoo
 
-SIMPLE_SKU = "COZ-0001"
-FASHION_PREFIX = "MOD-0001-"
+SIMPLE_SKUS = ("ALI-0001", "ALI-0002")  # food catalog (T18): no variants
+FASHION_PREFIX = "MOD-0001-"  # only with `erp-content seed --profile multicategoria`
 
 
 @pytest.fixture(scope="module")
@@ -61,13 +68,15 @@ def _template(rpc: _GuardedRpc, sku: str) -> int:
     return int(variant["product_tmpl_id"][0])
 
 
-def _fashion_representative(rpc: _GuardedRpc) -> str:
+def _fashion_representative(rpc: _GuardedRpc) -> str | None:
     rows = rpc.call(
         "product.product",
         "search_read",
         [[["default_code", "=like", f"{FASHION_PREFIX}%"]]],
         {"fields": ["default_code"]},
     )
+    if not rows:
+        return None
     assert len(rows) > 1, "the seed's first fashion template should have several variants"
     return min(str(r["default_code"]) for r in rows)
 
@@ -99,13 +108,16 @@ def _approved(sku: str, *, neutral: bool) -> ContentItem:
     return item.model_copy(update={"draft": draft})
 
 
-@pytest.fixture
-def originals(conn: OdooConnection) -> Iterator[dict[str, tuple[int, str, dict[str, Any]]]]:
-    """SKU -> (template id, language, original values); restored after the test."""
+Saved = dict[str, tuple[int, str, dict[str, Any]]]
+
+
+@contextmanager
+def _restored(conn: OdooConnection, skus: tuple[str, ...]) -> Iterator[Saved]:
+    """SKU -> (template id, language, original values); restored at the end."""
     rpc = _rpc(conn)
     lang = OdooPublisher(conn)._language(rpc)
     saved = {}
-    for sku in (SIMPLE_SKU, _fashion_representative(rpc)):
+    for sku in skus:
         template_id = _template(rpc, sku)
         saved[sku] = (template_id, lang, _snapshot(rpc, template_id, lang))
     try:
@@ -119,15 +131,11 @@ def originals(conn: OdooConnection) -> Iterator[dict[str, tuple[int, str, dict[s
             assert {f: _snapshot(rpc, template_id, lang)[f] for f in PUBLISHED_FIELDS} == restore
 
 
-def test_rn07_publishes_a_simple_and_a_fashion_product_for_real(
-    conn: OdooConnection,
-    originals: dict[str, tuple[int, str, dict[str, Any]]],
-    tmp_path: Path,
-) -> None:
+def _publish_and_check(
+    conn: OdooConnection, originals: Saved, items: dict[str, ContentItem], tmp_path: Path
+) -> OdooProductSource:
     audit = tmp_path / "audit.jsonl"
     publisher = OdooPublisher(conn, audit_log=audit)
-    simple, fashion = originals
-    items = {simple: _approved(simple, neutral=False), fashion: _approved(fashion, neutral=True)}
 
     dry = {sku: publisher.publish(item) for sku, item in items.items()}
     assert all(r.success and r.dry_run for r in dry.values()), dry
@@ -153,6 +161,46 @@ def test_rn07_publishes_a_simple_and_a_fashion_product_for_real(
         assert read_back[sku].existing_description != before["description_ecommerce"]
     lines = [json.loads(line) for line in audit.read_text(encoding="utf-8").splitlines()]
     assert [line["sku"] for line in lines] == list(items)
+    return source
+
+
+@pytest.fixture
+def originals(conn: OdooConnection) -> Iterator[Saved]:
+    with _restored(conn, SIMPLE_SKUS) as saved:
+        yield saved
+
+
+def test_rn07_publishes_two_food_products_for_real(
+    conn: OdooConnection, originals: Saved, tmp_path: Path
+) -> None:
+    items = {sku: _approved(sku, neutral=False) for sku in originals}
+    _publish_and_check(conn, originals, items, tmp_path)
+
+
+@pytest.fixture
+def fashion_skus(conn: OdooConnection) -> tuple[str, str]:
+    fashion = _fashion_representative(_rpc(conn))
+    if fashion is None:
+        pytest.skip(
+            "no fashion product in the development Odoo: the food catalog (T18) has no "
+            "variants; seed with `erp-content seed --profile multicategoria` to run this"
+        )
+    return SIMPLE_SKUS[0], fashion
+
+
+@pytest.fixture
+def fashion_originals(conn: OdooConnection, fashion_skus: tuple[str, str]) -> Iterator[Saved]:
+    with _restored(conn, fashion_skus) as saved:
+        yield saved
+
+
+def test_rn07_publishes_a_fashion_template_through_its_first_variant(
+    conn: OdooConnection, fashion_originals: Saved, tmp_path: Path
+) -> None:
+    simple, fashion = fashion_originals
+    items = {simple: _approved(simple, neutral=False), fashion: _approved(fashion, neutral=True)}
+    source = _publish_and_check(conn, fashion_originals, items, tmp_path)
+    publisher = OdooPublisher(conn)
 
     # the other variants of the fashion template are not written through
     sibling = next(
