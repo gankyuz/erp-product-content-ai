@@ -16,7 +16,9 @@ from erp_product_content_ai.infrastructure.devtools.seed.profiles import DEFAULT
 from erp_product_content_ai.infrastructure.devtools.seed.raw import raw_products
 from erp_product_content_ai.infrastructure.odoo import (
     CatalogWriteReport,
+    LocalizationReport,
     OdooConnection,
+    localize_odoo,
     write_catalog,
 )
 
@@ -53,3 +55,10 @@ class CatalogSeeder:
     ) -> CatalogWriteReport:
         """Idempotent by SKU; refuses non-local hosts unless ``allow_remote``."""
         return write_catalog(conn, catalog.templates, allow_remote=allow_remote)
+
+    def localize_odoo(
+        self, conn: OdooConnection, *, allow_remote: bool = False
+    ) -> LocalizationReport:
+        """pt_BR as the site language and BRL as the currency (T20); idempotent;
+        refuses non-local hosts unless ``allow_remote``."""
+        return localize_odoo(conn, allow_remote=allow_remote)

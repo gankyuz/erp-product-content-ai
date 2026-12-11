@@ -287,6 +287,11 @@ def COMPLETENESS_MISSING(labels: str) -> str:  # noqa: N802
 
 COMPLETENESS_LOW = "cadastro pobre"
 
+# --- approval blocked by errors (RN-11; T20) -------------------------------------------
+
+APPROVAL_BLOCKED = "Este item tem erros: edite o texto ou rejeite."
+APPROVAL_BLOCKED_DETAIL = "Só itens sem erro podem ser aprovados como estão (RN-11)."
+
 # --- routing reasons (RN-05, RN-06) ---------------------------------------------------
 
 

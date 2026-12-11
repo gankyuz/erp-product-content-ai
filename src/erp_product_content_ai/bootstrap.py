@@ -81,7 +81,6 @@ from erp_product_content_ai.infrastructure.devtools.demo_queue import DemoQueue,
 from erp_product_content_ai.infrastructure.devtools.offline_generator import OfflineGenerator
 from erp_product_content_ai.infrastructure.odoo import (
     OdooConnection,
-    OdooProductSource,
     OdooPublisher,
     RemoteOdooRefusedError,
     ensure_local_odoo,
@@ -182,7 +181,10 @@ class App:
 
     def publish_approved(self) -> PublishApprovedRun:
         return PublishApproved(
-            repository=self.repository, publisher=self.publisher, products=self.product_source
+            repository=self.repository,
+            publisher=self.publisher,
+            channel_rules=self.rules.channels,
+            blocked_terms=self.rules.blocked_terms,
         ).run()
 
     def evaluate(self) -> EvaluateContent:
@@ -379,18 +381,17 @@ class AppBuilder:
         )
 
     def build_publishing(self) -> PublishApprovedRun:
-        """Only the ports publishing needs (``erp-content publish``): no generator or judge.
-
-        Defaults for what was not given: the Odoo product source (the SKUs to
-        look up) and the review queue in data/review.db.
-        """
+        """Only the ports publishing needs (``erp-content publish``): the review queue
+        (the items, default data/review.db) and the publisher; no product source,
+        generator or judge."""
         s = self.settings
         return PublishApproved(
             repository=_resolve(
                 self.repository or SqliteContentRepository.at(DEFAULT_REVIEW_DB), s
             ),
             publisher=_resolve(self.publisher, s),
-            products=_resolve(self.product_source or OdooProductSource.from_settings, s),
+            channel_rules=self.rules.channels,
+            blocked_terms=self.rules.blocked_terms,
         ).run()
 
     def build_devtools(self) -> DevTools:

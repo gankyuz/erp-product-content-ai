@@ -238,14 +238,14 @@ def test_htmx_is_served_from_the_repository() -> None:
 
 
 def test_approve_swaps_in_the_next_item_and_records_review_seconds(queue: Queue) -> None:
-    opened = _opened_at(queue.client.get("/items/site/A-1").text)
+    opened = _opened_at(queue.client.get("/items/site/B-2").text)
     queue.clock.fixed = START + timedelta(seconds=37)
-    response = queue.client.post("/items/site/A-1/approve", data={"opened_at": opened}, headers=HX)
+    response = queue.client.post("/items/site/B-2/approve", data={"opened_at": opened}, headers=HX)
     assert response.status_code == 200
     assert "<html" not in response.text  # only the item is swapped
-    assert response.headers["HX-Push-Url"] == "/items/site/B-2"
-    assert 'data-sku="B-2"' in response.text and "Aprovado: A-1" in response.text
-    stored = queue.stored("A-1")
+    assert response.headers["HX-Push-Url"] == "/items/site/C-3"
+    assert 'data-sku="C-3"' in response.text and "Aprovado: B-2" in response.text
+    stored = queue.stored("B-2")
     assert stored.state == S.APPROVED
     assert stored.review is not None
     assert (stored.review.reviewer, stored.review.review_seconds) == ("ana", 37.0)
@@ -257,6 +257,45 @@ def test_approve_without_htmx_redirects_to_the_next_item(queue: Queue) -> None:
     assert response.status_code == 303
     assert response.headers["location"] == "/items/site/C-3"
     assert queue.stored("B-2").state == S.APPROVED
+
+
+BLOCKED = "Este item tem erros: edite o texto ou rejeite."
+
+
+def _approve_button(html: str) -> str:
+    match = re.search(r'<button class="btn approve"[^>]*>', html)
+    assert match, "the pending item has the approve button"
+    return match.group(0)
+
+
+def test_rn11_item_with_errors_has_the_approve_button_disabled_with_the_reason(
+    queue: Queue,
+) -> None:
+    html = queue.client.get("/items/site/A-1").text
+    button = _approve_button(html)
+    assert " disabled" in button and f'data-blocked="{BLOCKED}"' in button
+    assert BLOCKED in html
+    assert 'data-key="e"' in html and 'data-key="r"' in html  # edit and reject stay
+
+
+def test_rn11_item_with_only_warnings_can_be_approved_from_the_page(queue: Queue) -> None:
+    html = queue.client.get("/items/site/B-2").text
+    assert " disabled" not in _approve_button(html) and BLOCKED not in html
+
+
+@pytest.mark.parametrize("htmx", [False, True])
+def test_rn11_the_approve_route_refuses_an_item_with_errors(queue: Queue, htmx: bool) -> None:
+    response = queue.client.post(
+        "/items/site/A-1/approve", headers=HX if htmx else {}, follow_redirects=False
+    )
+    assert response.status_code == 409
+    assert BLOCKED in response.text and "RN-11:" not in response.text
+    assert queue.stored("A-1").state == S.PENDING_REVIEW
+
+
+def test_rn11_the_a_key_explains_instead_of_approving() -> None:
+    script = (HERE / "static" / "review.js").read_text(encoding="utf-8")
+    assert "el.dataset.blocked" in script and "showAlert(el.dataset.blocked)" in script
 
 
 def test_last_decision_shows_the_empty_queue() -> None:

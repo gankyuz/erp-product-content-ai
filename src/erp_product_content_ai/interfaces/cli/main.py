@@ -219,6 +219,7 @@ def _seed(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         return 0
 
     try:
+        localized = seeder.localize_odoo(conn, allow_remote=args.allow_remote)
         report = seeder.write_to_odoo(conn, catalog, allow_remote=args.allow_remote)
     except ConnectionError as exc:
         parser.exit(
@@ -227,6 +228,12 @@ def _seed(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
             "`docker compose up` Odoo takes a few minutes to create the database and install "
             "website_sale; follow `docker compose logs -f odoo` and try again.\n",
         )
+    print(
+        f"odoo {conn.url} / {conn.db}: "
+        + ("; ".join(localized.changes) if localized.changes else "already in pt_BR and BRL")
+    )
+    for warning in localized.warnings:
+        print(f"warning: {warning}")
     print(
         f"odoo {conn.url} / {conn.db}: {report.created} created, {report.resumed} resumed, "
         f"{report.skipped} already there; {report.variant_skus_written} variant SKUs written"

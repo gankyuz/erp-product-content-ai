@@ -17,6 +17,25 @@ Odoo 18 rules followed here (docs/research/R04-odoo18-produtos-api.md):
   whose SKUs already exist is skipped, and a run interrupted between creating a
   template and naming its variants is resumed instead of duplicated.
 
+Localization of the development Odoo (T20, `localize_odoo`): Brazilian
+Portuguese and reais, so the site shows the published text (ADR 0004) and the
+prices the way the store will. Every step reads first and writes only what
+differs, so a second run changes nothing and a database that already has the
+catalog is kept:
+- the `pt_BR` language is installed with the `base.language.install` wizard
+  (the RPC cannot call `res.lang._activate_lang`, R04-A30) and made the only
+  language and the default of the websites (with `en_US` still offered, a
+  browser that had visited a page in English, such as the back-office login,
+  got the store in English); the logged-in user reads the back office in
+  `pt_BR` too. `en_US` stays active in Odoo: with `pt_BR` as the site
+  language, a translatable field with only an `en_US` value is shown with it
+  (Odoo falls back to `en_US`), and the publisher writes `pt_BR` from now on
+  (R04-A24);
+- the BRL currency is activated and made the currency of the websites'
+  companies and of their active pricelists. Odoo refuses to change the
+  currency of a company that already has journal items; then the report says
+  so and the company keeps its currency (the catalog has no sales).
+
 Safety: refuses any Odoo that is not on localhost/127.0.0.1 unless the caller
 passes `allow_remote=True` explicitly.
 """
@@ -320,3 +339,150 @@ def write_catalog(
         except xmlrpc.client.Fault as exc:  # convenience for the UI only; the API works anyway
             writer.report.warnings.append(f"could not enable the Variants setting: {exc}")
     return writer.write(templates)
+
+
+# --- localization of the development Odoo (T20) ------------------------------------------
+
+DEV_LANGUAGE = "pt_BR"  # ADR 0004: the site, and the published text, in Brazilian Portuguese
+DEV_CURRENCY = "BRL"
+
+
+@dataclass
+class LocalizationReport:
+    """What `localize_odoo` changed; empty `changes` means it was already localized."""
+
+    changes: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+
+class OdooLocalizer:
+    """Puts a development Odoo in `pt_BR` and BRL through an `RpcCaller`; idempotent."""
+
+    def __init__(self, rpc: RpcCaller, *, login: str) -> None:
+        self._rpc = rpc
+        self._login = login
+        self.report = LocalizationReport()
+
+    def localize(self) -> LocalizationReport:
+        websites = self._rpc.call(
+            "website",
+            "search_read",
+            [[]],
+            {"fields": ["name", "default_lang_id", "language_ids", "company_id"]},
+        )
+        lang_id = self._language([int(w["id"]) for w in websites])
+        self._websites(websites, lang_id)
+        self._user_language()
+        currency_id = self._currency()
+        companies = sorted({int(w["company_id"][0]) for w in websites if w["company_id"]})
+        for company_id in companies:
+            self._company_currency(company_id, currency_id)
+        self._pricelists(companies, currency_id)
+        return self.report
+
+    # -- language -------------------------------------------------------------
+
+    def _language(self, website_ids: list[int]) -> int:
+        rows = self._rpc.call(
+            "res.lang",
+            "search_read",
+            [[["code", "=", DEV_LANGUAGE]]],
+            {"fields": ["active"], "context": {"active_test": False}},
+        )
+        if not rows:
+            raise CatalogWriteError(f"Odoo has no {DEV_LANGUAGE} language to install")
+        lang_id = int(rows[0]["id"])
+        if not rows[0]["active"]:
+            wizard = self._rpc.call(
+                "base.language.install",
+                "create",
+                [{"lang_ids": [(6, 0, [lang_id])], "website_ids": [(6, 0, website_ids)]}],
+            )
+            self._rpc.call("base.language.install", "lang_install", [[wizard]])
+            self.report.changes.append(f"language {DEV_LANGUAGE} installed")
+        return lang_id
+
+    def _websites(self, websites: list[dict[str, Any]], lang_id: int) -> None:
+        for site in websites:
+            values: dict[str, Any] = {}
+            if site["language_ids"] != [lang_id]:  # the store speaks pt_BR only
+                values["language_ids"] = [(6, 0, [lang_id])]
+            if not site["default_lang_id"] or site["default_lang_id"][0] != lang_id:
+                values["default_lang_id"] = lang_id
+            if values:
+                self._rpc.call("website", "write", [[site["id"]], values])
+                self.report.changes.append(
+                    f"website {site['name']!r}: only language and default {DEV_LANGUAGE}"
+                )
+
+    def _user_language(self) -> None:
+        users = self._rpc.call(
+            "res.users", "search_read", [[["login", "=", self._login]]], {"fields": ["lang"]}
+        )
+        for user in users:
+            if user["lang"] != DEV_LANGUAGE:
+                self._rpc.call("res.users", "write", [[user["id"]], {"lang": DEV_LANGUAGE}])
+                self.report.changes.append(f"user {self._login!r}: language {DEV_LANGUAGE}")
+
+    # -- currency -------------------------------------------------------------
+
+    def _currency(self) -> int:
+        rows = self._rpc.call(
+            "res.currency",
+            "search_read",
+            [[["name", "=", DEV_CURRENCY]]],
+            {"fields": ["active"], "context": {"active_test": False}},
+        )
+        if not rows:
+            raise CatalogWriteError(f"Odoo has no {DEV_CURRENCY} currency")
+        currency_id = int(rows[0]["id"])
+        if not rows[0]["active"]:
+            self._rpc.call("res.currency", "write", [[currency_id], {"active": True}])
+            self.report.changes.append(f"currency {DEV_CURRENCY} activated")
+        return currency_id
+
+    def _company_currency(self, company_id: int, currency_id: int) -> None:
+        (company,) = self._rpc.call(
+            "res.company", "read", [[company_id]], {"fields": ["name", "currency_id"]}
+        )
+        if company["currency_id"] and company["currency_id"][0] == currency_id:
+            return
+        try:
+            self._rpc.call("res.company", "write", [[company_id], {"currency_id": currency_id}])
+        except xmlrpc.client.Fault as exc:  # journal items already exist (accounting)
+            self.report.warnings.append(
+                f"company {company['name']!r} keeps {company['currency_id'][1]}: Odoo refused "
+                f"to change its currency to {DEV_CURRENCY} ({exc.faultString.strip()[:200]})"
+            )
+            return
+        self.report.changes.append(f"company {company['name']!r}: currency {DEV_CURRENCY}")
+
+    def _pricelists(self, company_ids: list[int], currency_id: int) -> None:
+        rows = self._rpc.call(
+            "product.pricelist",
+            "search_read",
+            [[["company_id", "in", [*company_ids, False]]]],
+            {"fields": ["name", "currency_id"]},
+        )
+        for row in rows:
+            if row["currency_id"] and row["currency_id"][0] == currency_id:
+                continue
+            self._rpc.call(
+                "product.pricelist", "write", [[row["id"]], {"currency_id": currency_id}]
+            )
+            self.report.changes.append(f"pricelist {row['name']!r}: currency {DEV_CURRENCY}")
+
+
+def localize_odoo(
+    conn: OdooConnection,
+    *,
+    allow_remote: bool = False,
+    proxy_factory: ProxyFactory | None = None,
+) -> LocalizationReport:
+    """Put the development Odoo in `conn` in pt_BR and BRL; safe to run again."""
+    ensure_local_odoo(conn.url, allow_remote=allow_remote)
+    try:
+        rpc = OdooRpc(conn, proxy_factory)
+    except OdooLoginError as exc:
+        raise CatalogWriteError(str(exc)) from exc
+    return OdooLocalizer(rpc, login=conn.user).localize()

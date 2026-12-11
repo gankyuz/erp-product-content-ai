@@ -13,8 +13,9 @@ from erp_product_content_ai.bootstrap import AppBuilder
 from erp_product_content_ai.domain.content import ContentItem, ContentState
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel
-from tests.builders import a_content_item, a_product, a_raw_product
-from tests.fakes import InMemoryContentRepository, InMemoryProductSource, RecordingPublisher
+from erp_product_content_ai.infrastructure.config import load_blocked_terms, load_channel_rules
+from tests.builders import a_content_item, a_product
+from tests.fakes import InMemoryContentRepository, RecordingPublisher
 
 
 def _item(sku: str, state: ContentState, channel: Channel = Channel.SITE) -> ContentItem:
@@ -50,10 +51,14 @@ def _run(
     repo = InMemoryContentRepository()
     for item in items:
         repo.save(item)
-    skus = dict.fromkeys(i.sku for i in items)
-    source = InMemoryProductSource([a_raw_product().with_sku(s).build() for s in skus])
     pub = publisher or RecordingPublisher()
-    return PublishApproved(repository=repo, publisher=pub, products=source).run(), repo, pub
+    use_case = PublishApproved(
+        repository=repo,
+        publisher=pub,
+        channel_rules=load_channel_rules(),
+        blocked_terms=load_blocked_terms(),
+    )
+    return use_case.run(), repo, pub
 
 
 STATES = [
@@ -146,12 +151,82 @@ def test_the_run_is_immutable_and_fails_early() -> None:
 def test_app_publish_approved_wires_the_ports() -> None:
     repo, pub = InMemoryContentRepository(), RecordingPublisher()
     repo.save(_item("A-1", ContentState.APPROVED))
-    app = (
-        AppBuilder.for_tests()
-        .with_repository(repo)
-        .with_publisher(pub)
-        .with_product_source(InMemoryProductSource([a_raw_product().with_sku("A-1").build()]))
-        .build()
-    )
+    app = AppBuilder.for_tests().with_repository(repo).with_publisher(pub).build()
     report = app.publish_approved().execute()
     assert isinstance(report, PublishReport) and len(report.ready) == 1
+
+
+class ListingOnlyRepository(InMemoryContentRepository):
+    """Records how the use case found its items."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.listed: list[Channel] = []
+        self.looked_up: list[tuple[str, Channel]] = []
+
+    def publishable(self, channel: Channel) -> list[ContentItem]:
+        self.listed.append(channel)
+        return super().publishable(channel)
+
+    def get(self, sku: str, channel: Channel) -> ContentItem | None:
+        self.looked_up.append((sku, channel))
+        return super().get(sku, channel)
+
+
+def test_items_are_listed_by_the_queue_not_by_the_erp_catalog() -> None:
+    repo, pub = ListingOnlyRepository(), RecordingPublisher()
+    for item in (_item("B-2", ContentState.APPROVED), _item("A-1", ContentState.EDITED)):
+        repo.save(item)
+    repo.save(_item("C-3", ContentState.PENDING_REVIEW))
+    use_case = PublishApproved(
+        repository=repo,
+        publisher=pub,
+        channel_rules=load_channel_rules(),
+        blocked_terms=load_blocked_terms(),
+    )
+    use_case.run().execute()
+    assert repo.listed == list(Channel) and repo.looked_up == []
+    assert [i.sku for i, _ in pub.published] == ["B-2", "A-1"]  # arrival order of the queue
+    repo.listed.clear()
+    use_case.run().only_sku("A-1").execute()
+    assert repo.listed == [] and ("A-1", Channel.SITE) in repo.looked_up
+
+
+SAFE = "Produto 100% seguro."  # RN-04 error (blocked term), as in the T09 review
+
+
+def _approved_before_rn11(sku: str) -> ContentItem:
+    """An item approved with an error, as the queue allowed before RN-11."""
+    product = a_product().with_sku(sku).priced_at(999.0).build()
+    pending = (
+        a_content_item()
+        .for_product(product)
+        .with_extra_text(SAFE)
+        .in_state(ContentState.PENDING_REVIEW)
+        .build()
+    )
+    assert pending.report is not None and pending.report.errors
+    return pending.model_copy(update={"state": ContentState.APPROVED})
+
+
+@pytest.mark.parametrize("real", [False, True])
+def test_rn11_text_with_an_error_is_revalidated_and_not_published(real: bool) -> None:
+    run, repo, pub = _run([_approved_before_rn11("OLD-1"), _item("B-2", ContentState.APPROVED)])
+    report = (run.for_real() if real else run).execute()
+    assert [i.sku for i, _ in pub.published] == ["B-2"]  # the publisher never sees OLD-1
+    (failed,) = report.failed
+    assert failed.sku == "OLD-1" and failed.dry_run is not real
+    assert failed.error is not None and failed.error.startswith("RN-11:")
+    assert "blocked_terms" in failed.error and "100% seguro" in failed.error
+    assert repo.get("OLD-1", Channel.SITE).state == ContentState.APPROVED  # type: ignore[union-attr]
+
+
+def test_rn11_revalidation_checks_the_publishable_text_the_edited_one() -> None:
+    edited = _item("E-1", ContentState.EDITED)
+    assert edited.edited_draft is not None
+    with_safe = edited.draft.model_copy(update={"long_description": SAFE})
+    stored = edited.model_copy(update={"draft": with_safe})  # the generated text has the error
+    run, repo, pub = _run([stored])
+    report = run.for_real().execute()
+    assert len(report.published) == 1 and report.failed == ()
+    assert repo.get("E-1", Channel.SITE).state == ContentState.PUBLISHED  # type: ignore[union-attr]

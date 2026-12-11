@@ -7,7 +7,7 @@ import pytest
 from erp_product_content_ai.bootstrap import AppBuilder, DemoQueueReport, ReviewQueue
 from erp_product_content_ai.domain.catalog import Product
 from erp_product_content_ai.domain.catalog.normalization import normalize
-from erp_product_content_ai.domain.content import ContentState, FindingSeverity
+from erp_product_content_ai.domain.content import ContentState, FindingSeverity, RejectionReason
 from erp_product_content_ai.domain.shared import Channel
 from erp_product_content_ai.infrastructure.devtools.demo_queue import DemoQueue
 from erp_product_content_ai.infrastructure.devtools.offline_generator import (
@@ -77,7 +77,7 @@ def test_running_again_puts_the_same_items_back_undecided() -> None:
     queue.fill_demo_queue(items=6)
     first = sorted(repo.items)
     item = repo.pending()[0]
-    repo.save(item.approved())
+    repo.save(item.rejected(RejectionReason.GENERIC_TEXT))
     queue.fill_demo_queue(items=6)
     assert sorted(repo.items) == first
     stored = repo.get(item.sku, item.channel)

@@ -12,6 +12,7 @@ from erp_product_content_ai.application.use_cases import (
     ReviewRun,
 )
 from erp_product_content_ai.domain.content import (
+    ApprovalBlockedError,
     ContentItem,
     ContentState,
     InvalidEditError,
@@ -72,6 +73,22 @@ def test_open_unknown_item_raises() -> None:
 
 
 # --- approve ------------------------------------------------------------------
+
+
+def test_rn11_approving_an_item_with_errors_is_refused_and_nothing_is_saved() -> None:
+    product = a_product().with_sku("ERR-1").priced_at(999.0).build()
+    item = (
+        a_content_item()
+        .for_product(product)
+        .with_extra_text(INVENTED)
+        .in_state(S.PENDING_REVIEW)
+        .build()
+    )
+    review, repo = _review(item)
+    with pytest.raises(ApprovalBlockedError) as refused:
+        _decide(review, item).approve().execute()
+    assert [f.check for f in refused.value.findings] == ["numbers_in_source"]
+    assert repo.get(item.sku, item.channel) == item
 
 
 def test_approve_saves_the_item_with_reviewer_time_and_seconds() -> None:

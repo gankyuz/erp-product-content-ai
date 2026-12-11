@@ -15,6 +15,7 @@ from erp_product_content_ai.domain.content.findings import (
 )
 from erp_product_content_ai.domain.content.item import (
     PUBLISHABLE,
+    ApprovalBlockedError,
     ContentItem,
     ContentState,
     InvalidEditError,
@@ -43,6 +44,7 @@ from erp_product_content_ai.domain.content.rules import (
 __all__ = [
     "FINDING_MESSAGE_CODES",
     "PUBLISHABLE",
+    "ApprovalBlockedError",
     "BlockedTerm",
     "BlockedTerms",
     "ChannelLimits",

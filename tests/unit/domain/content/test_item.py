@@ -9,6 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from erp_product_content_ai.domain.content import (
+    ApprovalBlockedError,
     ContentItem,
     ContentState,
     InvalidEditError,
@@ -16,6 +17,8 @@ from erp_product_content_ai.domain.content import (
     ReviewStamp,
     RoutingReason,
     RoutingReasonCode,
+    ValidationFinding,
+    ValidationReport,
 )
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel, DomainError
@@ -97,6 +100,35 @@ def test_approved_from_the_queue() -> None:
     item = a_content_item().in_state(S.PENDING_REVIEW).build().approved()
     assert item.state == S.APPROVED
     assert item.publishable == item.draft
+
+
+def test_rn11_content_with_an_error_cannot_be_approved() -> None:
+    pending = _with_errors().routed(review_policy())
+    with pytest.raises(ApprovalBlockedError) as refused:
+        pending.approved()
+    assert isinstance(refused.value, DomainError)
+    assert [f.check for f in refused.value.findings] == ["numbers_in_source"]
+    assert "RN-11" in str(refused.value)
+    assert pending.approval_blockers == refused.value.findings
+
+
+def test_rn11_content_with_an_error_can_still_be_edited_or_rejected() -> None:
+    pending = _with_errors().routed(review_policy())
+    clean = a_draft().for_product(pending.product).build()
+    assert pending.edited(clean, policies_for(Channel.SITE)).state == S.EDITED
+    assert pending.rejected(RejectionReason.INVENTED_FACT).state == S.REJECTED
+
+
+def test_rn11_content_with_only_warnings_can_be_approved() -> None:
+    product = a_product().priced_at(999.0).build()
+    draft = a_draft().for_product(product).build()
+    warning = ValidationFinding(
+        rule="RN-02", check="cited_attributes", severity="warning", message="not used"
+    )
+    report = ValidationReport(sku=product.sku, channel=Channel.SITE, findings=[warning])
+    pending = ContentItem.generated(product, draft).validated(report).routed(review_policy())
+    assert pending.state == S.PENDING_REVIEW and pending.approval_blockers == ()
+    assert pending.approved().state == S.APPROVED
 
 
 def test_edited_from_the_queue_keeps_both_texts() -> None:

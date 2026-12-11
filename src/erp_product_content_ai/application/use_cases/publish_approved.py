@@ -14,11 +14,15 @@ with a warning in the report.
         .execute()
     )
 
-Which items: the ``ContentRepository`` port has no listing of publishable
-items (only ``get(sku, channel)`` and ``pending()``), so the SKUs come from the
-``ProductSource`` (every product, archived included) or from ``only_sku()``,
-and each one is looked up in the repository. A listing method on the port
-would avoid reading the catalog; changing the port needs an ADR.
+Which items: the queue's ``ContentRepository.publishable(channel)`` for each
+channel, in arrival order; with ``only_sku()``, ``get(sku, channel)`` instead.
+The ERP is not read to list them.
+
+Revalidation (RN-11): before the publisher is called, the publishable text
+goes through the deterministic policies of its channel again
+(``PolicySet.standard_for``). Content approved before RN-11, or under older
+rules, may carry an ``error``; such an item is not sent to the ERP: it is a
+failure in the report, with the findings as the reason, and stays as it is.
 
 A failure on one item (refused by the publisher, or an exception) is recorded
 in the report and the others go on. Only a successful real write moves the
@@ -30,9 +34,14 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Self
 
-from erp_product_content_ai.application.ports import ContentRepository, ProductSource, Publisher
-from erp_product_content_ai.application.queries import ProductQuery
-from erp_product_content_ai.domain.content import ContentItem
+from erp_product_content_ai.application.ports import ContentRepository, Publisher
+from erp_product_content_ai.domain.content import (
+    BlockedTerms,
+    ChannelRules,
+    ContentItem,
+    ValidationFinding,
+)
+from erp_product_content_ai.domain.content.policies import PolicySet
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel, Sku
 
@@ -74,7 +83,8 @@ class PublishApproved:
 
     repository: ContentRepository
     publisher: Publisher
-    products: ProductSource
+    channel_rules: ChannelRules
+    blocked_terms: BlockedTerms
 
     def run(self) -> PublishApprovedRun:
         return PublishApprovedRun(use_case=self)
@@ -86,7 +96,7 @@ class PublishApprovedRun:
 
     use_case: PublishApproved
     dry_run: bool = True  # RN-07
-    skus: tuple[Sku, ...] = ()  # empty: every product of the source
+    skus: tuple[Sku, ...] = ()  # empty: every publishable item of the queue
 
     def only_sku(self, sku: Sku) -> Self:
         if not sku or not sku.strip():
@@ -100,30 +110,51 @@ class PublishApprovedRun:
     def execute(self) -> PublishReport:
         results: list[PublishResult] = []
         warnings: list[str] = []
-        for sku in self._candidate_skus():
-            for channel in Channel:
-                item = self.use_case.repository.get(sku, channel)
-                if item is None or item.publishable is None:
-                    if self.skus and channel == Channel.SITE:
-                        state = "no content" if item is None else f"state {item.state.value}"
-                        warnings.append(f"{sku}/site: nothing to publish ({state})")
-                    continue
-                if channel not in ERP_CHANNELS:
-                    warnings.append(
-                        f"{sku}/{channel.value}: approved, but the ERP has no field for this "
-                        "channel (ADR 0004); left as it is"
-                    )
-                    continue
-                results.append(self._publish(item))
+        for item in self._candidates(warnings):
+            if item.channel not in ERP_CHANNELS:
+                warnings.append(
+                    f"{item.sku}/{item.channel.value}: approved, but the ERP has no field for "
+                    "this channel (ADR 0004); left as it is"
+                )
+                continue
+            results.append(self._publish(item))
         return PublishReport(dry_run=self.dry_run, results=tuple(results), warnings=tuple(warnings))
 
-    def _candidate_skus(self) -> list[Sku]:
-        if self.skus:
-            return list(self.skus)
-        fetched = self.use_case.products.fetch(ProductQuery.all())
-        return list(dict.fromkeys(Sku(p.sku.strip()) for p in fetched))
+    def _candidates(self, warnings: list[str]) -> list[ContentItem]:
+        """The publishable items: the queue's listing, or ``get`` for ``only_sku()``."""
+        repository = self.use_case.repository
+        if not self.skus:
+            return [item for channel in Channel for item in repository.publishable(channel)]
+        found: list[ContentItem] = []
+        for sku in self.skus:
+            for channel in Channel:
+                item = repository.get(sku, channel)
+                if item is not None and item.publishable is not None:
+                    found.append(item)
+                elif channel == Channel.SITE:
+                    state = "no content" if item is None else f"state {item.state.value}"
+                    warnings.append(f"{sku}/site: nothing to publish ({state})")
+        return found
+
+    def _errors(self, item: ContentItem) -> list[ValidationFinding]:
+        """RN-11: the ``error`` findings of the publishable text under the current rules."""
+        text = item.publishable
+        assert text is not None
+        policies = PolicySet.standard_for(
+            item.channel, self.use_case.channel_rules, self.use_case.blocked_terms
+        )
+        return policies.check(item.product, text).errors
 
     def _publish(self, item: ContentItem) -> PublishResult:
+        errors = self._errors(item)
+        if errors:
+            listed = "; ".join(_described(f) for f in errors)
+            return self._failure(
+                item,
+                f"RN-11: the text has {len(errors)} validation error(s) and was not sent to "
+                f"the ERP; generate the content again so it goes back through validation and "
+                f"the review queue ({listed})",
+            )
         try:
             result = self.use_case.publisher.publish(item, dry_run=self.dry_run)
         except Exception as exc:  # one item's failure does not stop the others
@@ -144,3 +175,8 @@ class PublishApprovedRun:
         return PublishResult(
             sku=item.sku, channel=item.channel, dry_run=self.dry_run, success=False, error=error
         )
+
+
+def _described(finding: ValidationFinding) -> str:
+    excerpt = f' "{finding.evidence}"' if finding.evidence else ""
+    return f"{finding.rule} {finding.check}{excerpt}: {finding.message}"

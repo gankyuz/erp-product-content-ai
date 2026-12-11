@@ -12,6 +12,9 @@ original values of the four ADR 0004 fields are restored at the end, even when
 the test fails, so the catalog the other tests read stays as the seed left it.
 The restore goes through the publisher's own guard (only ADR 0004 fields).
 
+Since T20 the seed puts the development Odoo in pt_BR, and the audit log must
+record that the text was written in ``pt_BR``.
+
 Run with `uv run pytest -m odoo` after `erp-content seed`.
 """
 
@@ -29,6 +32,7 @@ from erp_product_content_ai.application import ProductQuery
 from erp_product_content_ai.bootstrap import AppBuilder, MissingSettingError
 from erp_product_content_ai.domain.content import ContentItem, ContentState
 from erp_product_content_ai.infrastructure.odoo import (
+    DEV_LANGUAGE,
     OdooConnection,
     OdooProductSource,
     OdooPublisher,
@@ -161,6 +165,8 @@ def _publish_and_check(
         assert read_back[sku].existing_description != before["description_ecommerce"]
     lines = [json.loads(line) for line in audit.read_text(encoding="utf-8").splitlines()]
     assert [line["sku"] for line in lines] == list(items)
+    # T20: the site, and so the published text, is in Brazilian Portuguese (ADR 0004)
+    assert {line["lang"] for line in lines} == {DEV_LANGUAGE}, "run `erp-content seed` first"
     return source
 
 
