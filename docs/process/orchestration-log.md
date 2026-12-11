@@ -174,3 +174,12 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 ### 2026-12-11 — Revisão humana da fila (T08 e T17)
 - A pessoa responsável recriou o Odoo local, encheu a fila de demonstração e revisou os itens no navegador (Windows, Git Bash). T08 e T17 concluídas.
 - Problemas encontrados no caminho e corrigidos: o Odoo subia antes de o PostgreSQL aceitar conexões depois de `down -v` (healthcheck no `docker-compose.yml`); comandos passados em formato de PowerShell para quem usa Git Bash.
+
+### 2026-12-11 — T20 (ajustes da revisão da publicação)
+- Origem: revisão humana da T09. A pessoa responsável aprovou a RN-11 ("avisos continuam podendo ser aprovados").
+- Agente / modo: subagente em worktree, 6 commits; no meio da execução recebeu a troca da identidade dos commits (`Claude <noreply@anthropic.com>`, para o GitHub não marcar como não verificado), pedida por um hook do ambiente.
+- Revisão do orquestrador: diff do domínio e do caso de uso lido; gates e Odoo e2e refeitos depois do merge (876 testes; 12 do Odoo com a auditoria em `pt_BR`); screenshots conferidos (produto no site em português e em R$ 27,90; item com 3 erros e Aprovar desabilitado). Backup do banco antes da mudança: `catalogo-before-t20.dump` no scratchpad da sessão.
+- Decisão do agente: tirar o `en_US` dos idiomas do site (com ele, o login do backend deixava o site em inglês); o `en_US` continua ativo no Odoo.
+- Tropeço: o hook de commit recusa `merge:` como tipo; merges ficam com a mensagem padrão do git.
+- Em paralelo, o orquestrador escreveu à mão os 9 casos da T19 (`tests/fixtures/fidelity/selling_text_cases.yaml`) antes da implementação.
+- Para a pessoa responsável: rodar o seed no Odoo local e conferir a loja em português e em reais; um dry-run mostra quais aprovados antigos a RN-11 agora recusa.

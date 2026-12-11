@@ -126,6 +126,7 @@ classDiagram
             +validated(report) ContentItem
             +repaired(draft) ContentItem
             +routed(review_policy) ContentItem
+            +approval_blockers() tuple~ValidationFinding~
             +approved() ContentItem
             +edited(draft, policies) ContentItem
             +rejected(reason) ContentItem
@@ -228,6 +229,7 @@ Estados do `ContentItem` (cada transição devolve um novo item; fora desta tabe
 - **RN-01:** `ready_for_generation()` é falso com algum `DataIssue` `BLOCKING`; `ContentItem.generated()` recusa esse produto.
 - **RN-09:** `repaired()` só de `VALIDATED` com erros e no máximo uma vez; volta para `GENERATED` e exige nova validação.
 - **`PolicySet.standard_for(canal)`** (T06) junta todas as políticas determinísticas do canal: tamanhos, formato do título (só no marketplace), termos bloqueados (sem acento, com severidade e prova), números e materiais (RN-02), atributos citados e `infantil_nbcal`. A meta description repetida entre produtos é verificada à parte, por `check_duplicate_meta_descriptions`, chamada pelo orquestrador.
+- **RN-11 (T20):** `approved()` recusa conteúdo com achado `error` (`ApprovalBlockedError`, com os achados em `approval_blockers`); avisos não bloqueiam. A publicação revalida o texto com o `PolicySet` do canal antes de chamar o `Publisher` e lista os itens pela porta `ContentRepository.publishable(channel)`, sem ler o `ProductSource`.
 - **Decisão 3 do ADR 0009:** `edited()` revalida o texto com o `PolicySet` (tamanhos, termos bloqueados, números). Com erro, `InvalidEditError` traz os achados e o item não muda. O juiz de IA não roda na edição.
 - **RN-07:** `published()` só de `AUTO_APPROVED`, `APPROVED` ou `EDITED`, e só com escrita real (dry run não publica). `publishable()` devolve o texto que pode ir para o ERP: o rascunho, ou o texto editado.
 - **RN-08:** `rejected()` exige `RejectionReason`; `edited()` mantém o rascunho gerado em `draft` e o texto do revisor em `edited_draft` (exemplo de estilo).
@@ -303,7 +305,9 @@ classDiagram
             +reject(sku, channel, reason)
         }
         class PublishApproved {
-            <<T09>>
+            <<T09, T20>>
+            +ChannelRules channel_rules
+            +BlockedTerms blocked_terms
             +execute(dry_run=True) list~PublishResult~
         }
         class EvaluateContent {

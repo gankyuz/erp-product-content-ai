@@ -154,7 +154,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Casos escritos à mão pelo orquestrador antes da implementação:** evocação que passa ("para as manhãs que pedem calma"); propriedade sensorial sem atributo acusada ("aroma intenso" sem notas cadastradas); nota sensorial cadastrada aceita ("notas de caramelo"); benefício derivado válido aceito ("moído para coado: vai direto para o filtro"); benefício que acrescenta propriedade acusado; superlativo bloqueado ("o café mais saboroso"); fato vindo da base aprovada aceito; entrada `proposto` ignorada.
 - **Aceite:** todos os casos à mão passam; texto real gerado para 3 produtos (incluindo ALI-0001) comparado antes × depois e incluído no relatório da tarefa; nenhuma seção montada por código chama a IA.
 
-### T20 — Ajustes da revisão da publicação · `em andamento`
+### T20 — Ajustes da revisão da publicação · `pronto` (aguarda conferência da pessoa responsável no Odoo local)
 - **Origem:** revisão humana da T09 (2026-12-11); regra RN-11 aprovada pela pessoa responsável.
 - **Ajustes:**
   1. `ContentItem.approved()` recusa item com achado `error` (`DomainError`); a fila mostra em português por que não dá para aprovar e oferece editar ou rejeitar; avisos continuam aprováveis;
@@ -162,6 +162,9 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   3. o caso de uso de publicação lista os itens por `ContentRepository.publishable(channel)`, sem percorrer o Odoo;
   4. Odoo de desenvolvimento em português e em reais: idioma `pt_BR` instalado e padrão do site, moeda BRL na empresa e na lista de preços; a publicação grava em `pt_BR`; de forma idempotente, para quem já tem o Odoo com dados não precisar apagar tudo.
 - **Aceite:** testes de cada ajuste (`test_rn11_*`); e2e contra o Odoo com a auditoria registrando `pt_BR`; página do produto no site em português e com preço em R$ (screenshot).
+- **Entregue:** `ApprovalBlockedError` e `ContentItem.approval_blockers` (RN-11); botão Aprovar desabilitado e tecla A com a explicação em português, e a rota também recusa; `PublishApproved` lista pela fila (`publishable(channel)`, ou `get` com `--sku`), sem `ProductSource`, e revalida com `PolicySet.standard_for` antes de publicar (item com erro vira falha com motivo); o `erp-content seed` deixa o Odoo local em `pt_BR` (único idioma do site e padrão; admin em `pt_BR`) e em BRL (empresa e lista de preços), de forma idempotente. 876 testes; 12 do Odoo (auditoria com `"lang": "pt_BR"`).
+- **Limites:** o Odoo não deixa trocar a moeda de empresa com lançamentos contábeis (o seed só avisa); o país da empresa continua EUA. Texto já gravado em `en_US` (ALI-0017) continua aparecendo no site em `pt_BR` (o Odoo cai para o `en_US` quando falta a tradução); a próxima publicação grava em `pt_BR`.
+- **Pendente:** o `OdooProductSource` lê sem `lang` (em `en_US`); depois de republicar, a descrição existente lida fica a antiga. Item aprovado que a revalidação recusa não volta para a fila; hoje a saída é gerar de novo.
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
@@ -171,7 +174,6 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Aceite:** aprovar, editar e rejeitar com motivo obrigatório; atalhos de teclado; carrega só o próximo item; mede `review_seconds`; lê e grava `ContentItem` pelo `SqliteContentRepository` (porta `ContentRepository`); usa as transições `approved()`, `edited()` (com revalidação) e `rejected()`; grava em SQLite; testes com o `TestClient` do FastAPI.
 - **Entregue:** `SqliteContentRepository` (item inteiro em JSON, versão de esquema no `PRAGMA user_version`, `data/review.db` no `.gitignore`), caso de uso `ReviewContent` (aprovar, editar com revalidação, rejeitar com motivo), metadados `ReviewStamp` (revisor, data, `review_seconds`) no `ContentItem`, método `publishable(channel)` na porta `ContentRepository`, interface FastAPI + HTMX 2.0.11 (arquivo no repositório) com atalhos A/E/R/J/K, e fila de demonstração offline.
 - **Como testar:** `uv run erp-content review demo-queue` e `uv run erp-content review serve --port 8000 --reviewer <nome>`; abrir http://127.0.0.1:8000/.
-- **Pendente:** o caso de uso da T09 ainda busca SKUs pelo `ProductSource`; trocar para `ContentRepository.publishable(channel)`.
 
 ### T09 — Publicação · `pronto` (revisado em 2026-12-11; ajustes na T20)
 - **Arquivos:** `infrastructure/odoo/publisher.py` (`OdooPublisher`), `application/use_cases/publish_approved.py`, `domain/publishing/fields.py`, `tests/integration/odoo/test_publisher.py`, `tests/unit/application/test_publish_approved.py`
@@ -180,8 +182,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Revisão humana:** obrigatória antes do primeiro `--no-dry-run`.
 - **Entregue:** `OdooPublisher` (só os 4 campos do ADR 0004; recusa `description_sale` e qualquer outro campo; HTML escapado; lê antes e devolve o diff; dry-run por padrão; auditoria em `data/runs/audit.jsonl`), caso de uso `PublishApproved` e comando `erp-content publish` (`--no-dry-run`, `--sku`). E2E real em 2 produtos (um de moda), com leitura de volta e restauração dos valores originais.
 - **Decisões:** um texto por modelo de produto (moda): publica pela variante de menor SKU e recusa texto que cite cor ou tamanho da variante, porque a página é compartilhada; marketplace e e-mail não têm campo no ERP e são ignorados com aviso.
-- **Para decidir (humano):** o publisher grava no idioma padrão do site; no banco de desenvolvimento é `en_US` (o `pt_BR` não está instalado), o que diverge do ADR 0004. Proposta: instalar o `pt_BR` no Odoo de desenvolvimento e torná-lo o idioma do site.
-- **Pendente:** o comando real depende do `SqliteContentRepository` (T08); o método `publishable(channel)` na porta `ContentRepository` vem com a T08, e o caso de uso será ajustado para usá-lo.
+- **Idioma (resolvido na T20):** o publisher grava no idioma padrão do site, que agora é `pt_BR`.
 - **Revisão humana (2026-12-11):** dry-run de 8 itens conferido (só os 4 campos, nenhum `description_sale`, diff correto, marketplace e e-mail ignorados com aviso) e primeira publicação real (ALI-0017) com auditoria correta. Achados levados para a T20: itens com erro puderam ser aprovados e chegaram à publicação; texto gravado em `en_US`; site em dólar; listagem pela porta da fila.
 
 ### T10 — Dataset de referência e avaliação · `aberto` (escopo: café, mel e chocolate — ADR 0012)

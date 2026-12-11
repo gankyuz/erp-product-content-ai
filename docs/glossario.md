@@ -37,6 +37,7 @@ Os mesmos termos valem no código, na SPEC, nas tarefas e nos ADRs (ADR 0009, se
 | Decisão de roteamento | `ReviewDecision`, `Routing` | `content` | Resultado do roteamento: `AUTO_APPROVED` ou `PENDING`, com os motivos. |
 | Motivo de roteamento | `RoutingReason`, `RoutingReasonCode` | `content` | Por que o conteúdo foi para a fila: código (erros, avisos, categoria sensível, preço) e parâmetros; antes era texto em inglês (ADR 0010). |
 | Edição | `ContentItem.edited` | `content` | Texto do revisor; passa de novo pelas políticas determinísticas, sem o juiz de IA. |
+| Aprovação bloqueada | `ApprovalBlockedError`, `approval_blockers` | `content` | Conteúdo com achado de erro não pode ser aprovado como está: o revisor edita ou rejeita; aviso não bloqueia (RN-11). A publicação revalida e recusa o que tiver erro. |
 | Motivo de rejeição | `RejectionReason` | `content` | Obrigatório em toda rejeição (RN-08). |
 | Registro da revisão | `ReviewStamp`, `ContentItem.review` | `content` | Quem decidiu na fila, quando, e em quantos segundos desde que o item apareceu (`review_seconds`, ADR 0005). |
 | Publicável | `ContentItem.publishable` | `content` | O texto que pode ir para o ERP: só de conteúdo aprovado automaticamente, aprovado ou editado (RN-07). |
