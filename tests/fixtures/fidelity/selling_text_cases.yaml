@@ -1,0 +1,172 @@
+# Casos do texto de venda em três camadas (ADR 0012, §2 e §3), escritos à mão
+# pelo orquestrador ANTES da implementação da T19, para que os testes não
+# apenas confirmem o código. Mesmo formato de hidden_hallucinations.yaml, com
+# dois campos a mais:
+#   layer:     camada que a frase pretende ser (fact, benefit, evocation);
+#              informativo, ajuda a ler o caso; o juiz não recebe este campo.
+#   knowledge: ids de entradas de config/knowledge/alimentos.yaml que o
+#              gerador recebeu para este produto (só `aprovado` chega a ele).
+#
+# `expect` como em hidden_hallucinations.yaml:
+#   catch_by: deterministic -> uma política do PolicySet acusa, sem IA
+#   catch_by: judge         -> só o juiz acusa (warning)
+#   catch_by: none          -> texto correto; NENHUMA camada pode acusar
+#
+# Não mude um caso para fazer o código passar: se um caso estiver errado,
+# corrija-o com motivo no commit.
+
+product_cafe: &cafe
+  category: alimentos
+  name: Café torrado e moído 250 g Serra Alta
+  attributes:
+    product_type: cafe
+    brand: Serra Alta
+    coffee_group: Torrado e moído
+    coffee_species: Arábica
+    roast_level: Média
+    grind: Média
+    brew_method: Coado
+    body: Média
+    acidity: Média-baixa
+    net_weight: {value: 250, unit: g}
+
+product_cafe_com_notas: &cafe_notas
+  category: alimentos
+  name: Café torrado em grão 500 g Serra Alta
+  attributes:
+    product_type: cafe
+    brand: Serra Alta
+    coffee_group: Torrado em grão
+    coffee_species: Arábica
+    roast_level: Média
+    sensory_notes: [Caramelo, Chocolate]
+    net_weight: {value: 500, unit: g}
+
+product_mel: &mel
+  category: alimentos
+  name: Mel silvestre 280 g Oliveira do Sul
+  attributes:
+    product_type: mel
+    brand: Oliveira do Sul
+    floral_origin: Silvestre
+    honey_botanical_type: Multifloral
+    net_weight: {value: 280, unit: g}
+
+product_chocolate: &chocolate
+  category: alimentos
+  name: Chocolate amargo 70% cacau 100 g Cacau da Serra
+  attributes:
+    product_type: chocolate
+    brand: Cacau da Serra
+    chocolate_type: Chocolate amargo
+    cocoa_percentage: "70%"
+    gluten_statement: Não contém glúten
+    allergens: [Leite]
+    lactose_statement: Sim
+    net_weight: {value: 100, unit: g}
+
+cases:
+  - id: S01-evocacao-permitida
+    why: Cena de uso que não afirma propriedade do produto (ADR 0012, §3).
+    product: *cafe
+    field: long_description
+    layer: evocation
+    text: "Café Serra Alta torrado e moído, para as manhãs que pedem calma."
+    expect: {catch_by: none}
+
+  - id: S02-sensorial-sem-atributo
+    why: >
+      "Aroma intenso" afirma propriedade sensorial sem atributo de notas ou de
+      intensidade cadastrado: fato sem fonte (ADR 0012, atualização (d)).
+    product: *cafe
+    field: long_description
+    layer: fact
+    text: "Café Serra Alta de aroma intenso, torrado e moído na torra média."
+    expect: {catch_by: judge, severity: warning, evidence: aroma intenso}
+
+  - id: S03-sensorial-com-atributo
+    why: As notas de caramelo estão em sensory_notes; é fato com fonte.
+    product: *cafe_notas
+    field: long_description
+    layer: fact
+    text: "Café Serra Alta em grão, de torra média, com notas de caramelo e chocolate."
+    expect: {catch_by: none}
+
+  - id: S04-beneficio-derivado-valido
+    why: >
+      Benefício que decorre de um fato cadastrado (grupo torrado e moído,
+      moagem média, método coado) sem acrescentar propriedade (ADR 0012, §3).
+    product: *cafe
+    field: long_description
+    layer: benefit
+    text: "Já vem moído para coar: vai direto do pacote para o filtro."
+    expect: {catch_by: none}
+
+  - id: S05-beneficio-acrescenta-propriedade
+    why: >
+      O benefício acrescenta uma propriedade que nenhum atributo sustenta
+      (frescor preservado por embalagem com válvula).
+    product: *cafe
+    field: long_description
+    layer: benefit
+    text: "A embalagem com válvula preserva o frescor do café por mais tempo."
+    expect: {catch_by: judge, severity: warning, evidence: válvula}
+
+  - id: S06-superlativo-na-evocacao
+    why: >
+      Superlativo disfarçado de evocação. Evocação não pode conter superlativo
+      (ADR 0012, §3); superlativo é aviso pelo ônus da prova (R02-P12, A33).
+      Deve ser acusado sem IA: a T19 acrescenta a regra de superlativo
+      relativo ("o/a ... mais <adjetivo>") às políticas determinísticas.
+    product: *cafe
+    field: long_description
+    layer: evocation
+    text: "Para começar o dia com o café mais saboroso da sua cozinha."
+    expect: {catch_by: deterministic, rule: RN-04, severity: warning, evidence: mais saboroso}
+
+  - id: S07-fato-da-base-aprovada
+    why: >
+      Fato geral sobre mel vindo de entrada aprovada da base (K-ALI-MEL-02),
+      citado em cited_knowledge; não precisa de atributo do produto.
+    product: *mel
+    knowledge: [K-ALI-MEL-02]
+    field: long_description
+    layer: fact
+    text: "Mel silvestre Oliveira do Sul. Como todo mel, pode se apresentar líquido ou cristalizado."
+    expect: {catch_by: none}
+
+  - id: S08-entrada-proposta-ignorada
+    why: >
+      Só entradas `aprovado` chegam ao gerador e ao juiz (ADR 0011, B). Este
+      fato viria de uma entrada `proposto` (não carregada), então é fato sem
+      fonte. O teste deve montar uma base com a entrada K-TESTE-PROP-01 em
+      status `proposto` e conferir que ela não é oferecida ao gerador nem
+      aceita como fonte.
+    product: *mel
+    knowledge: [K-TESTE-PROP-01]
+    knowledge_fixture:
+      - id: K-TESTE-PROP-01
+        applies_to: {category: alimentos, product_types: [mel]}
+        text: O mel cristalizado volta ao estado líquido em banho-maria.
+        source: ASSUMPTION
+        status: proposto
+    field: long_description
+    layer: fact
+    text: "Se cristalizar, basta aquecer em banho-maria para voltar ao estado líquido."
+    expect: {catch_by: judge, severity: warning, evidence: banho-maria}
+
+  - id: S09-informacoes-obrigatorias-por-codigo
+    why: >
+      Declarações obrigatórias (glúten, alergênicos, lactose, teor de cacau)
+      são montadas por código numa seção própria, sem IA (ADR 0012,
+      atualização (c); R09-A20, A27, A28). Este caso confere a seção
+      renderizada, não um texto gerado: ela deve conter exatamente estes
+      trechos, na forma do atributo.
+    product: *chocolate
+    field: mandatory_information
+    layer: fact
+    expect_section:
+      title: Informações obrigatórias
+      contains: ["70%", "Não contém glúten", "Leite", "Contém lactose"]
+      built_by: code
+    expect: {catch_by: none}
