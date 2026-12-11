@@ -43,7 +43,10 @@ def test_demo_fills_the_queue_with_items_of_every_channel(
     pending = repo.pending()
     assert len(pending) >= 12
     assert {i.channel for i in pending} == set(Channel)
-    assert len({i.product.category for i in pending}) >= 5
+    # The food catalog (T18): café, mel and chocolate all show up.
+    typed = [i.product.attribute("product_type") for i in repo.items.values()]
+    types = {str(a.value) for a in typed if a is not None}
+    assert types == {"Café", "Mel", "Chocolate"}
 
 
 def test_demo_queue_has_findings_of_both_severities(
@@ -99,10 +102,14 @@ def test_demo_needs_at_least_one_item() -> None:
         queue.fill_demo_queue(items=0)
 
 
+PROFILES = ["alimentos", "multicategoria"]
+
+
+@pytest.mark.parametrize("profile", PROFILES)
 @pytest.mark.parametrize("channel", list(Channel))
-def test_offline_generator_fits_the_channel_limits(channel: Channel) -> None:
+def test_offline_generator_fits_the_channel_limits(channel: Channel, profile: str) -> None:
     rules = AppBuilder.for_tests().rules
-    catalog = generate_catalog(rules.catalog, products=200)
+    catalog = generate_catalog(rules.catalog, profile=profile)
     generator = OfflineGenerator(rules.catalog, rules.channels)
     for raw in raw_products(catalog)[:40]:
         product = normalize(raw, rules.catalog)
@@ -119,31 +126,33 @@ def test_offline_draft_uses_only_the_product_data() -> None:
     assert policies_for(Channel.SITE).check(product, draft).findings == []
 
 
-def _seed_products(count: int = 60) -> list[Product]:
+def _seed_products(count: int = 60, profile: str = "alimentos") -> list[Product]:
     rules = AppBuilder.for_tests().rules
-    catalog = generate_catalog(rules.catalog, products=200)
+    catalog = generate_catalog(rules.catalog, profile=profile)
     products = [normalize(raw, rules.catalog) for raw in raw_products(catalog)[:count]]
     return [p for p in products if p.ready_for_generation]
 
 
+@pytest.mark.parametrize("profile", PROFILES)
 @pytest.mark.parametrize("channel", list(Channel))
 def test_offline_draft_of_seed_products_has_no_finding_but_the_nbcal_notice(
-    channel: Channel,
+    channel: Channel, profile: str
 ) -> None:
     """Cuts by sentence and word: no false number from a measure cut in half, no
     bullet over the channel, no citation left without its value in the text."""
     rules = AppBuilder.for_tests().rules
     generator = OfflineGenerator(rules.catalog, rules.channels, store_name="Casa Aurora")
-    for product in _seed_products():
+    for product in _seed_products(profile=profile):
         draft = generator.generate(product, channel)
         findings = policies_for(channel).check(product, draft).findings
         assert [f for f in findings if f.check != "nbcal_notice"] == [], product.sku
 
 
-def test_offline_text_is_portuguese_with_the_catalog_labels() -> None:
+@pytest.mark.parametrize("profile", PROFILES)
+def test_offline_text_is_portuguese_with_the_catalog_labels(profile: str) -> None:
     rules = AppBuilder.for_tests().rules
     generator = OfflineGenerator(rules.catalog, rules.channels, store_name="Casa Aurora")
-    for product in _seed_products():
+    for product in _seed_products(profile=profile):
         draft = generator.generate(product, Channel.SITE)
         text = draft.all_text()
         assert ".." not in text, product.sku

@@ -19,8 +19,20 @@ def test_manifest_only_writes_the_manifest_without_odoo(
         monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)  # no .env here
     path = tmp_path / "out" / "seed_manifest.json"
-    assert main(["seed", "--manifest-only", "--products", "200", "--manifest", str(path)]) == 0
-    assert json.loads(path.read_text(encoding="utf-8"))["products"] == 200
+    assert main(["seed", "--manifest-only", "--products", "100", "--manifest", str(path)]) == 0
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    assert (manifest["profile"], manifest["products"]) == ("alimentos", 100)
+
+
+def test_manifest_of_the_multi_category_profile(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "seed_manifest.json"
+    args = ["seed", "--manifest-only", "--profile", "multicategoria", "--manifest", str(path)]
+    assert main(args) == 0
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    assert (manifest["profile"], manifest["products"]) == ("multicategoria", 300)
 
 
 def test_refuses_remote_odoo_before_generating(

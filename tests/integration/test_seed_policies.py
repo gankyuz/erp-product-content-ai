@@ -1,6 +1,8 @@
 """Seed (T02) x normalization (T04) x policies (T06, T16): no false positive on faithful text.
 
-The whole seed catalog (300 products, every variant) is normalized, and the
+The whole seed catalog (every variant), of both profiles (``alimentos``: café,
+mel and chocolate, the default since T18; ``multicategoria``: the T02
+catalog), is normalized, and the
 ``FakeGenerator`` writes a draft for each product and channel from the product's
 own attributes only, so every draft is faithful (RN-02). The standard
 ``PolicySet`` of the channel must not flag any blocked term (RN-04, including the
@@ -48,11 +50,27 @@ EXPECTED = {
 }
 
 
-@pytest.fixture(scope="module")
-def products() -> list[Product]:
+def _normalized(profile: str) -> list[Product]:
     catalog = load_catalog_rules()
-    seed = generate_catalog(catalog, products=300)
+    seed = generate_catalog(catalog, profile=profile)
     return [normalize(raw, catalog) for p in seed.products for raw in raw_variants(p)]
+
+
+@pytest.fixture(scope="module")
+def food() -> list[Product]:
+    return _normalized("alimentos")
+
+
+@pytest.fixture(scope="module")
+def multi() -> list[Product]:
+    return _normalized("multicategoria")
+
+
+@pytest.fixture(scope="module", params=["alimentos", "multicategoria"])
+def products(
+    request: pytest.FixtureRequest, food: list[Product], multi: list[Product]
+) -> list[Product]:
+    return food if request.param == "alimentos" else multi
 
 
 def _faithful(generator: FakeGenerator, product: Product, channel: Channel) -> ContentDraft:
@@ -77,10 +95,10 @@ def _findings(
     return out
 
 
-def test_the_catalog_has_every_sensitive_category(
-    products: list[Product], channels: ChannelRules
+def test_the_multi_category_catalog_has_every_sensitive_category(
+    multi: list[Product], channels: ChannelRules
 ) -> None:
-    present = Counter(p.category for p in products)
+    present = Counter(p.category for p in multi)
     assert all(present[c] > 0 for c in channels.review.sensitive_categories), present
 
 
@@ -97,11 +115,23 @@ def test_rn04_faithful_drafts_of_the_whole_catalog_have_no_blocked_term_nor_prom
 
 
 def test_rn04_the_check_would_see_a_safety_claim(
-    products: list[Product], channels: ChannelRules, blocked: BlockedTerms
+    multi: list[Product], channels: ChannelRules, blocked: BlockedTerms
 ) -> None:
     # Guard against a vacuous test: the same run flags an injected claim.
     sensitive = set(channels.review.sensitive_categories)
-    one_per_category = list({p.category: p for p in products if p.category in sensitive}.values())
+    one_per_category = list({p.category: p for p in multi if p.category in sensitive}.values())
     found = _findings(one_per_category, channels, blocked, FakeGenerator("Para uso seguro."))
     flagged = {p.category for p, _, f in found if f.check == "blocked_terms"}
     assert flagged == sensitive
+
+
+def test_rn04_the_food_check_would_see_a_claim(
+    food: list[Product], channels: ChannelRules, blocked: BlockedTerms
+) -> None:
+    # Same guard for the niche: one product of each type, an injected safety claim.
+    one_per_type = list({str(p.attribute("product_type")): p for p in food}.values())
+    assert len(one_per_type) == 3
+    found = _findings(one_per_type, channels, blocked, FakeGenerator("Para uso seguro."))
+    assert {p.sku for p, _, f in found if f.check == "blocked_terms"} == {
+        p.sku for p in one_per_type
+    }

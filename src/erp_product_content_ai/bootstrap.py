@@ -212,7 +212,7 @@ class ReviewQueue:
         )
 
     def fill_demo_queue(
-        self, *, items: int, products: int = 300, seed: int | None = None
+        self, *, items: int, products: int | None = None, seed: int | None = None
     ) -> DemoQueueReport:
         """Development: fills the queue from the seed catalog with the offline generator
         (no model call). Raises ModuleNotFoundError (name ``faker``) without the

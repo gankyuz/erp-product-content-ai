@@ -12,6 +12,19 @@
 # Fonte dos obrigatórios: docs/research/R05-atributos-por-categoria.md.
 # Nomes em português, unidades canônicas e lista de atributos: ASSUMPTION
 # (escolha do projeto, sem fonte externa).
+#
+# T18 (ADR 0011 e 0012): atributos de alimentos da R08 (tabela 1) e da R09
+# (tabela "Impacto no projeto", (a)), com a fonte em comentário.
+# - `values`: vocabulário controlado de um atributo de texto (orienta o seed e
+#   quem cadastra no ERP; a prova por valor de config/blocked_terms.yaml compara
+#   com ele ignorando acentos, maiúsculas e pontuação).
+# - `multiple: true`: vários valores no mesmo campo do ERP, separados por vírgula.
+# - Tipos `list`, `bool`, `percent` e `range` da R09 são ASSUMPTION da R09 e não
+#   existem no código: viram `text` (com `values` quando há lista). Ex.: teor de
+#   cacau "70%", altitude "1.100 a 1.300 m", sim/não "Sim"/"Não".
+# - `product_types` de uma categoria: valores aceitos no atributo `product_type`
+#   ("Tipo de produto"), cada um com os recomendados do tipo, somados aos da
+#   categoria (ADR 0011, A.1 e A.2). Nenhum é obrigatório.
 
 default_required: [brand]   # R05-A19, A12
 
@@ -39,6 +52,122 @@ attributes:
   length:               {labels: [Comprimento], kind: length, unit: cm}
   depth:                {labels: [Profundidade], kind: length, unit: cm}
 
+  # --- Tipo de produto (ADR 0011, A.1): lista controlada por categoria, abaixo --
+  product_type:         {labels: [Tipo de produto], kind: text}
+
+  # --- Alimentos: comuns (R08 tabela 1; R09 (a), "Comuns aos três") ----------
+  ingredients:          {labels: [Ingredientes, Lista de ingredientes], kind: text}   # R08-A17
+  geographical_indication: {labels: [Indicação geográfica], kind: text}  # R09-A7, A24, A26
+  allergens:            # R09-A27 (RDC 727, Anexo III; 18 itens); R08-A17
+    labels: [Alergênicos (contém), "Alérgicos: contém"]
+    kind: text
+    multiple: true
+    values: &alergenicos [Trigo, Centeio, Cevada, Aveia, Crustáceos, Ovos, Peixes, Amendoim, Soja, Leite, Amêndoa, Avelã, Castanha-de-caju, Castanha-do-pará, Macadâmia, Nozes, Pecã, Pistache, Pinoli, Castanhas, Látex natural]
+  allergens_may_contain:  # R09-A27 ("PODE CONTER", Programa de Controle de Alergênicos)
+    labels: [Alergênicos (pode conter), "Alérgicos: pode conter"]
+    kind: text
+    multiple: true
+    values: *alergenicos
+  gluten_statement:     # R09-A28 (Lei 10.674/2003 via RDC 727, art. 21, V); R08-A17
+    labels: [Glúten]
+    kind: text
+    values: [Contém glúten, Não contém glúten]
+  lactose_statement:    {labels: [Contém lactose], kind: text, values: [Sim, Não]}   # R09-A27 (RDC 727, art. 18)
+  organic_certification: {labels: [Certificação orgânica], kind: text}  # R09-A31 (certificadora credenciada no MAPA)
+  nutrition_claims:     # R09-A29: só termos do Anexo XIX da IN 75/2020 já aprovados para o produto
+    labels: [Alegações nutricionais aprovadas]
+    kind: text
+    multiple: true
+
+  # Campos sim/não de prova, preenchidos por pessoa, só para `allowed_if` de
+  # config/blocked_terms.yaml (R09 (a), "Atributos de prova"). `gluten_free` da
+  # R09 não entra: a prova de "sem glúten" é o valor de `gluten_statement`
+  # (prova por valor, ADR 0012, atualização de 2026-12-11), o que evita dois
+  # campos que podem se contradizer.
+  lactose_free_rdc715:  {labels: [Alimento para dieta com restrição de lactose (RDC 715)], kind: text, values: &simnao [Sim, Não]}  # R09-A30
+  special_purpose_food: {labels: [Alimento para fins especiais (RDC 715)], kind: text, values: *simnao}  # R09-A30 ("diet")
+  artisanal_seal:       {labels: [Selo Arte ou equivalente], kind: text, values: *simnao}  # R09-A16
+  additive_free_claim:  {labels: [Ausência de aditivos comprovada], kind: text, values: *simnao}  # R09-A25 (III, V)
+
+  # --- Café (R09 (a), "Café"; R08-A14) ---------------------------------------
+  coffee_group:         {labels: [Grupo do café], kind: text, values: [Torrado em grão, Torrado e moído]}  # R08-A14; R09-A1
+  coffee_species:       # R09-A1 (formato do rótulo do MAPA; "robusta" e "conilon" = canéfora)
+    labels: [Espécie do café, Espécie]
+    kind: text
+    values: [100% arábica, 100% canéfora, Predominantemente arábica, Predominantemente canéfora]
+  coffee_variety:       {labels: [Variedade do café, Cultivar], kind: text}   # R09-A1, A7
+  roast_level:          # R09-A2 (ponto ou classificação, a empresa escolhe), A3, A34 (Anexo IV final)
+    labels: [Ponto de torra, Torra]
+    kind: text
+    # Pontos: Clara, Média, Escura. Classificações (disco Agtron, R09-A34):
+    # escura = 25 muito escura, 35 escura, 45 moderadamente escura;
+    # média = 55 média, 65 média clara; clara = 75 moderadamente clara,
+    # 85 clara, 95 muito clara. Confiança média (reprodução da ABIC; DOU não lido).
+    values: [Clara, Média, Escura, Muito clara, Moderadamente clara, Média clara, Moderadamente escura, Muito escura]
+  roast_agtron:         # R09-A34 (o disco Agtron tem só estes oito valores)
+    labels: [Torra (disco Agtron)]
+    kind: text
+    values: ["25", "35", "45", "55", "65", "75", "85", "95"]
+  grind:                {labels: [Moagem], kind: text, values: [Fina, Média, Grossa]}   # R09-A3
+  brew_method:          # ASSUMPTION: sem fonte oficial que ligue moagem a método (R09, lacunas)
+    labels: [Método de preparo indicado]
+    kind: text
+    multiple: true
+    values: [Espresso, Coado (filtro de papel ou pano), Prensa francesa, Moka]
+  is_decaffeinated:     {labels: [Descafeinado], kind: text, values: *simnao}   # R09-A11
+  processing_method:    # R09-A7, A8 (via seca e via úmida)
+    labels: [Processo, Processo pós-colheita]
+    kind: text
+    values: [Natural (via seca), Cereja descascado, Despolpado, Desmucilado]
+  altitude:             {labels: [Altitude], kind: text}   # R09-A7 ("1.200 m/1.450 m"); faixa como texto
+  origin_region:        {labels: [Região de origem], kind: text}   # R09-A7, A26
+  harvest:              {labels: [Safra], kind: text}   # ASSUMPTION: "AAAA/AAAA" (R09, lacunas)
+  sensory_notes:        # R09-A6, A7, A39 (café), A15 (mel); correção 7 da verificação de 2026-12-11
+    labels: [Notas sensoriais]
+    kind: text
+    multiple: true
+    # Café: doces (mel, caramelo, rapadura, baunilha); chocolate ou cacau, grupo
+    # próprio como na ABIC (R09-A39); nozes (amêndoa, castanha, avelã); floral;
+    # frutado (cítrico, frutas vermelhas, uva, coco); especiarias; tostado e
+    # torrado (R09-A39). Mel: doce, floral, frutal, cera, caramelizado,
+    # refrescante, melado de cana (R09-A15). Defeitos (azedo, fermentado, verde,
+    # mofado, químico, queimado, defumado, cinzas) ficam fora: não entram no
+    # texto de venda (R09-A6, A15, A39).
+    values: [Mel, Caramelo, Rapadura, Baunilha, Chocolate, Cacau, Amêndoa, Castanha, Avelã, Floral, Frutado, Cítrico, Frutas vermelhas, Uva, Coco, Especiarias, Tostado, Torrado, Doce, Frutal, Cera, Caramelizado, Refrescante, Melado de cana]
+  body:                 {labels: [Corpo], kind: text, values: &intensidade [Baixa, Média-baixa, Média, Média-alta, Alta]}  # R09-A4, A6
+  acidity:              {labels: [Acidez], kind: text, values: *intensidade}   # R09-A4, A6
+  sweetness:            {labels: [Doçura], kind: text, values: *intensidade}   # R09-A6
+  bitterness:           {labels: [Amargor], kind: text, values: *intensidade}  # R09-A4, A6
+  # Nota de 0 a 100 da certificação BSCA (mínimo 80 para café especial,
+  # R09-A37); a SCA não usa mais nota mínima (R09-A36). Rótulo da correção 3
+  # da verificação de 2026-12-11.
+  sca_score:            {labels: [Pontuação sensorial, Pontuação SCA], kind: text}   # 0 a 100
+  # Estilos da ABIC (Tradicional, Extraforte, Superior, Gourmet, Especial) ou
+  # certificação BSCA, com o programa: "ABIC Especial", "BSCA (selo nº ...)"
+  # (R09-A5, A37, A38; correção 6).
+  coffee_quality_certification: {labels: [Categoria de qualidade certificada], kind: text}
+
+  # --- Mel (R09 (a), "Mel"; R08-A12) -----------------------------------------
+  floral_origin:        {labels: [Florada], kind: text}   # R08-A12; R09-A12
+  honey_botanical_type: {labels: [Tipo de mel por origem], kind: text, values: [Unifloral, Multifloral, Melato]}  # R09-A12
+  honey_presentation:   # R09-A12 (corrige a R08: "filtrado" e "com pedaços de favo")
+    labels: [Apresentação do mel]
+    kind: text
+    values: [Líquido, Cristalizado, Parcialmente cristalizado, Cremoso, Em favos, Com pedaços de favo, Filtrado]
+  honey_extraction:     {labels: [Forma de extração], kind: text, values: [Escorrido, Prensado, Centrifugado]}  # R09-A12
+  honey_color:          # R09-A13 (sem escala oficial), A14 (classes Pfund; confiança média)
+    labels: [Cor do mel]
+    kind: text
+    values: [Branco-d'água, Extra branco, Branco, Âmbar extra claro, Âmbar claro, Âmbar, Âmbar escuro]
+
+  # --- Chocolate (R09 (a), "Chocolate"; R08-A16) -----------------------------
+  chocolate_type:       # R09-A19 (até 05/05/2027, com denominações consagradas), A20, A22
+    labels: [Tipo de chocolate]
+    kind: text
+    values: [Chocolate ao leite, Chocolate meio amargo, Chocolate amargo, Chocolate branco, Chocolate, Bombom, Nibs de cacau]
+  cocoa_percentage:     {labels: [Teor de cacau], kind: text}   # R09-A20, A21 ("70%": sólidos totais de cacau)
+  cocoa_origin:         {labels: [Origem do cacau], kind: text}   # R09-A24, A26
+
 categories:
   cozinha:
     label: Casa e cozinha
@@ -58,10 +187,36 @@ categories:
   perfumaria:
     label: Perfumaria
     required: [brand]                 # R05-A19 (regra geral)
-  alimentos:
+  alimentos:                          # foco do MVP: café, mel e chocolate (ADR 0012, §1)
     label: Alimentos
     required: [brand]                 # R05-A19, A20 (lacuna: sem obrigatório oficial)
-    recommended: [shelf_life]         # R05-A20
+    # product_type: ADR 0011, A.1; net_weight: R08 tabela 1 (A2, A17);
+    # shelf_life: R05-A20; gluten_statement: R08-A17, R09-A28.
+    recommended: [product_type, net_weight, shelf_life, gluten_statement]
+    product_types:
+      cafe:
+        label: Café
+        # R09 (a), proposta P2. `grind` fica fora dos recomendados: o grau de
+        # moagem é informação opcional do rótulo (R08-A14) e não se aplica ao
+        # café em grão.
+        recommended: [coffee_group, coffee_species, roast_level, sensory_notes, origin_region]
+      mel:
+        label: Mel
+        recommended: [floral_origin, honey_presentation, origin_region]   # R09 P2
+      chocolate:
+        label: Chocolate
+        recommended: [chocolate_type, cocoa_percentage, allergens]        # R09 P2
+  alimentos_outros:                   # fora do foco e ainda sensível (ADR 0012, atualização de 2026-12-11)
+    label: Outros alimentos
+    required: [brand]                 # R05-A19, A20
+    recommended: [product_type, shelf_life, gluten_statement]   # R05-A20; R08-A17
+    product_types:
+      granola:
+        label: Granola
+        recommended: [net_weight, ingredients, allergens]   # R08 tabela 1 (A2, A17)
+      azeite:
+        label: Azeite
+        recommended: [net_volume]                # R08 tabela 1 (A2)
   suplementos:
     label: Suplementos alimentares
     required: [brand, gtin, anvisa_registration]   # R05-A21, A22, A23

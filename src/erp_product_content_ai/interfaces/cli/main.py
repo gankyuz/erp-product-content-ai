@@ -41,7 +41,14 @@ def main(argv: list[str] | None = None) -> int:
     seed = sub.add_parser(
         "seed", help="write the synthetic catalog to a local development Odoo (T02)"
     )
-    seed.add_argument("--products", type=int, default=300, help="200 to 500 (default 300)")
+    seed.add_argument(
+        "--profile",
+        choices=["alimentos", "multicategoria"],
+        default="alimentos",
+        help="alimentos: café, mel e chocolate (default, 90 to 150 products, default 120); "
+        "multicategoria: the T02 catalog of every category (200 to 500, default 300)",
+    )
+    seed.add_argument("--products", type=int, default=None, help="default: the profile's size")
     seed.add_argument("--seed", type=int, default=None, help="random seed (default: fixed)")
     seed.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     seed.add_argument(
@@ -168,13 +175,14 @@ def _seed(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         parser.exit(2, "erp-content seed needs Faker: run `uv sync --extra seed`\n")
 
     try:
-        catalog = seeder.generate(products=args.products, seed=args.seed)
+        catalog = seeder.generate(products=args.products, seed=args.seed, profile=args.profile)
     except ValueError as exc:
         parser.exit(2, f"erp-content seed: {exc}\n")
     seeder.write_manifest(catalog, args.manifest)
     variants = sum(len(p.template.variants) for p in catalog.products)
     print(
-        f"catalog: {len(catalog.products)} products, {variants} SKUs (seed {catalog.seed}); "
+        f"catalog {catalog.profile}: {len(catalog.products)} products, {variants} SKUs "
+        f"(seed {catalog.seed}); "
         f"manifest: {args.manifest}"
     )
     if conn is None:
