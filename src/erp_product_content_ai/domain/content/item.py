@@ -15,7 +15,7 @@ States::
 
     GENERATED --validated--> VALIDATED --repaired (once, RN-09)--> GENERATED
     VALIDATED --routed--> AUTO_APPROVED | PENDING_REVIEW          (RN-05, RN-06)
-    PENDING_REVIEW --approved--> APPROVED
+    PENDING_REVIEW --approved--> APPROVED                         (only without errors, RN-11)
     PENDING_REVIEW --edited--> EDITED                             (revalidated)
     PENDING_REVIEW --rejected--> REJECTED                         (reason, RN-08)
     (the three review transitions take an optional ``ReviewStamp``: who, when, how fast)
@@ -76,6 +76,24 @@ class InvalidEditError(DomainError):
         self.findings = tuple(findings)
         listed = "; ".join(f"{f.rule} {f.check}: {f.message}" for f in self.findings)
         super().__init__(f"the edited text has {len(self.findings)} error(s): {listed}")
+
+
+class ApprovalBlockedError(DomainError):
+    """RN-11: content with an ``error`` finding cannot be approved as it is.
+
+    The reviewer edits it (the text is revalidated) or rejects it. Warnings do
+    not block the approval.
+    """
+
+    def __init__(self, sku: str, channel: Channel, findings: Sequence[ValidationFinding]) -> None:
+        self.sku = sku
+        self.channel = channel
+        self.findings = tuple(findings)
+        listed = "; ".join(f"{f.rule} {f.check}: {f.message}" for f in self.findings)
+        super().__init__(
+            f"RN-11: {sku}/{channel.value} has {len(self.findings)} error(s) and cannot be "
+            f"approved; edit or reject it ({listed})"
+        )
 
 
 class PublicationOutcome(Protocol):
@@ -145,6 +163,11 @@ class ContentItem(BaseModel):
             return self.edited_draft
         return None
 
+    @property
+    def approval_blockers(self) -> tuple[ValidationFinding, ...]:
+        """RN-11: the ``error`` findings that keep the text from being approved as it is."""
+        return tuple(self.report.errors) if self.report is not None else ()
+
     # -- transitions --------------------------------------------------------
 
     @classmethod
@@ -186,7 +209,10 @@ class ContentItem(BaseModel):
         return self._to(state, routing_reasons=routing.reasons)
 
     def approved(self, *, stamp: ReviewStamp | None = None) -> ContentItem:
+        """RN-11: only content without ``error`` findings; warnings may be approved."""
         self._require(ContentState.PENDING_REVIEW, action="approved")
+        if self.approval_blockers:
+            raise ApprovalBlockedError(self.sku, self.channel, self.approval_blockers)
         return self._to(ContentState.APPROVED, review=stamp)
 
     def edited(

@@ -238,14 +238,14 @@ def test_htmx_is_served_from_the_repository() -> None:
 
 
 def test_approve_swaps_in_the_next_item_and_records_review_seconds(queue: Queue) -> None:
-    opened = _opened_at(queue.client.get("/items/site/A-1").text)
+    opened = _opened_at(queue.client.get("/items/site/B-2").text)
     queue.clock.fixed = START + timedelta(seconds=37)
-    response = queue.client.post("/items/site/A-1/approve", data={"opened_at": opened}, headers=HX)
+    response = queue.client.post("/items/site/B-2/approve", data={"opened_at": opened}, headers=HX)
     assert response.status_code == 200
     assert "<html" not in response.text  # only the item is swapped
-    assert response.headers["HX-Push-Url"] == "/items/site/B-2"
-    assert 'data-sku="B-2"' in response.text and "Aprovado: A-1" in response.text
-    stored = queue.stored("A-1")
+    assert response.headers["HX-Push-Url"] == "/items/site/C-3"
+    assert 'data-sku="C-3"' in response.text and "Aprovado: B-2" in response.text
+    stored = queue.stored("B-2")
     assert stored.state == S.APPROVED
     assert stored.review is not None
     assert (stored.review.reviewer, stored.review.review_seconds) == ("ana", 37.0)

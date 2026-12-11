@@ -96,8 +96,9 @@ def _product(sku: str, *, neutral: bool = False) -> Product:
 
 
 def _item(sku: str = "COZ-0001", *, neutral: bool = False, **text: str) -> ContentItem:
-    item = a_content_item().for_product(_product(sku, neutral=neutral))
-    item = item.in_state(ContentState.APPROVED).build()
+    item = a_content_item().for_product(_product(sku)).in_state(ContentState.APPROVED).build()
+    if neutral:  # the publisher's own checks, not RN-11: the stored item keeps its approval
+        item = item.model_copy(update={"product": _product(sku, neutral=True)})
     if not text:
         return item
     return item.model_copy(update={"draft": item.draft.model_copy(update=text)})
