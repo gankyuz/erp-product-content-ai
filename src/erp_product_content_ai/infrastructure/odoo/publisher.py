@@ -32,8 +32,12 @@ Decisions (docs/research/R04-odoo18-produtos-api.md):
   first ``website`` record (A30); a fixed ``lang`` can be given instead. With
   ``lang`` other than ``en_US``, Odoo only changes that language unless
   ``en_US`` is inactive (A24): a database with both languages active keeps the
-  old English text. The development database has only ``en_US`` (pt_BR is not
-  installed), so writes land in ``en_US``, the language the site shows.
+  old English text. Since T20, ``erp-content seed`` installs ``pt_BR`` and makes
+  it the site's default language, so writes land in ``pt_BR``. A text written
+  before that, in ``en_US`` only (ALI-0017 in the T09 review), is still what
+  the ``pt_BR`` site shows: a translatable field without a ``pt_BR`` value is
+  read in ``en_US``. Its next publication writes ``pt_BR`` and leaves the
+  ``en_US`` value as it was (checked against the development Odoo).
 - **Before and after.** The template's current values are read first
   (``PublishResult.before``). In a dry run ``after`` is what would be written
   and nothing is written. In a real write ``after`` is read back from Odoo,
