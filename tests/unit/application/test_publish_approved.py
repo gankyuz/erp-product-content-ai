@@ -13,8 +13,8 @@ from erp_product_content_ai.bootstrap import AppBuilder
 from erp_product_content_ai.domain.content import ContentItem, ContentState
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel
-from tests.builders import a_content_item, a_product, a_raw_product
-from tests.fakes import InMemoryContentRepository, InMemoryProductSource, RecordingPublisher
+from tests.builders import a_content_item, a_product
+from tests.fakes import InMemoryContentRepository, RecordingPublisher
 
 
 def _item(sku: str, state: ContentState, channel: Channel = Channel.SITE) -> ContentItem:
@@ -50,10 +50,12 @@ def _run(
     repo = InMemoryContentRepository()
     for item in items:
         repo.save(item)
-    skus = dict.fromkeys(i.sku for i in items)
-    source = InMemoryProductSource([a_raw_product().with_sku(s).build() for s in skus])
     pub = publisher or RecordingPublisher()
-    return PublishApproved(repository=repo, publisher=pub, products=source).run(), repo, pub
+    use_case = PublishApproved(
+        repository=repo,
+        publisher=pub,
+    )
+    return use_case.run(), repo, pub
 
 
 STATES = [
@@ -146,12 +148,40 @@ def test_the_run_is_immutable_and_fails_early() -> None:
 def test_app_publish_approved_wires_the_ports() -> None:
     repo, pub = InMemoryContentRepository(), RecordingPublisher()
     repo.save(_item("A-1", ContentState.APPROVED))
-    app = (
-        AppBuilder.for_tests()
-        .with_repository(repo)
-        .with_publisher(pub)
-        .with_product_source(InMemoryProductSource([a_raw_product().with_sku("A-1").build()]))
-        .build()
-    )
+    app = AppBuilder.for_tests().with_repository(repo).with_publisher(pub).build()
     report = app.publish_approved().execute()
     assert isinstance(report, PublishReport) and len(report.ready) == 1
+
+
+class ListingOnlyRepository(InMemoryContentRepository):
+    """Records how the use case found its items."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.listed: list[Channel] = []
+        self.looked_up: list[tuple[str, Channel]] = []
+
+    def publishable(self, channel: Channel) -> list[ContentItem]:
+        self.listed.append(channel)
+        return super().publishable(channel)
+
+    def get(self, sku: str, channel: Channel) -> ContentItem | None:
+        self.looked_up.append((sku, channel))
+        return super().get(sku, channel)
+
+
+def test_items_are_listed_by_the_queue_not_by_the_erp_catalog() -> None:
+    repo, pub = ListingOnlyRepository(), RecordingPublisher()
+    for item in (_item("B-2", ContentState.APPROVED), _item("A-1", ContentState.EDITED)):
+        repo.save(item)
+    repo.save(_item("C-3", ContentState.PENDING_REVIEW))
+    use_case = PublishApproved(
+        repository=repo,
+        publisher=pub,
+    )
+    use_case.run().execute()
+    assert repo.listed == list(Channel) and repo.looked_up == []
+    assert [i.sku for i, _ in pub.published] == ["B-2", "A-1"]  # arrival order of the queue
+    repo.listed.clear()
+    use_case.run().only_sku("A-1").execute()
+    assert repo.listed == [] and ("A-1", Channel.SITE) in repo.looked_up

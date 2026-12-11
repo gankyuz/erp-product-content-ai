@@ -9,8 +9,8 @@ from erp_product_content_ai.domain.content import ContentItem, ContentState
 from erp_product_content_ai.domain.publishing import PublishResult
 from erp_product_content_ai.domain.shared import Channel
 from erp_product_content_ai.interfaces.cli import main as cli
-from tests.builders import a_content_item, a_product, a_raw_product
-from tests.fakes import InMemoryContentRepository, InMemoryProductSource, RecordingPublisher
+from tests.builders import a_content_item, a_product
+from tests.fakes import InMemoryContentRepository, RecordingPublisher
 
 
 class DiffPublisher(RecordingPublisher):
@@ -32,14 +32,9 @@ def publisher(monkeypatch: pytest.MonkeyPatch) -> tuple[DiffPublisher, InMemoryC
     for sku in ("A-1", "B-2"):
         product = a_product().with_sku(sku).priced_at(999.0).build()
         repo.save(a_content_item().for_product(product).in_state(ContentState.APPROVED).build())
-    builder = (
-        AppBuilder.for_tests()
-        .with_repository(repo)
-        .with_publisher(pub)
-        .with_product_source(
-            InMemoryProductSource([a_raw_product().with_sku(s).build() for s in ("A-1", "B-2")])
-        )
-    )
+    # No product source: the items come from the queue (T20); the stand-in of
+    # for_tests() fails if anything reads the ERP catalog.
+    builder = AppBuilder.for_tests().with_repository(repo).with_publisher(pub)
     monkeypatch.setattr(cli.AppBuilder, "from_env", classmethod(lambda cls: builder))
     return pub, repo
 
