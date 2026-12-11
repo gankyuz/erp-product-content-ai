@@ -170,3 +170,7 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 - Pesquisa R09 (café, mel e chocolate) com as fontes oficiais liberadas na rede (Anvisa lida na íntegra); passada de verificação nos sites do setor (SCA, BSCA, ABIC) corrigiu a escala de torra e o critério de "café especial". As correções foram repassadas ao agente da T18 ainda em execução.
 - T18: subagente em worktree, 7 commits. Revisão do orquestrador: fixture intacta, gates, Odoo e2e e `knowledge check` refeitos.
 - Tropeço de ambiente: depois do merge, 9 testes do Odoo falharam no `main` porque o manifesto do seed (`data/seed_manifest.json`, local e fora do Git) era o do catálogo antigo. Não era defeito: rodar `erp-content seed` regenerou o manifesto. Fica a lição de que arquivo local gerado precisa ser regenerado quando o catálogo muda, e a instrução foi para o cartão.
+
+### 2026-12-11 — Revisão humana da fila (T08 e T17)
+- A pessoa responsável recriou o Odoo local, encheu a fila de demonstração e revisou os itens no navegador (Windows, Git Bash). T08 e T17 concluídas.
+- Problemas encontrados no caminho e corrigidos: o Odoo subia antes de o PostgreSQL aceitar conexões depois de `down -v` (healthcheck no `docker-compose.yml`); comandos passados em formato de PowerShell para quem usa Git Bash.

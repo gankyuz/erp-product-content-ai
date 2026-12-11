@@ -124,7 +124,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Geração real com o v2 (NBC-0014):** sem promoção nem segurança; o nome da loja no meta title não foi mais acusado. Ainda escreveu "material plástico resistente": o prompt sozinho não elimina qualidades sem base, e só o juiz pega.
 - **Pendência:** o teste de falso positivo leva cerca de 30 s (a suíte foi de ~7 s para ~57 s); a causa é a normalização de texto (`fold`) refeita a cada busca da política de materiais. Otimizar com cache.
 
-### T17 — Interfaces 100% em português · `revisão humana` (conferir as telas)
+### T17 — Interfaces 100% em português · `pronto` (revisado pela pessoa responsável em 2026-12-11)
 - **Origem:** pedido da pessoa responsável (2026-12-10); decisão no ADR 0010.
 - **Arquivos:** `domain/content/findings.py`, `domain/catalog/issues.py`, `domain/content/item.py` e políticas/normalização que emitem achados e motivos; `interfaces/web/` (templates e `i18n/`); prompt do juiz.
 - **Aceite:** nenhuma palavra em inglês nas telas (verificado por teste e por screenshot); catálogo de mensagens cobrindo todo código que o domínio pode emitir (teste); rótulos de atributo e categoria vindos do catálogo; números, preços e datas no formato brasileiro; erros HTTP em português; todos os testes passando.
@@ -156,7 +156,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
-### T08 — Fila de revisão (FastAPI + HTMX) · `revisão humana` (testar no navegador)
+### T08 — Fila de revisão (FastAPI + HTMX) · `pronto` (revisado pela pessoa responsável em 2026-12-11)
 - **Arquivos:** `interfaces/web/app.py`, `interfaces/web/templates/`, `interfaces/web/static/htmx.min.js`, `application/use_cases/review_content.py`, `infrastructure/persistence/sqlite_repository.py`, `tests/unit/application/test_review_content.py`, `tests/integration/web/test_web.py`, `tests/integration/persistence/`
 - **Depende de:** T01, ADR 0005
 - **Aceite:** aprovar, editar e rejeitar com motivo obrigatório; atalhos de teclado; carrega só o próximo item; mede `review_seconds`; lê e grava `ContentItem` pelo `SqliteContentRepository` (porta `ContentRepository`); usa as transições `approved()`, `edited()` (com revalidação) e `rejected()`; grava em SQLite; testes com o `TestClient` do FastAPI.
