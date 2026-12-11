@@ -66,8 +66,19 @@ review:
     # Regras específicas confirmadas (R02-S1): Anvisa para cosméticos,
     # alimentos e suplementos (R02-A7, A14, A20); NBCAL, CONAR art. 37 e CDC
     # art. 37 §2 para infantil (R02-A2, A27, A30).
+    #
+    # `alimentos` (café, mel e chocolate) SAIU da revisão obrigatória na T18
+    # (ADR 0012, §5 e atualização de 2026-12-11): o risco está em alegações
+    # específicas, que config/blocked_terms.yaml acusa com prova por valor
+    # (R09 (c), recomendação; R09-A25, A29). Um texto que só repete o cadastro
+    # vai para a aprovação automática (RN-06), salvo achado, preço ou outra regra.
+    # Ficam para as próximas tarefas as outras condições da R09 (c): declarações
+    # obrigatórias montadas por código e o juiz que acusa sensorial sem atributo (T19).
     - cosmeticos
-    - alimentos
+    # `alimentos_outros` (granola, azeite e demais) continua sensível: a R09
+    # pesquisou só café, mel e chocolate (R09 (c), "Alimentos fora do foco";
+    # ADR 0012, atualização de 2026-12-11).
+    - alimentos_outros
     - suplementos
     - infantil
     # Fórmulas e leites infantis, papinhas, mamadeiras, bicos e chupetas:

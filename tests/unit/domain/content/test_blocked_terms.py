@@ -154,6 +154,7 @@ def _with(key: str, value: str) -> Product:
 
 
 def _flagged(cfg: BlockedTerms, product: Product, text: str) -> list[str]:
+    """Evidence of the findings, in the order of the rules."""
     draft = a_draft().for_product(product).with_extra_text(text).build()
     return [f.evidence or "" for f in check_blocked_terms(cfg)(product, draft)]
 
@@ -227,3 +228,81 @@ def test_blocked_terms_in_text_ignores_proofs_and_respects_categories() -> None:
         terms=[BlockedTerm(term="cura", reason="r", source="R02-A8", categories=["cosmeticos"])]
     )
     assert blocked_terms_in(scoped, "Ele cura.", "alimentos") == []
+
+
+# --- the food claims of config/blocked_terms.yaml (R09, T18) ---------------------------
+
+
+def _food(**attributes: str) -> Product:
+    product = a_product().in_category("alimentos").build()
+    extra = [Attribute(key=k, value=v) for k, v in attributes.items()]
+    return product.model_copy(update={"attributes": [*product.attributes, *extra]})
+
+
+def test_rn04_sem_gluten_is_flagged_on_a_food_that_contains_gluten(blocked: BlockedTerms) -> None:
+    granola = _food(gluten_statement="Contém glúten")
+    assert _flagged(blocked, granola, "Granola crocante sem glúten.") == ["sem glúten"]
+
+
+def test_rn04_sem_gluten_is_allowed_on_a_food_without_gluten(blocked: BlockedTerms) -> None:
+    honey = _food(gluten_statement="Não contém glúten")
+    assert _flagged(blocked, honey, "Mel sem glúten. Não contém glúten.") == []
+
+
+def test_rn04_species_claim_must_match_the_registered_species(blocked: BlockedTerms) -> None:
+    text = "Café 100% arábica."
+    assert _flagged(blocked, _food(coffee_species="100% arábica"), text) == []
+    assert _flagged(blocked, _food(coffee_species="Predominantemente arábica"), text) == [
+        "100% arábica"
+    ]
+    assert _flagged(blocked, _food(coffee_species="100% canéfora"), "Café 100% conilon.") == []
+
+
+def test_rn04_special_coffee_needs_a_certification_or_a_bsca_score(blocked: BlockedTerms) -> None:
+    # R09, corrections after the check of 2026-12-11, item 2 (A37, A38).
+    text = "Um café especial."
+    assert _flagged(blocked, _food(), text) == ["café especial"]
+    assert _flagged(blocked, _food(coffee_quality_certification="ABIC Gourmet"), text) == [
+        "café especial"
+    ]
+    assert _flagged(blocked, _food(coffee_quality_certification="ABIC Especial"), text) == []
+    assert _flagged(blocked, _food(sca_score="84"), text) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Mel puro de laranjeira.",
+        "Rico em antioxidantes.",
+        "Dá energia para o dia.",
+        "Ideal para celíacos.",
+        "Chocolate sem lactose.",
+        "Ótimo para o bebê.",
+    ],
+)
+def test_rn04_food_claims_without_proof_are_errors(blocked: BlockedTerms, text: str) -> None:
+    product = _food()
+    draft = a_draft().for_product(product).with_extra_text(text).build()
+    severities = {f.severity for f in check_blocked_terms(blocked)(product, draft)}
+    assert FindingSeverity.ERROR in severities, text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Notas de chocolate e caramelo, corpo alto e acidez média.",
+        "Chocolate amargo 70% cacau.",
+        "Chocolate meio amargo para a sobremesa.",
+        "Processo natural, cereja descascado.",
+        "Para uma ocasião especial, com receita tradicional.",
+        "A cristalização do mel é um processo natural.",
+        "Para as manhãs que pedem calma.",
+    ],
+)
+def test_rn04_faithful_food_text_is_not_flagged(blocked: BlockedTerms, text: str) -> None:
+    assert _flagged(blocked, _food(), text) == []
+
+
+def test_rn04_safety_claim_is_still_an_error_in_food(blocked: BlockedTerms) -> None:
+    # R09: `alimentos` stays in the anchor of the safety claims (T16).
+    assert _flagged(blocked, _food(), "Consumo seguro.") == ["seguro"]

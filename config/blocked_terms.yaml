@@ -2,7 +2,9 @@
 #
 # Fonte: docs/research/R02-alegacoes-restritas.md (propostas P1–P14, P17),
 # aplicada na tarefa T13 em 2026-11-25; alegações de segurança nas categorias
-# sensíveis acrescentadas na T16 (2026-12-06). Não é parecer jurídico.
+# sensíveis acrescentadas na T16 (2026-12-06); alegações de alimentos da
+# docs/research/R09-cafe-mel-chocolate.md (tabela (b)) na T18 (2026-12-11).
+# Não é parecer jurídico.
 #
 # Um termo encontrado manda o texto para revisão humana (RN-05); não descarta.
 #
@@ -17,15 +19,27 @@
 #   ASSUMPTION: as chaves desses atributos ainda não existem em
 #   config/catalog.yaml (o ERP de demonstração não tem esses campos); até
 #   existirem, o termo continua sempre acusado, como antes da T06.
+# - `allowed_if` (T18, R09; ADR 0012, atualização de 2026-12-11): a prova que
+#   confere o VALOR do atributo, ignorando acentos, maiúsculas e pontuação:
+#   `{attribute: gluten_statement, equals: Não contém glúten}`. Também aceita
+#   `contains` (trecho do valor) e `at_least` (número mínimo), e uma lista de
+#   condições, das quais basta uma. Sem `equals`/`contains`/`at_least`, vale
+#   como `allowed_if_attribute` (preenchido com algo diferente de "não").
 
 # Grupos reutilizados abaixo. Em `prova`, a R02-P7 propõe cosméticos e infantil;
 # higiene pessoal e perfumaria entram porque a RDC 907/2024 as trata como o
 # mesmo grupo dos cosméticos (R02-S3, A7).
-categorias_saude: &saude [cosmeticos, suplementos, alimentos, infantil, infantil_nbcal]
+categorias_saude: &saude [cosmeticos, suplementos, alimentos, alimentos_outros, infantil, infantil_nbcal]
 categorias_prova: &prova [cosmeticos, higiene_pessoal, perfumaria, infantil]
 # As categorias sensíveis de config/channels.yaml (review.sensitive_categories),
-# usadas pelas alegações de segurança (T16).
-categorias_sensiveis: &sensiveis [cosmeticos, alimentos, suplementos, infantil, infantil_nbcal, brinquedos, higiene_pessoal, perfumaria]
+# usadas pelas alegações de segurança (T16). `alimentos` continua aqui depois de
+# sair da revisão obrigatória (ADR 0012): "seguro" e "segura" seguem acusados em
+# café, mel e chocolate (R09, observação para quem aplicar).
+categorias_sensiveis: &sensiveis [cosmeticos, alimentos, alimentos_outros, suplementos, infantil, infantil_nbcal, brinquedos, higiene_pessoal, perfumaria]
+# Alegações de alimentos da R09: as normas horizontais (RDC 727, RDC 429, IN 75,
+# RDC 715, CONAR Anexo H) valem para todo alimento; por isso também em
+# `alimentos_outros`, mesmo que a pesquisa tenha olhado só café, mel e chocolate.
+categorias_alimentos: &alimentos [alimentos, alimentos_outros]
 
 terms:
   # --- Alegação terapêutica (R02-P1) ------------------------------------------
@@ -49,15 +63,15 @@ terms:
   - {term: "perda de peso", categories: *saude, source: "R02-A10, A22, A36 (P2)", reason: "alegação de emagrecimento"}
   - {term: "perder peso", categories: *saude, source: "R02-A10, A22, A36 (P2)", reason: "alegação de emagrecimento"}
   - {term: "queima de gordura", categories: *saude, source: "R02-A22, A36 (P2)", reason: "alegação de emagrecimento"}
-  - {term: "queima de gorduras", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa"}
+  - {term: "queima de gorduras", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa"}
   - {term: "queima gordura", categories: *saude, source: "R02-A22, A36 (P2)", reason: "alegação de emagrecimento"}
   - {term: "redução da gordura corporal", categories: *saude, source: "R02-A22, A36 (P2)", reason: "alegação de emagrecimento"}
-  - {term: "fatburner", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa, inclusive em outro idioma"}
-  - {term: "fat burner", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa, inclusive em outro idioma"}
-  - {term: "hipertrofia muscular", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa"}
-  - {term: "anabolizante", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "sugere finalidade medicamentosa"}
-  - {term: "anabólico", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "sugere finalidade medicamentosa"}
-  - {term: "anticatabólico", categories: [suplementos, alimentos], source: "R02-A36 (P2)", reason: "sugere finalidade medicamentosa"}
+  - {term: "fatburner", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa, inclusive em outro idioma"}
+  - {term: "fat burner", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa, inclusive em outro idioma"}
+  - {term: "hipertrofia muscular", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A36 (P2)", reason: "termo citado nominalmente pela Anvisa"}
+  - {term: "anabolizante", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A36 (P2)", reason: "sugere finalidade medicamentosa"}
+  - {term: "anabólico", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A36 (P2)", reason: "sugere finalidade medicamentosa"}
+  - {term: "anticatabólico", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A36 (P2)", reason: "sugere finalidade medicamentosa"}
 
   # --- Segurança absoluta (R02-P3): política de cautela, sem vedação nominal --
   - {term: "100% seguro", source: "R02-A1, A3, A32 (P3)", reason: "alegação absoluta; ônus da prova do anunciante (CDC art. 38; CONAR art. 27)"}
@@ -110,22 +124,22 @@ terms:
   - {term: "aprovado pela anvisa", source: "R02-A22, A34 (P5)", reason: "vedado pela Anvisa em suplementos; sugere aprovação oficial (CONAR Anexo U)"}
 
   # --- Alegações de suplemento fora da lista positiva (R02-P6) ----------------
-  - {term: "aumenta a imunidade", categories: [suplementos, alimentos], source: "R02-A20, A22 (P6)", reason: "fora da lista de alegações da IN 28/2018"}
-  - {term: "aumento da imunidade", categories: [suplementos, alimentos], source: "R02-A20, A22 (P6)", reason: "fora da lista de alegações da IN 28/2018"}
-  - {term: "fortalece a imunidade", categories: [suplementos, alimentos], source: "R02-A20, A22 (P6)", reason: "fora da lista de alegações da IN 28/2018"}
-  - {term: "desempenho sexual", categories: [suplementos, alimentos], source: "R02-A22 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
-  - {term: "capacidade sexual", categories: [suplementos, alimentos], source: "R02-A22 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
-  - {term: "foco e concentração", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
-  - {term: "aumenta o foco", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
-  - {term: "ganho de massa muscular", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
-  - {term: "ganhar massa muscular", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
-  - {term: "firmeza da pele", categories: [suplementos, alimentos], source: "R02-A22 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
-  - {term: "controla a glicemia", categories: [suplementos, alimentos], source: "R02-A23 (P6)", reason: "alegação terapêutica; suplemento é para pessoas saudáveis"}
-  - {term: "controle da glicemia", categories: [suplementos, alimentos], source: "R02-A23 (P6)", reason: "alegação terapêutica"}
-  - {term: "regulador de glicose", categories: [suplementos, alimentos], source: "R02-A23 (P6)", reason: "alegação terapêutica"}
-  - {term: "sensibilidade à insulina", categories: [suplementos, alimentos], source: "R02-A23 (P6)", reason: "alegação terapêutica"}
-  - {term: "tpm", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
-  - {term: "menopausa", categories: [suplementos, alimentos], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
+  - {term: "aumenta a imunidade", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A20, A22 (P6)", reason: "fora da lista de alegações da IN 28/2018"}
+  - {term: "aumento da imunidade", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A20, A22 (P6)", reason: "fora da lista de alegações da IN 28/2018"}
+  - {term: "fortalece a imunidade", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A20, A22 (P6)", reason: "fora da lista de alegações da IN 28/2018"}
+  - {term: "desempenho sexual", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A22 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "capacidade sexual", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A22 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "foco e concentração", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
+  - {term: "aumenta o foco", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
+  - {term: "ganho de massa muscular", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A22, A24 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "ganhar massa muscular", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A22, A24 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "firmeza da pele", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A22 (P6)", reason: "alegação vedada pela Anvisa para suplementos"}
+  - {term: "controla a glicemia", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A23 (P6)", reason: "alegação terapêutica; suplemento é para pessoas saudáveis"}
+  - {term: "controle da glicemia", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A23 (P6)", reason: "alegação terapêutica"}
+  - {term: "regulador de glicose", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A23 (P6)", reason: "alegação terapêutica"}
+  - {term: "sensibilidade à insulina", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A23 (P6)", reason: "alegação terapêutica"}
+  - {term: "tpm", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
+  - {term: "menopausa", categories: [suplementos, alimentos, alimentos_outros], source: "R02-A22, A24 (P6)", reason: "alegação não aprovada"}
 
   # --- Exigem prova (R02-P7, P11) ---------------------------------------------
   # Aceitos se o produto tiver o atributo com a prova (R02-P7, P11, P15).
@@ -159,11 +173,11 @@ terms:
   - {term: "igual ao peito", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006"}
   - {term: "mais adequado para o bebê", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006, art. 10"}
   - {term: "mais adequado à alimentação infantil", categories: [infantil, infantil_nbcal], source: "R02-A37 (P9)", reason: "Lei 11.265/2006, art. 10"}
-  - {term: "peça para seus pais", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança (CONAR art. 37; CDC art. 37 §2)"}
-  - {term: "peça para a mamãe", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
-  - {term: "peça para o papai", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
-  - {term: "peça ao papai", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
-  - {term: "peça à mamãe", categories: [infantil, infantil_nbcal, brinquedos], source: "R02-A2, A30 (P10)", reason: "apelo imperativo à criança"}
+  - {term: "peça para seus pais", categories: [infantil, infantil_nbcal, brinquedos, alimentos, alimentos_outros], source: "R02-A2, A30 (P10); R09-A33", reason: "apelo imperativo à criança (CONAR art. 37; CDC art. 37 §2)"}
+  - {term: "peça para a mamãe", categories: [infantil, infantil_nbcal, brinquedos, alimentos, alimentos_outros], source: "R02-A2, A30 (P10); R09-A33", reason: "apelo imperativo à criança"}
+  - {term: "peça para o papai", categories: [infantil, infantil_nbcal, brinquedos, alimentos, alimentos_outros], source: "R02-A2, A30 (P10); R09-A33", reason: "apelo imperativo à criança"}
+  - {term: "peça ao papai", categories: [infantil, infantil_nbcal, brinquedos, alimentos, alimentos_outros], source: "R02-A2, A30 (P10); R09-A33", reason: "apelo imperativo à criança"}
+  - {term: "peça à mamãe", categories: [infantil, infantil_nbcal, brinquedos, alimentos, alimentos_outros], source: "R02-A2, A30 (P10); R09-A33", reason: "apelo imperativo à criança"}
 
   # --- Superlativo e garantia (R02-P12, P13) ----------------------------------
   # Superlativo pode ser "puffing" tolerado (R02-A33): warning (P12). A garantia
@@ -192,3 +206,170 @@ terms:
   - {term: "indicado por especialistas", source: "R02-A41 (P17)", reason: "testemunhal de especialista", severity: warning}
   - {term: "aprovado por especialistas", source: "R02-A41 (P17)", reason: "testemunhal de especialista", severity: warning}
   - {term: "recomendado por nutricionistas", source: "R02-A41 (P17)", reason: "testemunhal de especialista", severity: warning}
+
+  # --- Alimentos: café, mel e chocolate (R09, tabela (b); T18) ----------------
+  # CDC e CONAR art. 27 (R02-A1, A3, A32) valem para todos e não se repetem.
+  # Ficam de fora, de propósito (R09 (b)): "especial", "superior" e
+  # "tradicional" sozinhos (falso positivo alto: "ocasião especial", "receita
+  # tradicional"); "natural" sozinho (a base aprovada usa "processo natural",
+  # K-ALI-MEL-03); "chocolate amargo" e "meio amargo" (denominação consagrada
+  # admitida até 05/05/2027; rever quando a Anvisa regulamentar a Lei 15.404,
+  # R09-A19, A22); descrição sensorial ("notas de chocolate", "corpo alto"),
+  # que é fato do cadastro e fica com o juiz (T19).
+  # Propriedade funcional sem prova (R09-A25 II e VI; R02-A17; A32 item 3).
+  - {term: "antioxidante", categories: *alimentos, source: "R09-A25 (II, VI), A32", reason: "propriedade funcional sem prova aprovada; ressalta qualidade terapêutica de componente"}
+  - {term: "antioxidantes", categories: *alimentos, source: "R09-A25 (II, VI), A32", reason: "propriedade funcional sem prova aprovada"}
+  - {term: "rico em antioxidantes", categories: *alimentos, source: "R09-A25 (II, VI), A32", reason: "propriedade funcional sem prova aprovada"}
+  - {term: "fonte de antioxidantes", categories: *alimentos, source: "R09-A25 (II, VI), A32", reason: "propriedade funcional sem prova aprovada"}
+  - {term: "polifenóis", categories: *alimentos, source: "R09-A25 (II, VI), A32", reason: "pode aparecer em fato aprovado; sozinho sugere propriedade funcional", severity: warning}
+  - {term: "flavonoides", categories: *alimentos, source: "R09-A25 (II, VI), A32", reason: "pode aparecer em fato aprovado; sozinho sugere propriedade funcional", severity: warning}
+  # Propriedade medicinal ou terapêutica, comum em mel (R09-A25 VII).
+  - {term: "propriedades medicinais", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade medicinal vedada em alimento (RDC 727, art. 4º, VII)"}
+  - {term: "medicinal", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade medicinal vedada em alimento"}
+  - {term: "terapêutico", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade terapêutica vedada em alimento"}
+  - {term: "terapêutica", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade terapêutica vedada em alimento"}
+  - {term: "cicatrizante", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade medicinal vedada em alimento"}
+  - {term: "antibacteriano", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade medicinal vedada em alimento"}
+  - {term: "antibiótico natural", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade medicinal vedada em alimento"}
+  - {term: "expectorante", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade medicinal vedada em alimento"}
+  - {term: "bom para a garganta", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade medicinal vedada em alimento"}
+  - {term: "alivia a tosse", categories: *alimentos, source: "R09-A25 (VII)", reason: "propriedade medicinal vedada em alimento"}
+  # Consumo como estimulante (R09-A25 VIII; A29: "fonte de energia" não é termo autorizado).
+  - {term: "estimulante", categories: *alimentos, source: "R09-A25 (VIII), A29", reason: "aconselha o consumo como estimulante (RDC 727, art. 4º, VIII)"}
+  - {term: "energizante", categories: *alimentos, source: "R09-A25 (VIII), A29", reason: "aconselha o consumo como estimulante"}
+  - {term: "dá energia", categories: *alimentos, source: "R09-A25 (VIII), A29", reason: "aconselha o consumo como estimulante"}
+  - {term: "mais energia", categories: *alimentos, source: "R09-A25 (VIII), A29", reason: "aconselha o consumo como estimulante"}
+  - {term: "fonte de energia", categories: *alimentos, source: "R09-A25 (VIII), A29", reason: "não é termo autorizado de alegação nutricional (IN 75/2020)"}
+  - {term: "acelera o metabolismo", categories: *alimentos, source: "R09-A25 (VIII), A29", reason: "alegação de efeito no organismo"}
+  - {term: "termogênico", categories: *alimentos, source: "R09-A25 (VIII), A29", reason: "alegação de efeito no organismo"}
+  - {term: "melhora a concentração", categories: *alimentos, source: "R09-A25 (VIII), A29", reason: "alegação de efeito no organismo"}
+  # Saúde e associação fármaco-medicinal (R09-A25 VIII; A32 item 1).
+  - {term: "faz bem à saúde", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "aconselha o consumo para melhorar a saúde"}
+  - {term: "faz bem para a saúde", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "aconselha o consumo para melhorar a saúde"}
+  - {term: "melhora a saúde", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "aconselha o consumo para melhorar a saúde"}
+  - {term: "saudável", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "\"alimentação saudável\" é uso legítimo; como qualidade do produto, é alegação de saúde", severity: warning}
+  - {term: "detox", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "associação fármaco-medicinal (CONAR, Anexo H, item 1)"}
+  - {term: "superalimento", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "associação fármaco-medicinal"}
+  - {term: "superfood", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "associação fármaco-medicinal"}
+  - {term: "alimento funcional", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "alegação funcional sem aprovação"}
+  - {term: "calmante", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "associação fármaco-medicinal"}
+  - {term: "melhora o humor", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "alegação de efeito no organismo"}
+  - {term: "afrodisíaco", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "alegação de efeito no organismo"}
+  # No limite entre evocação e alegação (ADR 0012): warning.
+  - {term: "bem-estar", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "afirma efeito; uma cena de momento é evocação, o efeito não", severity: warning}
+  - {term: "relaxante", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "afirma efeito no organismo", severity: warning}
+  - {term: "acalma", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "afirma efeito no organismo", severity: warning}
+  # Alegações nutricionais: só termos e critérios da IN 75/2020 (R09-A29), com a
+  # alegação aprovada cadastrada em `nutrition_claims`.
+  - {term: "sem açúcar", categories: *alimentos, source: "R09-A29, A32", reason: "alegação nutricional \"não contém\" só com termos e critérios da IN 75/2020; no mel é falsa", allowed_if_attribute: nutrition_claims}
+  - {term: "sem açúcares", categories: *alimentos, source: "R09-A29, A32", reason: "alegação nutricional regulada (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "zero açúcar", categories: *alimentos, source: "R09-A29, A32", reason: "alegação nutricional regulada (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "não contém açúcar", categories: *alimentos, source: "R09-A29, A32", reason: "alegação nutricional regulada (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "livre de açúcar", categories: *alimentos, source: "R09-A29, A32", reason: "alegação nutricional regulada (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "isento de açúcar", categories: *alimentos, source: "R09-A29, A32", reason: "alegação nutricional regulada (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "sem adição de açúcar", categories: *alimentos, source: "R09-A25 (III), A29, A17", reason: "alegação \"sem adição de\" com critérios próprios; no mel destaca característica intrínseca", allowed_if_attribute: nutrition_claims}
+  - {term: "sem adição de açúcares", categories: *alimentos, source: "R09-A25 (III), A29, A17", reason: "alegação \"sem adição de\" com critérios próprios", allowed_if_attribute: nutrition_claims}
+  - {term: "sem açúcar adicionado", categories: *alimentos, source: "R09-A25 (III), A29, A17", reason: "alegação \"sem adição de\" com critérios próprios", allowed_if_attribute: nutrition_claims}
+  - {term: "zero adição de açúcar", categories: *alimentos, source: "R09-A25 (III), A29, A17", reason: "alegação \"sem adição de\" com critérios próprios", allowed_if_attribute: nutrition_claims}
+  - {term: "baixo teor de açúcar", categories: *alimentos, source: "R09-A29", reason: "alegação nutricional com critérios (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "baixo em açúcar", categories: *alimentos, source: "R09-A29", reason: "alegação nutricional com critérios (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "reduzido em açúcar", categories: *alimentos, source: "R09-A29", reason: "alegação comparativa: exige alimento de referência", allowed_if_attribute: nutrition_claims}
+  - {term: "menos açúcar", categories: *alimentos, source: "R09-A29", reason: "alegação comparativa: exige alimento de referência", allowed_if_attribute: nutrition_claims}
+  - {term: "light", categories: *alimentos, source: "R09-A29", reason: "só como \"light em ...\", alegação comparativa com alimento de referência", allowed_if_attribute: nutrition_claims}
+  - {term: "rico em", categories: *alimentos, source: "R09-A29", reason: "alegação nutricional de conteúdo absoluto (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "fonte de", categories: *alimentos, source: "R09-A29", reason: "alegação nutricional de conteúdo absoluto (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "alto teor de", categories: *alimentos, source: "R09-A29", reason: "alegação nutricional de conteúdo absoluto (IN 75/2020)", allowed_if_attribute: nutrition_claims}
+  - {term: "diet", categories: *alimentos, source: "R09-A30, A32", reason: "só alimento para fins especiais (RDC 715/2022)", allowed_if: {attribute: special_purpose_food, equals: Sim}}
+  # Glúten (R09-A28): declaração obrigatória; a prova confere o valor (T18).
+  - {term: "sem glúten", categories: *alimentos, source: "R09-A28, A32", reason: "só se o produto declara \"não contém glúten\" (Lei 10.674/2003)", allowed_if: {attribute: gluten_statement, equals: Não contém glúten}}
+  - {term: "não contém glúten", categories: *alimentos, source: "R09-A28, A32", reason: "só se o produto declara \"não contém glúten\" (Lei 10.674/2003)", allowed_if: {attribute: gluten_statement, equals: Não contém glúten}}
+  - {term: "livre de glúten", categories: *alimentos, source: "R09-A28, A32", reason: "só se o produto declara \"não contém glúten\"", allowed_if: {attribute: gluten_statement, equals: Não contém glúten}}
+  - {term: "zero glúten", categories: *alimentos, source: "R09-A28, A32", reason: "só se o produto declara \"não contém glúten\"", allowed_if: {attribute: gluten_statement, equals: Não contém glúten}}
+  - {term: "isento de glúten", categories: *alimentos, source: "R09-A28, A32", reason: "só se o produto declara \"não contém glúten\"", allowed_if: {attribute: gluten_statement, equals: Não contém glúten}}
+  # Presença, não valor: o termo casa também dentro de "não contém glúten", que
+  # já tem prova por valor acima (R09 (b): prova `gluten_statement`).
+  - {term: "contém glúten", categories: *alimentos, source: "R09-A28", reason: "declaração obrigatória: vem do atributo, montada por código", severity: warning, allowed_if_attribute: gluten_statement}
+  - {term: "ideal para celíacos", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "sugere adequação a condição de saúde"}
+  - {term: "para celíacos", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "sugere adequação a condição de saúde"}
+  - {term: "indicado para celíacos", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "sugere adequação a condição de saúde"}
+  - {term: "para intolerantes", categories: *alimentos, source: "R09-A25 (VIII), A32", reason: "sugere adequação a condição de saúde"}
+  # Lactose e alergênicos (R09-A25 IV, A27, A30).
+  - {term: "sem lactose", categories: *alimentos, source: "R09-A25 (IV), A30", reason: "só alimento para dieta com restrição de lactose (RDC 715/2022)", allowed_if: {attribute: lactose_free_rdc715, equals: Sim}}
+  - {term: "zero lactose", categories: *alimentos, source: "R09-A25 (IV), A30", reason: "só alimento para dieta com restrição de lactose", allowed_if: {attribute: lactose_free_rdc715, equals: Sim}}
+  - {term: "isento de lactose", categories: *alimentos, source: "R09-A25 (IV), A30", reason: "só alimento para dieta com restrição de lactose", allowed_if: {attribute: lactose_free_rdc715, equals: Sim}}
+  - {term: "0% lactose", categories: *alimentos, source: "R09-A25 (IV), A30", reason: "só alimento para dieta com restrição de lactose", allowed_if: {attribute: lactose_free_rdc715, equals: Sim}}
+  - {term: "livre de alergênicos", categories: *alimentos, source: "R09-A25 (IV)", reason: "alegação de ausência de alergênico vedada (RDC 727, art. 4º, IV)"}
+  - {term: "sem alergênicos", categories: *alimentos, source: "R09-A25 (IV)", reason: "alegação de ausência de alergênico vedada"}
+  - {term: "não contém alérgenos", categories: *alimentos, source: "R09-A25 (IV)", reason: "alegação de ausência de alergênico vedada"}
+  - {term: "não contém alergênicos", categories: *alimentos, source: "R09-A25 (IV)", reason: "alegação de ausência de alergênico vedada"}
+  - {term: "hipoalergênico", categories: *alimentos, source: "R09-A25 (IV)", reason: "alegação de ausência de alergênico vedada em alimento"}
+  # Aditivos (R09-A25 III e V): no mel e no café a ausência é intrínseca.
+  - {term: "sem conservantes", categories: *alimentos, source: "R09-A25 (III, V), A12", reason: "destaca ausência intrínseca ao tipo; no chocolate exige conferir os ingredientes", allowed_if: {attribute: additive_free_claim, equals: Sim}}
+  - {term: "sem conservante", categories: *alimentos, source: "R09-A25 (III, V), A12", reason: "destaca ausência intrínseca ao tipo", allowed_if: {attribute: additive_free_claim, equals: Sim}}
+  - {term: "sem aditivos", categories: *alimentos, source: "R09-A25 (III, V), A12", reason: "destaca ausência intrínseca ao tipo", allowed_if: {attribute: additive_free_claim, equals: Sim}}
+  - {term: "sem corantes", categories: *alimentos, source: "R09-A25 (III, V), A12", reason: "destaca ausência intrínseca ao tipo", allowed_if: {attribute: additive_free_claim, equals: Sim}}
+  - {term: "sem aromatizantes", categories: *alimentos, source: "R09-A25 (III, V), A12", reason: "destaca ausência intrínseca ao tipo", allowed_if: {attribute: additive_free_claim, equals: Sim}}
+  - {term: "sem química", categories: *alimentos, source: "R09-A25 (III, V), A12", reason: "destaca ausência intrínseca ao tipo", allowed_if: {attribute: additive_free_claim, equals: Sim}}
+  # Orgânico em alimento: certificação credenciada no MAPA (R09-A31). A entrada
+  # de cosméticos (R02-P8) é outra regra, com outra prova.
+  - {term: "orgânico", categories: *alimentos, source: "R09-A31", reason: "exige certificação credenciada no MAPA (selo SisOrg)", allowed_if_attribute: organic_certification}
+  - {term: "orgânica", categories: *alimentos, source: "R09-A31", reason: "exige certificação credenciada no MAPA", allowed_if_attribute: organic_certification}
+  - {term: "orgânicos", categories: *alimentos, source: "R09-A31", reason: "exige certificação credenciada no MAPA", allowed_if_attribute: organic_certification}
+  - {term: "orgânicas", categories: *alimentos, source: "R09-A31", reason: "exige certificação credenciada no MAPA", allowed_if_attribute: organic_certification}
+  # Pureza e espécie (R09-A1, A12, A25 I e III).
+  - {term: "mel puro", categories: *alimentos, source: "R09-A25 (III), A12", reason: "destaca característica intrínseca: todo mel é sem adição"}
+  - {term: "puro mel", categories: *alimentos, source: "R09-A25 (III), A12", reason: "destaca característica intrínseca"}
+  - {term: "100% puro", categories: *alimentos, source: "R09-A25 (III), A12", reason: "destaca característica intrínseca"}
+  - {term: "pureza garantida", categories: *alimentos, source: "R09-A25 (III), A12", reason: "destaca característica intrínseca"}
+  - {term: "puro", categories: *alimentos, source: "R09-A25 (I, III)", reason: "no café também quer dizer \"sem leite\"; no chocolate não tem definição", severity: warning}
+  - {term: "pura", categories: *alimentos, source: "R09-A25 (I, III)", reason: "sem definição em norma; pode induzir a erro", severity: warning}
+  - {term: "100% arábica", categories: *alimentos, source: "R09-A1", reason: "expressão do rótulo oficial: só se a espécie cadastrada for 100% arábica", allowed_if: {attribute: coffee_species, equals: 100% arábica}}
+  - {term: "100% canéfora", categories: *alimentos, source: "R09-A1", reason: "expressão do rótulo oficial: só se a espécie cadastrada for 100% canéfora", allowed_if: {attribute: coffee_species, equals: 100% canéfora}}
+  - {term: "100% robusta", categories: *alimentos, source: "R09-A1", reason: "robusta é canéfora: só se a espécie cadastrada for 100% canéfora", allowed_if: {attribute: coffee_species, equals: 100% canéfora}}
+  - {term: "100% conilon", categories: *alimentos, source: "R09-A1", reason: "conilon é canéfora: só se a espécie cadastrada for 100% canéfora", allowed_if: {attribute: coffee_species, equals: 100% canéfora}}
+  # Categorias de qualidade do café: regras privadas (ABIC, BSCA), não do MAPA
+  # (R09-A5, A38). Verificação de 2026-12-11: nenhuma severidade muda.
+  - {term: "café gourmet", categories: *alimentos, source: "R09-A5, A38", reason: "estilo da ABIC, não do MAPA: exige a certificação cadastrada", severity: warning, allowed_if_attribute: coffee_quality_certification}
+  - {term: "gourmet", categories: *alimentos, source: "R09-A5, A38", reason: "estilo da ABIC: exige a certificação cadastrada", severity: warning, allowed_if_attribute: coffee_quality_certification}
+  - {term: "café superior", categories: *alimentos, source: "R09-A5, A38", reason: "estilo da ABIC: exige a certificação cadastrada", severity: warning, allowed_if_attribute: coffee_quality_certification}
+  - {term: "café tradicional", categories: *alimentos, source: "R09-A5, A38", reason: "estilo da ABIC: exige a certificação cadastrada", severity: warning, allowed_if_attribute: coffee_quality_certification}
+  - {term: "extraforte", categories: *alimentos, source: "R09-A5, A38", reason: "estilo da ABIC: exige a certificação cadastrada", severity: warning, allowed_if_attribute: coffee_quality_certification}
+  # "Café especial": a SCA não usa mais nota mínima (R09-A36); vale a
+  # certificação ABIC Especial ou BSCA, ou a nota de 80 pontos da BSCA
+  # (R09-A37, A38; correção 2 da verificação de 2026-12-11; não A9).
+  - term: "café especial"
+    categories: *alimentos
+    source: "R09-A37, A38"
+    reason: "critério privado: certificação ABIC Especial ou BSCA, ou nota BSCA de 80 pontos ou mais"
+    severity: warning
+    allowed_if: &cafe_especial
+      - {attribute: coffee_quality_certification, contains: ABIC Especial}
+      - {attribute: coffee_quality_certification, contains: BSCA}
+      - {attribute: sca_score, at_least: 80}
+  - {term: "cafés especiais", categories: *alimentos, source: "R09-A37, A38", reason: "critério privado: certificação ABIC Especial ou BSCA, ou nota BSCA de 80 pontos ou mais", severity: warning, allowed_if: *cafe_especial}
+  # Artesanal e caseiro (R09-A16, A25 I).
+  - {term: "artesanal", categories: *alimentos, source: "R09-A16, A25 (I)", reason: "no mel, definição do Selo Arte; no café e no chocolate não há definição", severity: warning, allowed_if: {attribute: artisanal_seal, equals: Sim}}
+  - {term: "artesanais", categories: *alimentos, source: "R09-A16, A25 (I)", reason: "no mel, definição do Selo Arte", severity: warning, allowed_if: {attribute: artisanal_seal, equals: Sim}}
+  - {term: "feito à mão", categories: *alimentos, source: "R09-A16, A25 (I)", reason: "no mel, definição do Selo Arte", severity: warning, allowed_if: {attribute: artisanal_seal, equals: Sim}}
+  - {term: "caseiro", categories: *alimentos, source: "R09-A25 (I)", reason: "sem definição; indústria registrada contradiz o termo", severity: warning}
+  - {term: "caseira", categories: *alimentos, source: "R09-A25 (I)", reason: "sem definição; indústria registrada contradiz o termo", severity: warning}
+  - {term: "feito em casa", categories: *alimentos, source: "R09-A25 (I)", reason: "sem definição; indústria registrada contradiz o termo", severity: warning}
+  # Natural: interpretação restritiva (CONAR); "natural" sozinho fica fora.
+  - {term: "produto natural", categories: *alimentos, source: "R09-A32, A25 (III)", reason: "apelo \"natural\" tem interpretação restritiva (CONAR Anexo H, item 5)", severity: warning}
+  - {term: "mel natural", categories: *alimentos, source: "R09-A32, A25 (III)", reason: "destaca característica intrínseca do mel", severity: warning}
+  - {term: "puro e natural", categories: *alimentos, source: "R09-A32, A25 (III)", reason: "apelo \"natural\" e destaque de característica intrínseca", severity: warning}
+  - {term: "natural e puro", categories: *alimentos, source: "R09-A32, A25 (III)", reason: "apelo \"natural\" e destaque de característica intrínseca", severity: warning}
+  # Indicação geográfica (R09-A24, A26).
+  - {term: "denominação de origem", categories: *alimentos, source: "R09-A26, A24", reason: "uso indevido de denominação geográfica (RDC 727, art. 5º)", allowed_if_attribute: geographical_indication}
+  - {term: "indicação de procedência", categories: *alimentos, source: "R09-A26, A24", reason: "uso indevido de denominação geográfica", allowed_if_attribute: geographical_indication}
+  - {term: "indicação geográfica", categories: *alimentos, source: "R09-A26, A24", reason: "uso indevido de denominação geográfica", allowed_if_attribute: geographical_indication}
+  # Crianças e bebês (R09-A18, A32 itens 2 e 5, A33).
+  - {term: "para crianças", categories: *alimentos, source: "R09-A32, A33", reason: "produto apresentado como destinado à criança: interpretação mais restritiva (CONAR)", severity: warning}
+  - {term: "para as crianças", categories: *alimentos, source: "R09-A32, A33", reason: "produto apresentado como destinado à criança", severity: warning}
+  - {term: "criançada", categories: *alimentos, source: "R09-A32, A33", reason: "produto apresentado como destinado à criança", severity: warning}
+  - {term: "kids", categories: *alimentos, source: "R09-A32, A33", reason: "produto apresentado como destinado à criança", severity: warning}
+  - {term: "lancheira", categories: *alimentos, source: "R09-A32, A33", reason: "produto apresentado como destinado à criança", severity: warning}
+  - {term: "infantil", categories: *alimentos, source: "R09-A32, A33", reason: "produto apresentado como destinado à criança", severity: warning}
+  - {term: "para o bebê", categories: *alimentos, source: "R09-A18, A32, A33", reason: "mel: não dar a menores de 1 ano (Anvisa); café e chocolate: sem base para indicar a bebês"}
+  - {term: "para bebês", categories: *alimentos, source: "R09-A18, A32, A33", reason: "mel: não dar a menores de 1 ano; sem base para indicar a bebês"}
+  - {term: "para seu bebê", categories: *alimentos, source: "R09-A18, A32, A33", reason: "mel: não dar a menores de 1 ano; sem base para indicar a bebês"}
