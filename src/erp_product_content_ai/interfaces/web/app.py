@@ -50,7 +50,12 @@ from erp_product_content_ai.application.use_cases import (
     ReviewContent,
     ReviewRun,
 )
-from erp_product_content_ai.domain.catalog import CatalogRules
+from erp_product_content_ai.domain.catalog import (
+    CatalogRules,
+    Completeness,
+    Product,
+    completeness,
+)
 from erp_product_content_ai.domain.content import (
     ContentDraft,
     ContentItem,
@@ -137,11 +142,17 @@ def create_app(review: ReviewContent, *, reviewer: str, catalog: CatalogRules) -
         t=Messages(catalog),
         model_name=lambda model: MODEL_NAMES.get(model, model),
         item_url=item_url,
+        completeness=lambda product: _completeness(product, catalog),
     )
     app.state.templates = templates
     _routes(app)
     _errors(app)
     return app
+
+
+def _completeness(product: Product, catalog: CatalogRules) -> Completeness:
+    """How complete the record is (ADR 0011, A.4), for the "Cadastro: 6 de 11" line."""
+    return completeness(product, catalog)
 
 
 def get_review(request: Request) -> ReviewContent:

@@ -66,6 +66,8 @@
   <div class="columns">
     <aside class="source" aria-label="Atributos de origem">
       <h2>Origem (ERP)</h2>
+      {% set record = completeness(item.product) %}
+      <p class="completeness{% if record.is_low %} low{% endif %}">{{ t.completeness(record) }}{% if record.is_low %} <span class="sev sev-warning">{{ t.completeness_low() }}</span>{% endif %}{% if record.missing %}<br><span class="muted small">{{ t.completeness_missing(record) }}</span>{% endif %}</p>
       <dl class="facts">
         <dt>Nome</dt><dd data-origin="erp">{{ item.product.name }}</dd>
         <dt>Categoria</dt><dd>{{ t.category(item.product.category) }}</dd>

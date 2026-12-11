@@ -112,6 +112,47 @@ def test_item_page_shows_source_text_reasons_and_findings(queue: Queue) -> None:
     assert 'data-key="j"' in html and "1 de 3 na fila" in html
 
 
+def _coffee(sku: str, **attributes: str) -> ContentItem:
+    product = (
+        a_product()
+        .with_sku(sku)
+        .named("Café torra média em grãos 250 g Grão Mineiro")
+        .in_category("alimentos")
+        .without_attributes()
+        .with_attribute("brand", "Grão Mineiro")
+        .priced_at(999.0)
+    )
+    for key, value in attributes.items():
+        product = product.with_attribute(key, value)
+    return a_content_item().for_product(product.build()).in_state(S.PENDING_REVIEW).build()
+
+
+def test_rich_record_shows_its_completeness_without_highlight() -> None:
+    # ADR 0011, A.4: brand, 4 of the category (product type, net weight, shelf life,
+    # gluten) and 5 of the coffee type.
+    rich = {
+        "product_type": "Café",
+        "shelf_life": "12 meses",
+        "gluten_statement": "Não contém glúten",
+        "coffee_group": "Torrado em grão",
+        "coffee_species": "100% arábica",
+        "roast_level": "Média",
+        "sensory_notes": "Caramelo, chocolate",
+        "origin_region": "Sul de Minas (MG)",
+    }
+    html = Queue(_coffee("CAF-1", **rich)).client.get("/items/site/CAF-1").text
+    assert '<p class="completeness">Cadastro: 9 de 10 atributos esperados' in html
+    assert "Faltam: Peso líquido" in html
+    assert "cadastro pobre" not in html
+
+
+def test_thin_record_is_highlighted_with_what_it_lacks() -> None:
+    html = Queue(_coffee("CAF-2", product_type="Café")).client.get("/items/site/CAF-2").text
+    assert '<p class="completeness low">Cadastro: 2 de 10 atributos esperados' in html
+    assert "cadastro pobre" in html
+    assert "Faltam: Peso líquido, Validade, Glúten, Grupo do café" in html
+
+
 def test_warning_findings_show_as_warnings() -> None:
     queue = Queue(_pending("W-1", "O melhor do mercado."))
     html = queue.client.get("/items/site/W-1").text

@@ -69,6 +69,8 @@ q { font-style: italic; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; font-weight: 500; }
 .issues { padding-left: 18px; }
+.completeness { margin: 0 0 8px; }
+.completeness.low { color: var(--err); font-weight: 600; }
 .text dt { margin-top: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .text dd { margin: 2px 0 0; white-space: pre-line; }
 .text dd.title { font-size: 18px; font-weight: 600; }
