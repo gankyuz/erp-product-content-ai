@@ -2,7 +2,7 @@
 
 - **Pergunta:** para cada categoria e tipo de produto do catálogo, (1) quais atributos os marketplaces e as normas recomendam informar para um anúncio completo, e (2) quais fatos gerais e verificáveis sobre o tipo de produto podem entrar numa base de conhecimento, sem alegação de saúde, funcional, terapêutica, de segurança ou de desempenho?
 - **Data da pesquisa:** 2026-12-10
-- **Status:** revisão humana
+- **Status:** aprovado em parte (2026-12-11; ver ADR 0012)
 
 > **Aviso: não é parecer jurídico.** Os trechos de norma abaixo descrevem o que as fontes dizem. Antes de usar em produção, um profissional de assuntos regulatórios deve validar as entradas das categorias sensíveis (`alimentos`, `suplementos`, `infantil_nbcal`, `brinquedos`, `cosmeticos`, `higiene_pessoal`, `perfumaria`, `infantil`).
 

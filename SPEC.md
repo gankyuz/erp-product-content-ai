@@ -14,6 +14,8 @@ Aumentar a cobertura de conteúdo do catálogo **sem introduzir informação fal
 
 ## 3. Escopo
 
+> **Foco do MVP (ADR 0012):** alimentos — café, mel e chocolate. As demais categorias continuam suportadas pelo código e pelas regras, mas ficam fora dos dados, da avaliação e das métricas do MVP.
+
 ### Dentro
 - Extração de produtos do Odoo Community (API JSON-RPC/XML-RPC).
 - Normalização de atributos e detecção de problemas de cadastro.
@@ -53,6 +55,8 @@ O caso de uso `application/use_cases/generate_content.py` encadeia as etapas 1 a
 Meta tags (só no canal `site`) não têm limite de caracteres no Google (R03-A1, A8): os tamanhos são **alvos de geração**. São `error` apenas meta vazia, meta description com menos palavras que o mínimo e valores acima do teto técnico, todos marcados como `ASSUMPTION` na configuração. (Decisão de 2026-11-25.)
 
 **RN-04 — Termos bloqueados.** Lista em `config/blocked_terms.yaml` (alegações de saúde, superlativos sem prova, etc.). Violação = `error`.
+
+**RN-10 — Texto em três camadas (ADR 0012).** Toda frase da apresentação e dos benefícios é fato (com fonte em atributo ou entrada aprovada da base), benefício derivado (consequência direta de um fato citado) ou evocação (cena ou sensação de uso que não afirma propriedade). Características, especificações, preparo e conservação são montados por código, sem IA.
 
 **RN-05 — Revisão obrigatória.** Vão para a fila, mesmo sem erros:
 - categorias sensíveis (`config/channels.yaml → sensitive_categories`);

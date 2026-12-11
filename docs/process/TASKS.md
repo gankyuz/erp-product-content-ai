@@ -132,10 +132,16 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Fila antiga:** banco SQLite do esquema 1 com itens é recusado (`OutdatedQueueError`), com mensagem em português pedindo para apagar `data/review.db` e rodar `erp-content review demo-queue`.
 - **Termos que ficaram em inglês, de propósito:** "Marketplace", "E-mail", "prompt", SKU, GTIN, teclas (Ctrl, Enter, Esc), identificadores dentro de `<code>` e valores vindos do ERP ou da IA.
 
-### T18 — Cadastro mais rico e base de conhecimento (ADR 0011) · `aberto`
-- **Depende de:** T17 (toca nos mesmos achados, prompts e tela), R08 aprovada, e aprovação humana das entradas da base.
-- **Arquivos:** `config/catalog.yaml` (`product_type`, recomendados), `config/knowledge/`, `domain/catalog/`, `domain/content/draft.py` (`cited_knowledge`), políticas de fidelidade, `infrastructure/config/`, `infrastructure/devtools/seed/`, prompts do gerador e do juiz, `interfaces/web/` (sinal de cadastro pobre), comando `erp-content knowledge check`.
-- **Aceite:** seed com cobertura parcial dos atributos novos e produtos pobres rotulados; só entradas `aprovado` chegam ao gerador; entrada com termo bloqueado é recusada; fidelidade aceita fatos de entradas citadas; sinal de completude na fila; casos novos na fixture de alucinações escritos pelo orquestrador (ex.: fato vindo da base aceito; afirmação fora da base e do cadastro acusada; entrada `proposto` ignorada); comparação antes × depois do texto real de 3 produtos (ex.: ALI-0001).
+### T18 — Dados do nicho: catálogo de alimentos, atributos sensoriais e base aprovada (ADR 0011, 0012) · `aberto`
+- **Depende de:** R09 aprovada.
+- **Arquivos:** `config/catalog.yaml` (`product_type`, atributos sensoriais e recomendados de café, mel e chocolate), `config/knowledge/alimentos.yaml` (entradas aprovadas no ADR 0012), `config/channels.yaml` (`alimentos` sai das categorias sensíveis, com fonte R09), `domain/catalog/` (regras e completude), `infrastructure/config/` (carregar a base; recusar entrada com termo bloqueado; só `aprovado` passa), `infrastructure/devtools/seed/` (catálogo focado), comando `erp-content knowledge check`, sinal de completude na fila (`interfaces/web/`).
+- **Aceite:** seed só de café, mel e chocolate, com variedade dentro de cada tipo (torras, moagens, origens, notas; floradas; teores de cacau), cobertura parcial dos atributos novos (produtos ricos e pobres rotulados no manifesto) e as sujeiras de sempre; base carregada com só as entradas aprovadas; entrada com termo bloqueado recusada; completude por produto visível na fila; outras categorias continuam funcionando nos testes; `test_seed_normalization`, `test_seed_policies` e Odoo e2e passando com o catálogo novo.
+
+### T19 — Geração em seções e linguagem em três camadas (ADR 0012) · `aberto`
+- **Depende de:** T18.
+- **Arquivos:** `domain/content/draft.py` (seções estruturadas, `cited_knowledge`), renderização por canal (texto puro no marketplace, HTML no site, resumo no e-mail), políticas de fidelidade (aceitar fatos de entradas citadas), prompt do gerador v3 (apresentação evocativa e benefícios ancorados; `brand_style.yaml` com o tom), juiz v4 (classifica cada frase em fato, benefício derivado ou evocação), `infrastructure/odoo/publisher.py` (publicar as seções), `interfaces/web/` (mostrar as seções e a camada de cada achado).
+- **Casos escritos à mão pelo orquestrador antes da implementação:** evocação que passa ("para as manhãs que pedem calma"); propriedade sensorial sem atributo acusada ("aroma intenso" sem notas cadastradas); nota sensorial cadastrada aceita ("notas de caramelo"); benefício derivado válido aceito ("moído para coado: vai direto para o filtro"); benefício que acrescenta propriedade acusado; superlativo bloqueado ("o café mais saboroso"); fato vindo da base aprovada aceito; entrada `proposto` ignorada.
+- **Aceite:** todos os casos à mão passam; texto real gerado para 3 produtos (incluindo ALI-0001) comparado antes × depois e incluído no relatório da tarefa; nenhuma seção montada por código chama a IA.
 
 ### T07 — Roteamento · `pronto` (no esqueleto)
 
@@ -157,7 +163,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Para decidir (humano):** o publisher grava no idioma padrão do site; no banco de desenvolvimento é `en_US` (o `pt_BR` não está instalado), o que diverge do ADR 0004. Proposta: instalar o `pt_BR` no Odoo de desenvolvimento e torná-lo o idioma do site.
 - **Pendente:** o comando real depende do `SqliteContentRepository` (T08); o método `publishable(channel)` na porta `ContentRepository` vem com a T08, e o caso de uso será ajustado para usá-lo.
 
-### T10 — Dataset de referência e avaliação · `aberto`
+### T10 — Dataset de referência e avaliação · `aberto` (escopo: café, mel e chocolate — ADR 0012)
 - **Arquivos:** `evals/reference/*.jsonl`, `application/use_cases/evaluate.py`, `tests/unit/application/test_evaluate.py`
 - **Depende de:** T04, T05, R06
 - **Da pesquisa:** propostas da R06 para a SPEC §6 (completude de atributos e prontidão por canal).
