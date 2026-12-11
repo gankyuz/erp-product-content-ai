@@ -57,3 +57,7 @@ Os mesmos termos valem no código, na SPEC, nas tarefas e nos ADRs (ADR 0009, se
 | Registro de chamada | `ModelCall`, `RunLog` | Uma linha por chamada de IA: etapa, modelo, versão do prompt, tokens (inclusive de raciocínio e em cache), `system_fingerprint`, latência (ADR 0006). |
 | Montagem | `AppBuilder`, `App` | O `bootstrap.py` lê o ambiente, carrega as regras e injeta os adaptadores; o `App` entrega os casos de uso. |
 | Construtor de teste | `tests/builders/*` | `a_raw_product()`, `a_product()`, `a_draft()`, `a_content_item()`: dados de teste com valores padrão válidos. |
+| Tipo de produto | `product_type`, `ProductTypeDef` | Valor de uma lista controlada por categoria (ex.: café, mel, chocolate) que define os atributos recomendados e liga o produto à base de conhecimento (ADR 0011). |
+| Completude do cadastro | `Completeness` | Atributos preenchidos ÷ esperados para a categoria e o tipo; abaixo de 60% (`ASSUMPTION`) o produto é sinalizado como cadastro pobre na fila (ADR 0011). |
+| Prova por valor | `allowed_if` (`ProofCondition`) | Um termo que exige prova só é liberado quando o atributo de prova tem o valor exigido (ex.: "sem glúten" só com Glúten = "Não contém glúten"), não apenas quando está preenchido (ADR 0012). |
+| Base de conhecimento | `KnowledgeBase`, `config/knowledge/` | Fatos gerais por tipo de produto, com fonte; só as entradas `aprovado` chegam ao gerador (ADR 0011). |

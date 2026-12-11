@@ -165,3 +165,8 @@ Registro de como o projeto foi construído com agentes de IA. Uma entrada por ta
 ### 2026-12-10 — T17 (telas em português) e pesquisa R08
 - T17: ADR 0010 escrito pelo orquestrador antes de delegar (o inglês vinha do domínio, não da tela; a decisão foi códigos e parâmetros no domínio e tradução na interface). Subagente em worktree, 6 commits; durante a execução recebeu um pedido extra da pessoa responsável (texto da fila de demonstração em português natural). Revisão do orquestrador: gates, Odoo e2e e leitura dos screenshots. 730 testes.
 - R08: atributos recomendados de alta confiança (API do Mercado Livre e normas). Das 31 entradas propostas para a base de conhecimento, o orquestrador recomendou aprovar cerca de 10: muitas eram fatos sobre rótulo e regulação, verdadeiros mas inúteis numa descrição de produto. Conclusão: a alavanca principal para textos ricos é o cadastro (atributos), não a base.
+
+### 2026-12-11 — R09, verificação e T18 (dados do nicho)
+- Pesquisa R09 (café, mel e chocolate) com as fontes oficiais liberadas na rede (Anvisa lida na íntegra); passada de verificação nos sites do setor (SCA, BSCA, ABIC) corrigiu a escala de torra e o critério de "café especial". As correções foram repassadas ao agente da T18 ainda em execução.
+- T18: subagente em worktree, 7 commits. Revisão do orquestrador: fixture intacta, gates, Odoo e2e e `knowledge check` refeitos.
+- Tropeço de ambiente: depois do merge, 9 testes do Odoo falharam no `main` porque o manifesto do seed (`data/seed_manifest.json`, local e fora do Git) era o do catálogo antigo. Não era defeito: rodar `erp-content seed` regenerou o manifesto. Fica a lição de que arquivo local gerado precisa ser regenerado quando o catálogo muda, e a instrução foi para o cartão.

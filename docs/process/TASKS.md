@@ -132,7 +132,7 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Fila antiga:** banco SQLite do esquema 1 com itens é recusado (`OutdatedQueueError`), com mensagem em português pedindo para apagar `data/review.db` e rodar `erp-content review demo-queue`.
 - **Termos que ficaram em inglês, de propósito:** "Marketplace", "E-mail", "prompt", SKU, GTIN, teclas (Ctrl, Enter, Esc), identificadores dentro de `<code>` e valores vindos do ERP ou da IA.
 
-### T18 — Dados do nicho: catálogo de alimentos, atributos sensoriais e base aprovada (ADR 0011, 0012) · `em andamento`
+### T18 — Dados do nicho: catálogo de alimentos, atributos sensoriais e base aprovada (ADR 0011, 0012) · `pronto` (2026-12-11)
 - **Depende de:** R09 aprovada (2026-12-11).
 - **Da R09 e da atualização do ADR 0012:**
   - atributos sensoriais e técnicos da R09 (tabela "Impacto no projeto") e os 5 campos sim/não de prova;
@@ -142,6 +142,10 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
   - Odoo de desenvolvimento: o catálogo muda, então recrie o banco de desenvolvimento (`docker compose -p catalogo-ia down -v` e `up -d`) e rode o seed de novo; atualize os testes e2e que dependem do catálogo antigo.
 - **Arquivos:** `config/catalog.yaml` (`product_type`, atributos sensoriais e recomendados de café, mel e chocolate), `config/knowledge/alimentos.yaml` (entradas aprovadas no ADR 0012), `config/channels.yaml` (`alimentos` sai das categorias sensíveis, com fonte R09), `domain/catalog/` (regras e completude), `infrastructure/config/` (carregar a base; recusar entrada com termo bloqueado; só `aprovado` passa), `infrastructure/devtools/seed/` (catálogo focado), comando `erp-content knowledge check`, sinal de completude na fila (`interfaces/web/`).
 - **Aceite:** seed só de café, mel e chocolate, com variedade dentro de cada tipo (torras, moagens, origens, notas; floradas; teores de cacau), cobertura parcial dos atributos novos (produtos ricos e pobres rotulados no manifesto) e as sujeiras de sempre; base carregada com só as entradas aprovadas; entrada com termo bloqueado recusada; completude por produto visível na fila; outras categorias continuam funcionando nos testes; `test_seed_normalization`, `test_seed_policies` e Odoo e2e passando com o catálogo novo.
+- **Entregue:** 41 atributos novos (R08, R09 e a verificação da R09) com vocabulário controlado, `product_type`, prova por valor (`equals`, `contains`, `at_least`, várias condições), cerca de 120 alegações da R09, `alimentos` fora e `alimentos_outros` dentro das sensíveis, base com as 8 entradas aprovadas (`erp-content knowledge check`), completude na fila. Seed novo: 120 produtos (café 50, mel 38, chocolate 32), 78 ricos e 42 pobres (`thin_data`); o catálogo antigo continua com `erp-content seed --profile multicategoria`. 857 testes; Odoo recriado e e2e passando (o caso de moda da publicação só roda no perfil multicategoria).
+- **Fora, de propósito:** "especial", "superior", "tradicional" e "natural" sozinhos (só em expressões); "amargo"/"meio amargo" até 05/05/2027.
+- **Atenção:** ALI-0001 agora é um café, não o mel citado nos exemplos anteriores; os testes do Odoo comparam com `data/seed_manifest.json`, que é local: depois de trocar o catálogo, rode `erp-content seed` para regenerá-lo.
+- **Pendente:** atualizar `docs/architecture/diagrams/classes.md` com `ProductTypeDef`, `ProofCondition`, `Completeness` e `Knowledge*` (junto com as mudanças da T19, que alteram o `ContentDraft`).
 
 ### T19 — Geração em seções e linguagem em três camadas (ADR 0012) · `aberto`
 - **Depende de:** T18.
