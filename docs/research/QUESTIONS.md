@@ -45,7 +45,7 @@ Cada cartão vira um relatório `Rxx-<tema>.md` neste diretório. As perguntas R
 - **Alimenta:** ADR 0011, T18 (`config/catalog.yaml` e `config/knowledge/`).
 - **Fontes esperadas:** portais oficiais (gov.br: Anvisa, MAPA, Inmetro), documentação dos marketplaces, normas técnicas e órgãos de pesquisa; marketing de fabricantes só como indício.
 
-### R09 — Café, mel e chocolate: atributos sensoriais e alegações · `revisão humana`
+### R09 — Café, mel e chocolate: atributos sensoriais e alegações · `aprovado` (2026-12-11)
 - **Pergunta:** (1) quais atributos sensoriais e técnicos descrevem café, mel e chocolate de forma padronizada (vocabulário de notas sensoriais, escalas de torra, corpo, acidez, processo, altitude, florada, teor de cacau, origem), com fontes; (2) quais alegações comuns nesses produtos são restritas ou exigem prova ("puro", "100% arábica", "gourmet", "especial", "orgânico", "artesanal", "sem açúcar", "zero", "natural", "fonte de antioxidantes", "energia"...), inclusive declarações obrigatórias (glúten, alergênicos, teor de cacau); (3) se há base para tirar `alimentos` da revisão obrigatória desde que essas alegações estejam bloqueadas.
 - **Alimenta:** ADR 0012, T18, T19.
 

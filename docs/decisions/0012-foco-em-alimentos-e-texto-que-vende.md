@@ -47,6 +47,7 @@ Em alimentos, a emoção está no sensorial, e no nicho escolhido isso é dado f
 - `alimentos` sai de `review.sensitive_categories`; as demais categorias sensíveis continuam.
 - Condição: a R09 confirma e completa a lista de alegações de alimentos (inclusive a declaração obrigatória sobre glúten) antes de a mudança ser aplicada.
 - Com isso, a aprovação automática (RN-06) volta a existir na demonstração.
+- **Atualização de 2026-12-11 (R09 aprovada):** a categoria do catálogo se divide em `alimentos` (café, mel e chocolate, fora da revisão obrigatória) e `alimentos_outros` (granola, azeite e demais, que continuam sensíveis). As condições da R09 passam a valer: (a) as alegações da R09 aplicadas como termos bloqueados ou com prova; (b) a prova confere o **valor** do atributo, não só se ele está preenchido (ex.: "sem glúten" só com o atributo de glúten igual a "não contém"); (c) declarações obrigatórias (glúten, alergênicos, lactose, teor de cacau) montadas por código numa seção própria; (d) o juiz trata descrição sensorial sem atributo como fato sem fonte.
 
 ## Aprovações registradas com esta decisão
 Base de conhecimento (R08), conforme a recomendação do orquestrador aceita pela pessoa responsável:

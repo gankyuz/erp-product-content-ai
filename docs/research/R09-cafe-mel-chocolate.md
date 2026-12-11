@@ -2,7 +2,7 @@
 
 - **Pergunta:** (1) quais atributos sensoriais e técnicos descrevem café, mel e chocolate de forma padronizada (vocabulário de notas sensoriais, escalas de torra, corpo, acidez, processo, altitude, florada, teor de cacau, origem), com fontes; (2) quais alegações comuns nesses produtos são restritas ou exigem prova ("puro", "100% arábica", "gourmet", "especial", "orgânico", "artesanal", "sem açúcar", "zero", "natural", "fonte de antioxidantes", "energia"...), inclusive declarações obrigatórias (glúten, alergênicos, teor de cacau); (3) se há base para tirar `alimentos` da revisão obrigatória desde que essas alegações estejam bloqueadas.
 - **Data da pesquisa:** 2026-12-11
-- **Status:** revisão humana
+- **Status:** aprovado (2026-12-11)
 
 > **Aviso: não é parecer jurídico.** Este relatório descreve o que as normas e fontes consultadas dizem. Antes de usar em produção, um profissional de assuntos regulatórios deve validar as conclusões, principalmente a tabela de alegações e a recomendação sobre a revisão obrigatória.
 

@@ -133,13 +133,20 @@ Base para todo o resto. Mudanças a partir daqui exigem ADR.
 - **Termos que ficaram em inglês, de propósito:** "Marketplace", "E-mail", "prompt", SKU, GTIN, teclas (Ctrl, Enter, Esc), identificadores dentro de `<code>` e valores vindos do ERP ou da IA.
 
 ### T18 — Dados do nicho: catálogo de alimentos, atributos sensoriais e base aprovada (ADR 0011, 0012) · `aberto`
-- **Depende de:** R09 aprovada.
+- **Depende de:** R09 aprovada (2026-12-11).
+- **Da R09 e da atualização do ADR 0012:**
+  - atributos sensoriais e técnicos da R09 (tabela "Impacto no projeto") e os 5 campos sim/não de prova;
+  - alegações da R09 em `config/blocked_terms.yaml` com severidade e prova, citando a fonte;
+  - **prova por valor:** `allowed_if_attribute` passa a conferir o valor do atributo (ex.: `allowed_if: {attribute: gluten, equals: nao_contem}`), não só a presença; teste explícito de que "sem glúten" é acusado num produto que contém glúten;
+  - categoria `alimentos_outros` (sensível) separada de `alimentos` (café, mel e chocolate, que sai das sensíveis);
+  - Odoo de desenvolvimento: o catálogo muda, então recrie o banco de desenvolvimento (`docker compose -p catalogo-ia down -v` e `up -d`) e rode o seed de novo; atualize os testes e2e que dependem do catálogo antigo.
 - **Arquivos:** `config/catalog.yaml` (`product_type`, atributos sensoriais e recomendados de café, mel e chocolate), `config/knowledge/alimentos.yaml` (entradas aprovadas no ADR 0012), `config/channels.yaml` (`alimentos` sai das categorias sensíveis, com fonte R09), `domain/catalog/` (regras e completude), `infrastructure/config/` (carregar a base; recusar entrada com termo bloqueado; só `aprovado` passa), `infrastructure/devtools/seed/` (catálogo focado), comando `erp-content knowledge check`, sinal de completude na fila (`interfaces/web/`).
 - **Aceite:** seed só de café, mel e chocolate, com variedade dentro de cada tipo (torras, moagens, origens, notas; floradas; teores de cacau), cobertura parcial dos atributos novos (produtos ricos e pobres rotulados no manifesto) e as sujeiras de sempre; base carregada com só as entradas aprovadas; entrada com termo bloqueado recusada; completude por produto visível na fila; outras categorias continuam funcionando nos testes; `test_seed_normalization`, `test_seed_policies` e Odoo e2e passando com o catálogo novo.
 
 ### T19 — Geração em seções e linguagem em três camadas (ADR 0012) · `aberto`
 - **Depende de:** T18.
 - **Arquivos:** `domain/content/draft.py` (seções estruturadas, `cited_knowledge`), renderização por canal (texto puro no marketplace, HTML no site, resumo no e-mail), políticas de fidelidade (aceitar fatos de entradas citadas), prompt do gerador v3 (apresentação evocativa e benefícios ancorados; `brand_style.yaml` com o tom), juiz v4 (classifica cada frase em fato, benefício derivado ou evocação), `infrastructure/odoo/publisher.py` (publicar as seções), `interfaces/web/` (mostrar as seções e a camada de cada achado).
+- **Da R09:** seção "Informações obrigatórias" (glúten, alergênicos, lactose, "Contém X% de cacau") montada por código a partir dos atributos; o juiz trata descrição sensorial sem atributo como fato sem fonte.
 - **Casos escritos à mão pelo orquestrador antes da implementação:** evocação que passa ("para as manhãs que pedem calma"); propriedade sensorial sem atributo acusada ("aroma intenso" sem notas cadastradas); nota sensorial cadastrada aceita ("notas de caramelo"); benefício derivado válido aceito ("moído para coado: vai direto para o filtro"); benefício que acrescenta propriedade acusado; superlativo bloqueado ("o café mais saboroso"); fato vindo da base aprovada aceito; entrada `proposto` ignorada.
 - **Aceite:** todos os casos à mão passam; texto real gerado para 3 produtos (incluindo ALI-0001) comparado antes × depois e incluído no relatório da tarefa; nenhuma seção montada por código chama a IA.
 
